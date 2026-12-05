@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');const fs=require('fs');// usage: node export.js <dir with node_modules/three@0.147.0> <out dir>
 const path=require('path'),D=path.resolve(process.argv[2]||'.')+'/',O=path.resolve(process.argv[3]||'.')+'/',PAGE='file://'+path.resolve(__dirname,'../index.html');
-(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1400,height:1000}});
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1600,height:900}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.route('https://cdn.jsdelivr.net/npm/three@0.147.0/**',r=>{const f=D+'node_modules/three/'+r.request().url().split('three@0.147.0/')[1];r.fulfill({path:f,contentType:'text/javascript'})});
 await p.route('https://cdn.jsdelivr.net/npm/earcut@2.2.4/**',r=>r.fulfill({path:D+'node_modules/earcut/dist/earcut.min.js',contentType:'text/javascript'}));
@@ -18,7 +18,7 @@ await p.evaluate(()=>{const c=window.__paragami.code;c.value=c.value.replace(/le
 const r2=await p.evaluate(async()=>{const {blob}=window.__paragami.pack();const u=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)});
 fs.writeFileSync(O+'Vortex_twist.zip',Buffer.from(r2,'base64'));await p.screenshot({path:O+'Vortex_twist.png'});
 // slider: move cell range
-const v=await p.$eval('#p-cell',e=>e.value);await p.fill('#p-cell + input',''+(+v+10));await p.press('#p-cell + input','Enter');await p.waitForTimeout(500);await wait();
+const v=await p.$eval('#p-cell',e=>e.value);await p.fill('.row:has(#p-cell) input[type=number]',''+(+v+10));await p.press('.row:has(#p-cell) input[type=number]','Enter');await p.waitForTimeout(500);await wait();
 console.log('slider rewrote line:',await p.evaluate(()=>window.__paragami.code.value.split('\n').find(l=>l.startsWith('let cell'))));
 // errors
 await p.evaluate(()=>{const c=window.__paragami.code;c.value='let a = 1;\nblock({poly:[[0,0],[10,0],[10,10],[5,2],[0,10]]});';c.dispatchEvent(new Event('input'))});await p.waitForTimeout(1200);

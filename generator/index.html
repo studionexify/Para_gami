@@ -6,186 +6,186 @@
 <title>Paragami Generator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a precise workshop tool, calm and exact
-   IDEA: a maker's bench, with the CAD script and sliders beside the relief mounted on its board
-   PICTURE: the live 3D relief itself, large and lit from the upper left so the facets read
-   COLOUR and TYPE: slate-blue board, warm paper panels, the orange of a printed jig as accent; IBM Plex Sans + Plex Mono
-   LAYOUT: controls column | viewer; script editor, API and print guide in bands below */
+/* VOICE: a dense, exact desktop CAD tool; nothing on screen that is not information or a control
+   IDEA: an IDE for physical relief: parameters left, the model centre stage, the script and guide right
+   PICTURE: the lit 3D relief filling the centre pane
+   COLOUR and TYPE: UI/UX Pro Max "Developer Tool / IDE": slate workspace (light variant for light theme), green export accent, blue focus; IBM Plex Sans + JetBrains Mono
+   LAYOUT: 44px toolbar; 272px parameters | viewer | 400px script/reference/guide; each pane scrolls on its own */
 :root{color-scheme:light dark;
---bg:light-dark(#f3efe6,#12161c);--panel:light-dark(#fffdf8,#1a2029);--ink:light-dark(#1b1f24,#ebe7df);
---mute:light-dark(#5a626b,#9ba4ae);--line:light-dark(#dcd4c4,#2b3441);--slate:#34506a;--acc:#d9601f;--err:light-dark(#b3261e,#ff8a80)}
+--bg:light-dark(#eef2f6,#0b1120);--pane:light-dark(#ffffff,#111a2c);--pane2:light-dark(#f4f6f9,#17223a);--ink:light-dark(#0f172a,#e5eaf2);
+--mute:light-dark(#475569,#94a3b8);--line:light-dark(#dbe2ea,#25314b);--acc:#16a34a;--acch:#15803d;--focus:#3b82f6;--err:light-dark(#b91c1c,#f87171)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
-header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;padding:20px max(3vw,16px) 6px}
-h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0;font-weight:600;letter-spacing:-.01em}
-h2{font-size:26px;line-height:1.15;margin:0 0 14px;font-weight:600;text-wrap:balance}
-h3{font-size:17px;margin:18px 0 6px}
-.sub{color:var(--mute);font-size:14px;margin:0}
-.app{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;padding:8px max(3vw,16px) 16px;align-items:start}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-#ctl{max-height:calc(100vh - 110px);overflow:auto;position:sticky;top:12px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:4px 10px;align-items:center;margin:0 0 10px}
-.row label{grid-column:1/-1;font-size:14px;color:var(--mute)}
-.row input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:13px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden}
 input,select,button,textarea{font:inherit;color:inherit}
-input[type=number],select{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);width:100%;min-height:40px}
-.row select{grid-column:1/-1}
-button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
-button.go{background:var(--acc);border-color:var(--acc);color:#fff}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.sec{font-size:15px;font-weight:600;margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
-.sec:first-child{margin-top:0;padding-top:0;border:0}
-.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.sw{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
-.chk{display:flex;gap:10px;align-items:center;font-size:14px;margin:0 0 10px;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--acc)}
-.sw input{width:40px;height:40px;padding:2px;border:1px solid var(--line);border-radius:6px;background:none}
-dl.st{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:0;font-size:14px}
+button,select,input[type=range],input[type=checkbox],input[type=color],summary{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.bar{flex:none;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 10px;background:var(--pane);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-right:10px;white-space:nowrap}
+.brand svg{width:20px;height:20px;flex:none}
+.sp{flex:1}
+select,input[type=number]{height:28px;padding:0 6px;border:1px solid var(--line);border-radius:5px;background:var(--pane2);font-size:12px}
+#preset{width:150px}
+.btn{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border:1px solid var(--line);border-radius:5px;background:var(--pane2);font-size:12px;font-weight:500;white-space:nowrap;transition:background-color .15s,border-color .15s}
+.btn:hover{border-color:var(--mute)}
+.btn svg{width:14px;height:14px}
+.go{background:var(--acc);border-color:var(--acc);color:#fff}.go:hover{background:var(--acch);border-color:var(--acch)}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);white-space:nowrap}
+.chk input{width:15px;height:15px;margin:0;accent-color:var(--acc)}
+#status{font-size:12px;color:var(--mute);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws{flex:1;min-height:0;display:grid;grid-template-columns:272px minmax(0,1fr) 400px}
+.pane{background:var(--pane);overflow:auto;min-height:0}
+.left{border-right:1px solid var(--line)}
+.right{border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.grp{padding:10px 12px 4px;border-bottom:1px solid var(--line)}
+.grp h2{font-size:12px;font-weight:600;margin:0 0 8px;color:var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:2px 8px;align-items:center;margin:0 0 7px}
+.row label{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row input[type=range]{grid-column:1/-1;width:100%;height:16px;margin:0;accent-color:var(--acc)}
+.row input[type=number]{height:24px;text-align:right;font-variant-numeric:tabular-nums}
+.row select{grid-column:1/-1;width:100%}
+.pal{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:8px}
+.sw{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute)}
+.sw input{width:26px;height:26px;padding:1px;border:1px solid var(--line);border-radius:5px;background:none}
+dl.st{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0 0 8px;font-size:12px}
 dl.st dt{color:var(--mute)}dl.st dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
-.view{position:relative;height:min(74vh,760px);min-height:380px;border-radius:10px;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,#4a6a86,#22364a)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+.note{font-size:12px;color:var(--mute);padding:10px 12px;margin:0}
+.view{position:relative;min-height:0;background:radial-gradient(120% 90% at 30% 15%,#3c5873,#162438)}
 .view>canvas,.view>.lay{position:absolute;inset:0;width:100%;height:100%}
-.lay{display:none;background:#fbf9f4;overflow:auto;padding:62px 12px 12px}
+.lay{display:none;background:#fbfaf7;overflow:auto;padding:44px 10px 10px}
 .lay svg{width:100%;height:100%}
-.tabs{position:absolute;top:10px;left:10px;display:flex;gap:6px;z-index:2}
-.tabs button{background:rgba(255,253,248,.92);color:#1b1f24;border:0;min-height:40px}
-.tabs button[aria-pressed=true]{background:var(--acc);color:#fff}
-.hint{position:absolute;right:12px;bottom:10px;color:#e7edf3;font-size:13px;z-index:2;text-shadow:0 1px 2px #0008}
-#busy{position:absolute;right:12px;top:14px;color:#fff;font-size:13px;z-index:2}
-.band{padding:clamp(20px,3vw,40px) max(3vw,16px)}
-.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px}
-textarea{width:100%;min-height:440px;font:14px/1.5 "IBM Plex Mono",ui-monospace,monospace;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);resize:vertical;tab-size:2;white-space:pre;overflow:auto}
-#err{color:var(--err);font:14px/1.4 "IBM Plex Mono",monospace;min-height:20px;margin:8px 0 0;white-space:pre-wrap}
-code{font:14px "IBM Plex Mono",monospace;overflow-wrap:anywhere;background:light-dark(#efe8da,#242c37);padding:1px 4px;border-radius:4px}
-.api dt{margin-top:10px}.api dd{margin:2px 0 0;color:var(--mute);font-size:15px}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.seg{position:absolute;top:8px;left:8px;display:flex;z-index:2;border-radius:6px;overflow:hidden;border:1px solid #ffffff30}
+.seg button{height:26px;padding:0 10px;border:0;background:#0f172acc;color:#cbd5e1;font-size:12px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.hint{position:absolute;right:10px;bottom:8px;color:#cbd5e1;font-size:11.5px;z-index:2;text-shadow:0 1px 2px #0009}
+#busy{position:absolute;right:10px;top:12px;color:#fff;font-size:12px;z-index:2}
+.tabs{flex:none;display:flex;border-bottom:1px solid var(--line);background:var(--pane2)}
+.tabs button{height:34px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:none;font-size:12px;color:var(--mute);font-weight:500}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.tp{flex:1;min-height:0;overflow:auto;display:none}
+.tp.on{display:flex;flex-direction:column}
+textarea{flex:1;min-height:300px;width:100%;margin:0;border:0;padding:10px 12px;resize:none;background:var(--pane);font:12px/1.55 "JetBrains Mono",ui-monospace,monospace;tab-size:2;white-space:pre;overflow:auto;font-variant-ligatures:none}
+.syn{flex:none;font-size:12px;color:var(--mute);padding:8px 12px;border-bottom:1px solid var(--line);margin:0}
+#err{flex:none;color:var(--err);font:12px/1.4 "JetBrains Mono",monospace;margin:0;padding:6px 12px;border-top:1px solid var(--line);min-height:28px;white-space:pre-wrap}
+code{font:12px "JetBrains Mono",monospace;overflow-wrap:anywhere;background:var(--pane2);padding:0 3px;border-radius:3px}
+.doc{padding:10px 14px 18px;font-size:13px}
+.doc h3{font-size:13px;margin:14px 0 4px}.doc h3:first-child{margin-top:0}
+.doc dt{margin-top:9px}.doc dd{margin:2px 0 0;color:var(--mute)}
+.doc ul,.doc ol{padding-left:18px;margin:4px 0}.doc li{margin:3px 0}
+.doc p{margin:4px 0}
+.fig{background:var(--pane2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:0 0 10px}
+.fig b{display:block;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600}
-ol,ul{padding-left:22px}li{margin:4px 0}
-#status{font-size:14px;color:var(--mute);min-height:20px;margin:8px 0 0}
-.guide{max-width:1100px}
-.guide p,.guide li{max-width:72ch}
-.fig{background:var(--slate);color:#fff;border-radius:10px;padding:16px 18px;margin:0 0 18px}
-.fig b{font-size:22px}
-footer{padding:16px max(3vw,16px) 32px;color:var(--mute);font-size:13px}
-@media(max-width:900px){.app,.cols{grid-template-columns:minmax(0,1fr)}#ctl{position:static;max-height:none;order:2}.view{height:62vh}}
+.foot{font-size:11.5px;color:var(--mute);margin-top:14px}
+@media(max-width:1180px){.ws{grid-template-columns:248px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 360px}.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:760px){body{overflow:auto;height:auto}.ws{display:flex;flex-direction:column}.view{height:62vh;flex:none}.left,.right{overflow:visible}.tp.on{min-height:420px}#preset{width:auto;flex:1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:6px}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header>
-  <div><h1>Paragami Generator</h1>
-  <p class="sub">A parametric CAD script for 3D-printed block reliefs. Move a slider, or edit the script, and the model rebuilds.</p></div>
-  <p class="sub">Exports STL · STEP · DXF (for DWG) · 1:1 layout</p>
+<header class="bar">
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z"/><path d="M12 12 20.7 7M12 12v10M12 12 3.3 7" opacity=".55"/></svg>Paragami Generator</div>
+  <select id="preset" aria-label="Preset"></select>
+  <button class="btn" id="reset" type="button">Reset</button>
+  <span class="sp"></span>
+  <span id="status" role="status"></span>
+  <label class="chk"><input type="checkbox" id="num" checked> Numbered bases</label>
+  <button class="btn" id="dlsvg" type="button">Layout .svg</button>
+  <button class="btn go" id="dlzip" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export package</button>
 </header>
 
-<div class="app">
-  <aside class="panel" id="ctl" aria-label="Design controls">
-    <div class="sec">Design</div>
-    <div class="row"><label for="preset">Start from a preset</label>
-      <select id="preset"></select></div>
-    <div class="flex"><button id="reset" type="button">Reset preset</button></div>
-    <div class="sec">Parameters</div>
-    <div id="params"></div>
-    <div class="sec">Colour groups</div>
-    <div class="flex" id="pal"></div>
-    <div class="sec">This model</div>
-    <dl class="st" id="stats"></dl>
-    <div class="sec">Export</div>
-    <label class="chk"><input type="checkbox" id="num" checked> Recess block numbers into the bases (0.6 mm)</label>
-    <div class="flex"><button class="go" id="dlzip" type="button">Download package (.zip)</button>
-      <button id="dlsvg" type="button">Layout (.svg)</button></div>
-    <p id="status" role="status"></p>
+<div class="ws">
+  <aside class="pane left" aria-label="Design controls">
+    <div class="grp"><h2>Parameters</h2><div id="params"></div></div>
+    <div class="grp"><h2>Colour groups</h2><div class="pal" id="pal"></div></div>
+    <div class="grp"><h2>Model</h2><dl class="st" id="stats"></dl></div>
+    <p class="note">Export holds STL (whole, per colour, per block), STEP, DXF for DWG, the 1:1 layout and the script.</p>
   </aside>
 
-  <main>
-    <div class="view" id="view">
-      <div class="tabs" role="group" aria-label="View">
-        <button type="button" id="t3d" aria-pressed="true">3D relief</button>
-        <button type="button" id="tlay" aria-pressed="false">Assembly layout</button>
-      </div>
-      <span id="busy"></span>
-      <canvas id="cv" aria-label="3D preview of the relief"></canvas>
-      <div class="lay" id="lay"></div>
-      <span class="hint" id="hint">Drag to orbit · scroll to zoom · right-drag to pan</span>
+  <main class="view" id="view">
+    <div class="seg" role="group" aria-label="View">
+      <button type="button" id="t3d" aria-pressed="true">3D relief</button>
+      <button type="button" id="tlay" aria-pressed="false">Assembly layout</button>
     </div>
+    <span id="busy"></span>
+    <canvas id="cv" aria-label="3D preview of the relief"></canvas>
+    <div class="lay" id="lay"></div>
+    <span class="hint" id="hint">Drag to orbit · scroll to zoom · right-drag to pan</span>
   </main>
-</div>
 
-<section class="band">
-  <div class="cols">
-    <div>
-      <h2>The script is the model</h2>
-      <p class="sub" style="margin-bottom:10px">Plain JavaScript run as a CAD script. Any line written <code>let name = value; // [min:step:max] Label</code> or <code>// [a,b,c] Label</code> becomes a control. Changes rebuild the model automatically; your edits are kept in this browser.</p>
+  <section class="pane right" aria-label="Script and guide">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-t="tscript" aria-selected="true">Script</button>
+      <button type="button" role="tab" data-t="tref" aria-selected="false">Reference</button>
+      <button type="button" role="tab" data-t="tguide" aria-selected="false">Print guide</button>
+    </div>
+    <div class="tp on" id="tscript" role="tabpanel">
+      <p class="syn">Lines like <code>let x = 5; // [min:step:max] Label</code> or <code>// [a,b,c]</code> become controls. Edits rebuild live and are kept in this browser.</p>
       <textarea id="code" spellcheck="false" aria-label="Generator script"></textarea>
       <p id="err" role="alert"></p>
     </div>
-    <div>
-      <h2>Script reference</h2>
-      <dl class="api">
-        <dt><code>grid(tile, width, height, cell)</code></dt>
-        <dd>Cells that tile the artboard: <code>"square"</code>, <code>"hex"</code>, <code>"tri"</code> or <code>"cairo"</code> (pentagons). Each cell has <code>x, y</code> (mm, centre is 0,0), <code>u, v</code> (−1…1 across the board), <code>r</code> (0 at the centre, 1 at the nearer edge) and <code>a</code> (angle, radians). Cells come numbered top-left to bottom-right.</dd>
-        <dt><code>block(cell, {h, top, tilt, twist, shift, gap, group})</code></dt>
-        <dd>One solid block. <code>h</code> height mm · <code>top</code> top size 0 (pyramid) to 1 (prism) · <code>tilt:[sx,sy]</code> slope of the top face · <code>twist</code> degrees (±45) · <code>shift:[dx,dy]</code> moves the top · <code>gap</code> mm between blocks · <code>group</code> colour 1–6. Tops stay flat, so every block can print face-down.</dd>
-        <dt><code>ngon(sides, radius, x, y, deg)</code> or <code>{poly:[[x,y],…]}</code></dt>
-        <dd>Your own footprint. Any convex polygon works; you keep blocks from overlapping.</dd>
-        <dt><code>artboard(width, height)</code></dt>
-        <dd>Sets the board size for <code>u, v, r</code> and the layout sheet when you don't use <code>grid()</code>.</dd>
-        <dt><code>noise(x,y)</code> · <code>fbm(x,y,octaves)</code> · <code>seed(n)</code> · <code>random()</code></dt>
-        <dd>Seeded value noise (0…1) for organic fields; the same seed gives the same model.</dd>
-        <dt><code>bands(t, n)</code> · <code>clamp</code> · <code>lerp</code> · <code>smoothstep</code> · <code>fract</code></dt>
-        <dd>Turn a 0…1 value into colour group 1…n; shaping helpers. All of <code>Math</code> is global: <code>sin, cos, sqrt, PI, TAU</code>…</dd>
-      </dl>
-    </div>
-  </div>
-</section>
-
-<section class="band guide" id="guide">
-  <h2>Print guide</h2>
-  <div class="fig" id="gfig"></div>
-  <h3>Slicer settings (PLA, 0.4 mm nozzle)</h3>
-  <table class="stack">
-    <thead><tr><th>Setting</th><th>Value</th><th>Why</th></tr></thead>
-    <tbody>
-      <tr><td>Layer height</td><td>0.2–0.3 mm</td><td>Blocks are plain prisms; 0.2 mm reads cleaner on sloped sides.</td></tr>
-      <tr><td>Walls / perimeters</td><td>2–3</td><td>Light blocks that still survive gluing and handling.</td></tr>
-      <tr><td>Sparse infill</td><td>0–5 % rectilinear, or Lightning</td><td>Only the hidden base needs support. Lightning can collide on crowded plates, so plate fewer objects.</td></tr>
-      <tr><td>Top / bottom shells</td><td>3 top · 2 bottom</td><td>The visible face prints first on the bed, so shells are mostly hidden.</td></tr>
-      <tr><td>Thin walls</td><td>Arachne, detect thin walls on</td><td>Small tops and sharp pyramids; if gaps show, lower outer wall width to 0.30 mm.</td></tr>
-    </tbody>
-  </table>
-  <h3>Orientation</h3>
-  <ul>
-    <li>Print every block <b>face-down</b> ("Lay on face" on the top face). The bed gives the visible face a smooth, consistent finish. Generator tops are always one flat face, tilted ones included.</li>
-    <li>Block numbers are recessed 0.6 mm into the base and mirrored, so they read correctly when you turn the block over. Printed face-down, the base is the last layer, so the recesses need no support and the base still sits flat for gluing. Blocks too small or too low for a legible number stay plain; the panel shows how many. Untick the box for plain bases everywhere.</li>
-    <li>Pyramids (<code>top = 0</code>) have no top face: lay them on a side face for a crisp point.</li>
-    <li>Blocks taller than your printer's Z height: lower <code>h</code>, or scale the whole design.</li>
-  </ul>
-  <h3>Slicer workflow (Bambu Studio, Orca, Prusa)</h3>
-  <ol>
-    <li>Import every <code>STL/COLOUR_0n.stl</code> at once and answer <b>Yes</b> to "load as one object with multiple parts". You get a coloured assembly view.</li>
-    <li>Give each part its filament, then use Split → to objects, and Lay on face for each block.</li>
-    <li>Arrange one plate per colour. The tallest blocks go on their own plate.</li>
-    <li>For reprints, use <code>BLOCKS/Bnnn_Cg.stl</code>: one file per block, with its number and colour in the name.</li>
-  </ol>
-  <h3>Layout and assembly</h3>
-  <ol>
-    <li>Print <code>LAYOUT/layout.svg</code> at <b>100 %</b> (poster or tiled mode for large boards). Check the 50 mm scale bar with a ruler.</li>
-    <li>Lay the printed blocks on the sheet by number. Mark any reprints with tape.</li>
-    <li>Board: foam core (light), MDF or plywood (stiff), or aluminium composite. Trace the sheet onto it, or glue the sheet down.</li>
-    <li>Glue one block at a time with hobby glue, using a printed right-angle guide to keep rows true. Frame it, then hang it with D-rings and wire.</li>
-  </ol>
-  <h3>The exported files</h3>
-  <ul>
-    <li><b>STL</b>: millimetres, closed solids. Whole model, one file per colour group, and one file per block.</li>
-    <li><b>STEP (AP214)</b>: one exact B-rep solid per block, named <code>Bnnn_Cg</code>. Every face is a true plane, so Fusion, SolidWorks, FreeCAD and Onshape open it as solid geometry you can edit. It is not a mesh.</li>
-    <li><b>DXF (R12)</b>: one polyface mesh per block, on layers <code>COLOUR_0n</code>. <b>DWG</b> is a closed Autodesk format that no browser can write: open the DXF in AutoCAD, DWG TrueView or the free ODA File Converter, then save it as DWG.</li>
-    <li><b>script.js</b>: the exact script and values, so you can rebuild the design later.</li>
-  </ul>
-</section>
-<footer>An independent tool, not affiliated with or endorsed by Paragami. The presets are original maths patterns. Selling prints of Paragami's own designs needs their commercial licence.</footer>
+    <div class="tp" id="tref" role="tabpanel"><dl class="doc">
+      <dt><code>grid(tile, width, height, cell)</code></dt>
+      <dd>Cells tiling the artboard: <code>"square"</code>, <code>"hex"</code>, <code>"tri"</code>, <code>"cairo"</code> (pentagons). Each cell has <code>x, y</code> (mm, centre 0,0), <code>u, v</code> (−1…1), <code>r</code> (0 centre, 1 nearer edge), <code>a</code> (radians) and <code>rot</code> (its orientation, degrees). Numbered top-left to bottom-right.</dd>
+      <dt><code>block(cell, {h, top, tilt, twist, shift, gap, group, rot})</code></dt>
+      <dd>One solid block. <code>h</code> mm · <code>top</code> 0 pyramid … 1 prism · <code>tilt:[sx,sy]</code> top slope · <code>twist</code> ±45° · <code>shift:[dx,dy]</code> · <code>gap</code> mm · <code>group</code> colour 1–6 · <code>rot</code> overrides the number's direction. Tops stay flat, so every block prints face-down.</dd>
+      <dt><code>ngon(sides, radius, x, y, deg)</code> · <code>{poly:[[x,y],…]}</code></dt>
+      <dd>Your own convex footprint; <code>deg</code> also turns its number. You keep blocks from overlapping.</dd>
+      <dt><code>artboard(width, height)</code></dt>
+      <dd>Board size for <code>u, v, r</code> and the layout when you skip <code>grid()</code>.</dd>
+      <dt><code>noise(x,y)</code> · <code>fbm(x,y,oct)</code> · <code>seed(n)</code> · <code>random()</code></dt>
+      <dd>Seeded value noise 0…1; the same seed gives the same model.</dd>
+      <dt><code>bands(t, n)</code> · <code>clamp</code> · <code>lerp</code> · <code>smoothstep</code> · <code>fract</code></dt>
+      <dd>0…1 to colour group 1…n, plus shaping helpers. All of <code>Math</code> is global: <code>sin, cos, sqrt, PI, TAU</code>…</dd>
+    </dl></div>
+    <div class="tp" id="tguide" role="tabpanel"><div class="doc">
+      <div class="fig" id="gfig"></div>
+      <h3>Slicer settings (PLA, 0.4 mm nozzle)</h3>
+      <table class="stack"><thead><tr><th>Setting</th><th>Value</th><th>Why</th></tr></thead><tbody>
+        <tr><td>Layer height</td><td>0.2–0.3 mm</td><td>0.2 mm reads cleaner on sloped sides.</td></tr>
+        <tr><td>Walls</td><td>2–3</td><td>Light, but survives gluing.</td></tr>
+        <tr><td>Infill</td><td>0–5 % or Lightning</td><td>Lightning can collide on crowded plates.</td></tr>
+        <tr><td>Top / bottom</td><td>3 / 2</td><td>The visible face prints on the bed.</td></tr>
+        <tr><td>Thin walls</td><td>Arachne on</td><td>Gaps? Outer wall width 0.30 mm.</td></tr>
+      </tbody></table>
+      <h3>Orientation</h3>
+      <ul>
+        <li>Print every block <b>face-down</b> (Lay on face). Tops are always one flat face, tilted ones too.</li>
+        <li>Numbers are recessed 0.6 mm into the base, turned with the block and mirrored to read when the block is flipped. A line under 6 and 9 marks their bottom. They print as the last layers, with no support.</li>
+        <li>Blocks too small for a legible number stay plain; the Model panel counts them.</li>
+        <li>Pyramids (<code>top = 0</code>): lay on a side for a crisp point.</li>
+      </ul>
+      <h3>Slicer workflow (Bambu, Orca, Prusa)</h3>
+      <ol>
+        <li>Import all <code>STL/COLOUR_0n.stl</code> together; answer <b>Yes</b> to one object with parts.</li>
+        <li>Assign filaments, Split → to objects, Lay on face.</li>
+        <li>One plate per colour; tallest blocks on their own plate.</li>
+        <li>Reprints: <code>BLOCKS/Bnnn_Cg.stl</code>.</li>
+      </ol>
+      <h3>Layout and assembly</h3>
+      <ol>
+        <li>Print <code>LAYOUT/layout.svg</code> at <b>100 %</b> (poster mode); check the 50 mm bar.</li>
+        <li>Place blocks by number; the layout numbers turn with the blocks, so match their direction.</li>
+        <li>Board: foam core, MDF, plywood or aluminium composite.</li>
+        <li>Glue one block at a time against a printed right-angle guide; frame, D-rings, wire.</li>
+      </ol>
+      <h3>Files</h3>
+      <ul>
+        <li><b>STL</b>: mm, closed solids.</li>
+        <li><b>STEP AP214</b>: one exact planar B-rep solid per block, named <code>Bnnn_Cg</code>; numbers are real holes in the base face.</li>
+        <li><b>DXF R12</b>: polyface mesh per block on layers <code>COLOUR_0n</code>. <b>DWG</b> is a closed Autodesk format: open the DXF in AutoCAD, DWG TrueView or ODA File Converter and save as DWG.</li>
+      </ul>
+      <p class="foot">An independent tool, not affiliated with or endorsed by Paragami. The presets are original maths patterns; selling prints of Paragami's own designs needs their commercial licence.</p>
+    </div></div>
+  </section>
+</div>
 
 <script type="text/plain" id="engine">"use strict";
 const {sin,cos,tan,asin,acos,atan,atan2,sqrt,abs,min,max,floor,ceil,round,pow,exp,log,hypot,sign,PI}=Math;
@@ -203,20 +203,20 @@ function bands(t,n){n=max(1,round(n));return clamp(floor(clamp(t)*n)+1,1,n)}
 function artboard(w,h){if(!(w>0&&h>0))throw new Error("artboard() needs a positive width and height");__W=+w;__H=+h}
 function __area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1]}return a/2}
 function __centroid(p){let A=0,x=0,y=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length],c=q[0]*r[1]-r[0]*q[1];A+=c;x+=(q[0]+r[0])*c;y+=(q[1]+r[1])*c}return[x/(3*A),y/(3*A)]}
-function __cell(poly){if(__area(poly)<0)poly=poly.slice().reverse();const[x,y]=__centroid(poly);return{poly,x,y,u:x/(__W/2),v:y/(__H/2),r:hypot(x,y)/(min(__W,__H)/2),a:atan2(y,x)}}
-function ngon(n,r,x=0,y=0,deg=0){n=round(n);if(n<3||!(r>0))throw new Error("ngon() needs 3+ sides and a positive radius");const o=deg*PI/180,p=[];for(let k=0;k<n;k++)p.push([x+r*cos(o+k*TAU/n),y+r*sin(o+k*TAU/n)]);return __cell(p)}
+function __cell(poly,rot=0){if(__area(poly)<0)poly=poly.slice().reverse();const[x,y]=__centroid(poly);return{poly,rot,x,y,u:x/(__W/2),v:y/(__H/2),r:hypot(x,y)/(min(__W,__H)/2),a:atan2(y,x)}}
+function ngon(n,r,x=0,y=0,deg=0){n=round(n);if(n<3||!(r>0))throw new Error("ngon() needs 3+ sides and a positive radius");const o=deg*PI/180,p=[];for(let k=0;k<n;k++)p.push([x+r*cos(o+k*TAU/n),y+r*sin(o+k*TAU/n)]);return __cell(p,deg)}
 function grid(type,W,H,s){W=+W;H=+H;s=+s;if(!(W>0&&H>0&&s>0))throw new Error("grid() needs a positive width, height and cell size");
   if(W*H/(s*s)>20000)throw new Error("Too many cells: raise the cell size or shrink the board");
-  __W=W;__H=H;const hw=W/2,hh=H/2,P=[],add=q=>{if(q.every(([x,y])=>abs(x)<=hw+1e-6&&abs(y)<=hh+1e-6))P.push(q)};
+  __W=W;__H=H;const hw=W/2,hh=H/2,P=[],add=(q,rot=0)=>{if(q.every(([x,y])=>abs(x)<=hw+1e-6&&abs(y)<=hh+1e-6))P.push([q,rot])};
   const n=ceil(W/s)+2,m=ceil(H/s)+2;
   if(type==="square"){for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const x=i*s,y=j*s,d=s/2;add([[x-d,y-d],[x+d,y-d],[x+d,y+d],[x-d,y+d]])}}
   else if(type==="hex"){const R=s/2,dx=1.5*R,dy=sqrt(3)*R;for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const x=i*dx,y=j*dy+(i&1?dy/2:0),q=[];for(let k=0;k<6;k++)q.push([x+R*cos(k*PI/3),y+R*sin(k*PI/3)]);add(q)}}
-  else if(type==="tri"){const t=s*sqrt(3)/2;for(let j=-m-1;j<=m+1;j++)for(let k=-2*n;k<=2*n;k++){const x=k*s/2,y=j*t;add(((k+j)&1)===0?[[x-s/2,y-t/2],[x+s/2,y-t/2],[x,y+t/2]]:[[x-s/2,y+t/2],[x,y-t/2],[x+s/2,y+t/2]])}}
+  else if(type==="tri"){const t=s*sqrt(3)/2;for(let j=-m-1;j<=m+1;j++)for(let k=-2*n;k<=2*n;k++){const x=k*s/2,y=j*t;((k+j)&1)===0?add([[x-s/2,y-t/2],[x+s/2,y-t/2],[x,y+t/2]]):add([[x-s/2,y+t/2],[x,y-t/2],[x+s/2,y+t/2]],180)}}
   else if(type==="cairo"){const d=s/2,t=d*(sqrt(7)-1)/3,b=[[-t,0],[t,0],[d,d],[0,2*d-t],[-d,d]];
-    for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++)for(const a of((i+j)&1)===0?[0,PI]:[PI/2,1.5*PI]){const c=cos(a),z=sin(a);add(b.map(([x,y])=>[i*s+x*c-y*z,j*s+x*z+y*c]))}}
+    for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++)for(const a of((i+j)&1)===0?[0,PI]:[PI/2,1.5*PI]){const c=cos(a),z=sin(a);add(b.map(([x,y])=>[i*s+x*c-y*z,j*s+x*z+y*c]),round(a*180/PI))}}
   else throw new Error('Unknown tiling "'+type+'": use "square", "hex", "tri" or "cairo"');
   // number rows top to bottom, left to right; a row is every cell within 0.45 cell of the row's highest centre
-  const C=P.map(__cell).sort((a,b)=>b.y-a.y),out=[];let row=[],y0=0;for(const c of C){if(row.length&&y0-c.y>s*.45){out.push(...row.sort((a,b)=>a.x-b.x));row=[]}if(!row.length)y0=c.y;row.push(c)}return out.concat(row.sort((a,b)=>a.x-b.x))}
+  const C=P.map(([q,r])=>__cell(q,r)).sort((a,b)=>b.y-a.y),out=[];let row=[],y0=0;for(const c of C){if(row.length&&y0-c.y>s*.45){out.push(...row.sort((a,b)=>a.x-b.x));row=[]}if(!row.length)y0=c.y;row.push(c)}return out.concat(row.sort((a,b)=>a.x-b.x))}
 function __clean(p){const q=[];for(let i=0;i<p.length;i++){const a=p[(i+p.length-1)%p.length],b=p[i],c=p[(i+1)%p.length];if(hypot(b[0]-a[0],b[1]-a[1])<1e-7)continue;if(abs((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))<1e-9)continue;q.push(b)}return q}
 function __convex(p){for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],c=p[(i+2)%p.length];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<-1e-9)return false}return true}
 function __inset(p,g){if(g<=0)return p.map(q=>q.slice());const L=p.map((a,i)=>{const b=p[(i+1)%p.length],ex=b[0]-a[0],ey=b[1]-a[1],l=hypot(ex,ey),nx=-ey/l,ny=ex/l;return[nx,ny,nx*a[0]+ny*a[1]+g]});
@@ -224,16 +224,20 @@ function __inset(p,g){if(g<=0)return p.map(q=>q.slice());const L=p.map((a,i)=>{c
   if(!(__area(q)>1)||!__convex(q))throw new Error("The gap is too large for this block size");return q}
 const __SEG={0:"abcdef",1:"bc",2:"abged",3:"abgcd",4:"fgbc",5:"afgcd",6:"afgedc",7:"abc",8:"abcdefg",9:"abcdfg"};
 function __digits(s,W){const H=1.7*W,T=max(.8,.2*W),g=max(.3,.07*W),sp=.4*W,R=[];
-  [...s].forEach((ch,i)=>{const x0=i*(W+sp),a=x0+T+g,z=x0+W-T-g,B={a:[a,H-T,z,H],g:[a,H/2-T/2,z,H/2+T/2],d:[a,0,z,T],f:[x0,H/2+g/2,x0+T,H],b:[x0+W-T,H/2+g/2,x0+W,H],e:[x0,0,x0+T,H/2-g/2],c:[x0+W-T,0,x0+W,H/2-g/2]};for(const k of __SEG[ch])R.push(B[k])});
-  return{R,w:s.length*W+(s.length-1)*sp,H}}
+  const ug=max(.5,.16*W),y0=/[69]/.test(s)?-(ug+T):0; // a bar under 6 and 9 marks which way is down
+  [...s].forEach((ch,i)=>{const x0=i*(W+sp),a=x0+T+g,z=x0+W-T-g,B={a:[a,H-T,z,H],g:[a,H/2-T/2,z,H/2+T/2],d:[a,0,z,T],f:[x0,H/2+g/2,x0+T,H],b:[x0+W-T,H/2+g/2,x0+W,H],e:[x0,0,x0+T,H/2-g/2],c:[x0+W-T,0,x0+W,H/2-g/2]};for(const k of __SEG[ch])R.push(B[k]);
+    if(ch==="6"||ch==="9")R.push([x0,-(ug+T),x0+W,-ug])});
+  return{R,w:s.length*W+(s.length-1)*sp,H,y0}}
 function __inside(S,p){for(let i=0;i<S.length;i++){const a=S[i],b=S[(i+1)%S.length];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])<0)return false}return true}
 // recessed seven-segment number in the base, mirrored so it reads from below; holes are CCW from above, opposite the base loop
-function __label(V,F,b,n,id,apex,tw){const zt=V.slice(n).map(q=>q[2]);if(min(...zt)<__NUM+1.2)return null;let disp=0;
+function __label(V,F,b,n,id,apex,tw,rot){const zt=V.slice(n).map(q=>q[2]);if(min(...zt)<__NUM+1.2)return null;let disp=0;
   for(let i=0;i<n;i++)for(const j of apex?[n]:tw?[n+i,n+(i+1)%n]:[n+i]){const t=V[j];disp=max(disp,hypot(t[0]-b[i][0],t[1]-b[i][1])*__NUM/t[2])}
   let S;try{S=__inset(b,disp+1)}catch(e){return null}const[cx,cy]=__centroid(b),txt=String(id);
-  for(let W=min(10,sqrt(__area(S)));W>=3.2;W*=.93){const L=__digits(txt,W),X0=cx+L.w/2,Y0=cy-L.H/2;
-    if(![[X0-L.w,Y0],[X0,Y0],[X0,Y0+L.H],[X0-L.w,Y0+L.H]].every(q=>__inside(S,q)))continue;const holes=[];
-    for(const[x1,y1,x2,y2]of L.R){let q=[[X0-x1,Y0+y1],[X0-x2,Y0+y1],[X0-x2,Y0+y2],[X0-x1,Y0+y2]];if(__area(q)<0)q.reverse();const m=V.length;
+  // text is laid out as seen from below: turn it by -rot there, then mirror x back into model space
+  const ca=cos(-rot*PI/180),sa=sin(-rot*PI/180);
+  for(let W=min(10,sqrt(__area(S)));W>=3.2;W*=.93){const L=__digits(txt,W),my=(L.H+L.y0)/2,M=(x,y)=>{const u=x-L.w/2,v=y-my;return[cx-(u*ca-v*sa),cy+(u*sa+v*ca)]};
+    if(![M(0,L.y0),M(L.w,L.y0),M(L.w,L.H),M(0,L.H)].every(q=>__inside(S,q)))continue;const holes=[];
+    for(const[x1,y1,x2,y2]of L.R){let q=[M(x1,y1),M(x2,y1),M(x2,y2),M(x1,y2)];if(__area(q)<0)q.reverse();const m=V.length;
       q.forEach(([x,y])=>V.push([x,y,0]));q.forEach(([x,y])=>V.push([x,y,__NUM]));holes.push([m,m+1,m+2,m+3]);F.push([m+7,m+6,m+5,m+4]);
       for(let i=0;i<4;i++)F.push([m+(i+1)%4,m+i,m+4+i,m+4+(i+1)%4])}
     return holes}
@@ -244,7 +248,7 @@ function block(c,o={}){if(__out.length>=6000)throw new Error("More than 6000 blo
   if(__area(p)<0)p.reverse();p=__clean(p);if(p.length<3||!__convex(p))throw new Error("block(): the footprint must be a convex polygon");
   const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw new Error("block(): option "+k+" is not a number");return v};
   const h=max(num(o.h,20,"h"),.6),k=clamp(num(o.top,.6,"top")),gap=max(num(o.gap,1,"gap"),0),tw=clamp(num(o.twist,0,"twist"),-45,45)*PI/180;
-  const T=o.tilt||[0,0],S=o.shift||[0,0],sx0=num(T[0],0,"tilt"),sy0=num(T[1],0,"tilt"),dx=num(S[0],0,"shift"),dy=num(S[1],0,"shift"),g=clamp(round(num(o.group,1,"group")),1,6);
+  const rot=num(o.rot,c.rot||0,"rot"),T=o.tilt||[0,0],S=o.shift||[0,0],sx0=num(T[0],0,"tilt"),sy0=num(T[1],0,"tilt"),dx=num(S[0],0,"shift"),dy=num(S[1],0,"shift"),g=clamp(round(num(o.group,1,"group")),1,6);
   const b=__inset(p,gap/2),[cx,cy]=__centroid(b),n=b.length,V=b.map(q=>[q[0],q[1],0]),F=[b.map((_,i)=>n-1-i)];
   if(k<.001){V.push([cx+dx,cy+dy,h]);for(let i=0;i<n;i++)F.push([i,(i+1)%n,n])}
   else{const tx=cx+dx,ty=cy+dy,ca=cos(tw),sa=sin(tw),lm=k<1?.98/(1-k):Infinity;
@@ -255,8 +259,8 @@ function block(c,o={}){if(__out.length>=6000)throw new Error("More than 6000 blo
     let t=null,sx=sx0,sy=sy0;for(let i=0;i<40&&!t;i++){t=top(sx,sy);sx*=.85;sy*=.85}if(!t)t=top(0,0);
     t.forEach(q=>V.push([q[0],q[1],q[2]]));F.push(b.map((_,i)=>n+i));
     for(let i=0;i<n;i++){const a=i,c2=(i+1)%n;if(tw)F.push([a,c2,n+c2],[a,n+c2,n+a]);else F.push([a,c2,n+c2,n+a])}}
-  const id=__out.length+1,holes=__NUM>0?__label(V,F,b,n,id,k<.001,tw):null;
-  __out.push({id,group:g,V:V.flat(),F,holes,nolab:__NUM>0&&!holes});return id}
+  const id=__out.length+1,holes=__NUM>0?__label(V,F,b,n,id,k<.001,tw,rot):null;
+  __out.push({id,group:g,rot,V:V.flat(),F,holes,nolab:__NUM>0&&!holes});return id}
 function __done(){postMessage({blocks:__out,W:__W,H:__H})}
 </script>
 
@@ -388,7 +392,7 @@ function controls(){const P=params(),s=P.map(p=>p.name+p.range+p.lo+p.hi+(p.opts
       nb.setAttribute('aria-label',p.label);r.dataset.p=nb.dataset.p=p.name;
       r.oninput=()=>{nb.value=r.value;setParam(params().find(q=>q.name===p.name),r.value)};
       nb.onchange=()=>{if(nb.value!==''&&isFinite(+nb.value)){r.value=nb.value;setParam(params().find(q=>q.name===p.name),nb.value)}};
-      row.append(r,nb)}
+      row.append(nb,r)}
     else{const se=document.createElement('select');se.id=id;se.dataset.p=p.name;
       for(const o of p.opts){const op=document.createElement('option');op.textContent=o;se.append(op)}se.value=p.val;
       se.onchange=()=>setParam(params().find(q=>q.name===p.name),se.value);row.append(se)}
@@ -430,10 +434,10 @@ function show(){const m=measure(data.blocks),groups=[...new Set(data.blocks.map(
   const cnt=g=>data.blocks.filter(b=>b.group===g).length;
   $('#stats').innerHTML=[['Blocks',f0(data.blocks.length)],['Size',`${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`],['Tallest block',f1(m.zmax)+' mm'],
     ['Solid volume',f1(m.V/1000)+' cm³'],...(num.checked?[['Numbered bases',`${f0(data.blocks.length-data.blocks.filter(b=>b.nolab).length)} of ${f0(data.blocks.length)}`]]:[]),['PLA estimate','≈ '+(grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g')]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
-    +groups.map(g=>`<dt><span style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;background:${pal[g-1]}"></span> Colour ${g}</dt><dd>${cnt(g)} blocks</dd>`).join('');
+    +groups.map(g=>`<dt><span class="dot" style="background:${pal[g-1]}"></span>Colour ${g}</dt><dd>${cnt(g)} block${cnt(g)===1?'':'s'}</dd>`).join('');
   palette(groups);
   const gf=$('#gfig');gf.textContent='';const B=document.createElement('b');B.textContent=`This design: ${f0(data.blocks.length)} blocks in ${groups.length} colour${groups.length>1?'s':''}`;
-  gf.append(B,document.createElement('br'),`Tallest block ${f1(m.zmax)} mm · about ${grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g'} of PLA at 2 walls and 5 % infill · board ${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`);
+  gf.append(B,`Tallest block ${f1(m.zmax)} mm · about ${grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g'} of PLA at 2 walls and 5 % infill · board ${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`);
   draw3d();$('#lay').innerHTML=svg(true)}
 function palette(groups){const box=$('#pal');box.textContent='';
   const mk=(lab,val,set)=>{const l=document.createElement('label');l.className='sw';const i=document.createElement('input');i.type='color';i.value=val;i.setAttribute('aria-label',lab);i.oninput=()=>{set(i.value);recolor()};l.append(i,lab);box.append(l)};
@@ -532,7 +536,7 @@ function dxf(bs){const o=[],w=(c,v)=>o.push(c,v),ACI=[5,4,3,2,30,1],gs=[...new S
 function svg(screen){const m=data.m,W=Math.max(m.x1-m.x0,1),H=Math.max(m.y1-m.y0,1),pad=12,foot=22,vx=m.x0-pad,vy=-m.y1-pad,vw=W+2*pad,vh=H+2*pad+foot;
   const polys=data.blocks.map(b=>{const k=b.F[0].length,p=[];let cx=0,cy=0;for(let i=0;i<k;i++){p.push(`${b.V[3*i].toFixed(2)},${(-b.V[3*i+1]).toFixed(2)}`);cx+=b.V[3*i]/k;cy+=-b.V[3*i+1]/k}
     let A=0;for(let i=0;i<k;i++){const j=(i+1)%k;A+=b.V[3*i]*b.V[3*j+1]-b.V[3*j]*b.V[3*i+1]}const fs=Math.max(2.2,Math.sqrt(Math.abs(A)/2)*.3);
-    return`<polygon points="${p.join(' ')}" fill="${pal[b.group-1]}" fill-opacity=".32" stroke="#1b1f24" stroke-width=".35"/><text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${b.id}</text>`}).join('');
+    return`<polygon points="${p.join(' ')}" fill="${pal[b.group-1]}" fill-opacity=".32" stroke="#1b1f24" stroke-width=".35"/><text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${-b.rot||0} ${cx.toFixed(2)} ${cy.toFixed(2)})">${[...String(b.id)].map(d=>/[69]/.test(d)?`<tspan text-decoration="underline">${d}</tspan>`:d).join('')}</text>`}).join('');
   const by=-m.y0+pad+8,bx=m.x0;
   return`<svg xmlns="http://www.w3.org/2000/svg" ${screen?'':`width="${vw.toFixed(1)}mm" height="${vh.toFixed(1)}mm" `}viewBox="${vx.toFixed(2)} ${vy.toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}" font-family="Helvetica,Arial,sans-serif" role="img" aria-label="Assembly layout with numbered blocks">`+
     `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#fff"/>${polys}`+
@@ -576,7 +580,8 @@ window.__paragami={pack,step,stl,dxf,svg,get data(){return data},run,code};
 
 // ---- tabs, presets, start ----
 const tab=on3d=>{$('#t3d').setAttribute('aria-pressed',on3d);$('#tlay').setAttribute('aria-pressed',!on3d);$('#cv').style.display=on3d?'':'none';$('#lay').style.display=on3d?'none':'block';$('#hint').style.display=on3d?'':'none';if(on3d&&R)R.draw()};
-$('#t3d').onclick=()=>tab(true);$('#tlay').onclick=()=>tab(false);
+$('#t3d').onclick=()=>tab(true);
+for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>{for(const o of document.querySelectorAll('.tabs button')){const on=o===b;o.setAttribute('aria-selected',on);$('#'+o.dataset.t).classList.toggle('on',on)}};$('#tlay').onclick=()=>tab(false);
 const load=k=>{name=k;pre.value=k;code.value=PRESETS[k];sig='';camFit=0;run()};
 pre.onchange=()=>load(pre.value);$('#reset').onclick=()=>load(name);
 code.addEventListener('input',()=>queue(450));num.onchange=()=>run();
