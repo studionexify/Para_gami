@@ -11,7 +11,7 @@
 /* VOICE: a friendly maker's workbench: playful, but every control earns its place
    IDEA: pick a design from a gallery, shape it with chunky sliders, watch the relief change, export
    COLOUR and TYPE: UI/UX Pro Max "Claymorphism" for creative tools: warm cream, orange for the one main action, blue for on/off state; Poppins (the font on the blocks) + JetBrains Mono for code
-   LAYOUT: grouped toolbar; 290px controls | viewer | 420px drawer (script or print guide), each pane scrolls on its own */
+   LAYOUT: one-row toolbar; 312px controls in five tabs (one shown at a time, long groups fold behind "More settings") | viewer | 420px drawer (script or print guide) */
 :root{color-scheme:light;--bg:#fff7ed;--pane:#fffdf9;--card:#ffffff;--pane2:#fff3e4;--ink:#2b2118;--mute:#76604f;--line:#f3d6b6;--lineh:#ebb98a;
 --pri:#f97316;--prih:#ea580c;--acc:#2563eb;--accs:#eaf1ff;--err:#b91c1c;--sh:0 2px 0 var(--line)}
 *{box-sizing:border-box;min-width:0}
@@ -44,10 +44,7 @@ button,select,summary,label,input[type=range],input[type=checkbox],input[type=co
 .knob::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .2s}
 .tog input:checked+.knob{background:var(--acc)}.tog input:checked+.knob::after{transform:translateX(14px)}
 .tog input:focus-visible+.knob{outline:2px solid var(--acc);outline-offset:2px}
-.nsz{display:inline-flex;align-items:center;gap:8px;padding:0 8px 0 2px;font-size:12px;color:var(--mute)}
-.nsz input{width:92px}.nsz output{min-width:40px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
-.tg:has(#num:not(:checked)) .nsz{opacity:.4}
-#status{font-size:12px;color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#status{position:absolute;top:54px;left:50%;transform:translateX(-50%);z-index:4;max-width:min(520px,calc(100% - 24px));padding:7px 14px;border-radius:12px;background:#1e293bf0;color:#fff;font-size:12px;font-weight:500;text-align:center;box-shadow:0 8px 24px #0f172a33}#status:empty{display:none}
 /* sliders: chunky thumb on a track filled up to the value (--p set from JS) */
 input[type=range]{-webkit-appearance:none;appearance:none;height:20px;margin:0;background:none}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--pri) var(--p,50%),#f3e2d0 var(--p,50%))}
@@ -71,10 +68,33 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .lab{flex:1;min-height:0;width:100%;border:0;display:none}
 body.labm .lab{display:block}
 body.labm .ws,body.labm .bar>:not(.brand):not(#modes){display:none!important}
-@media(max-width:1599px){.bl{display:none}#side,#guide{width:32px;padding:0;justify-content:center}.nsz input{width:60px}.nsz>label{display:none}#mgen,#mlab{padding:0 9px}}
-.ws{flex:1;min-height:0;display:grid;grid-template-columns:290px minmax(0,1fr);position:relative}
+body.labm .bar{position:absolute;top:0;left:0;z-index:30;border-bottom:0;background:transparent;padding-right:0}
+@media(max-width:1439px){.bl{display:none}#side,#guide{width:32px;padding:0;justify-content:center}}
+@media(max-width:1179px){.brand .bt{display:none}.pick{min-width:150px}#mgen,#mlab{padding:0 9px}}
+@media(max-width:899px){.bar{gap:6px}.pick{min-width:0}.pick small{display:none}#mgen,#mlab{padding:0 7px}}
+.ws{flex:1;min-height:0;display:grid;grid-template-columns:312px minmax(0,1fr);position:relative}
 .pane{background:var(--pane);overflow:auto;min-height:0}
-.left{border-right:2px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:10px}
+.left{border-right:2px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+/* control tabs: one section at a time, so the panel rarely scrolls */
+.ptabs{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:8px 8px 0;border-bottom:2px solid var(--line);background:var(--pane2)}
+.ptabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 7px;border:0;border-radius:10px 10px 0 0;background:none;color:var(--mute);font-size:11px;font-weight:500;line-height:1.2;transition:background-color .15s,color .15s}
+.ptabs button:hover{background:#ffe9d2;color:var(--ink)}
+.ptabs button svg{width:18px;height:18px}
+.ptabs button[aria-selected=true]{background:var(--pane);color:var(--ink);font-weight:600;box-shadow:inset 0 -3px 0 var(--pri)}
+.ptabs .cnt{position:absolute;top:3px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center}
+.ptabs .cnt.warn{background:#d97706}
+.pp{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}.pp[hidden]{display:none}
+.grp{display:flex;flex-direction:column}
+.row.off,.row.xtra{display:none}
+.subh{margin:0 0 8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}.sub{order:2;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}.grp>.more{order:1}
+.more{align-self:flex-start;margin:0 0 4px;padding:4px 10px;border:0;border-radius:8px;background:var(--accs);color:var(--acc);font-size:12px;font-weight:600}.more:hover{background:#dbe7ff}.more[hidden]{display:none}
+.blk:has(#num:not(:checked)) .nszr{opacity:.45}
+.blk h4{margin:0 0 8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
+.blk+.blk{padding-top:12px;border-top:1px solid var(--line)}
+.blk .tog{padding:0 0 10px}
+.photorow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px dashed var(--line);border-radius:12px;font-size:12px;color:var(--mute)}.photorow[hidden]{display:none}.photorow .btn{margin-left:auto;flex:none}
+.mchip{position:absolute;left:10px;bottom:10px;z-index:2;max-width:calc(100% - 20px);display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:5px 12px;border:1px solid #d5dfeb;border-radius:20px;background:#ffffffe0;color:#334155;font-size:12px;text-align:left;box-shadow:0 4px 14px #1e3a8a14}
+.mchip:hover{border-color:#a9c4f7}.mchip:empty{display:none}.mchip b{font-weight:600;color:var(--ink)}.mchip em{font-style:normal;font-weight:600;color:#b45309}
 .sec{flex:none;background:var(--card);border:2px solid var(--line);border-radius:16px;box-shadow:var(--sh)}
 .sec>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:9px 12px;font-weight:600;font-size:13px;border-radius:14px}
 .sec>summary::-webkit-details-marker{display:none}
@@ -82,12 +102,14 @@ body.labm .ws,body.labm .bar>:not(.brand):not(#modes){display:none!important}
 .sec:not([open])>summary::after{transform:rotate(-45deg)}
 .sec>summary i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:11px;color:#fff;background:var(--c,#f97316)}
 .in{padding:0 12px 6px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:0 8px;align-items:center;margin:0 0 7px}
-.row label{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:2px 8px;align-items:center;margin:0 0 8px}
+.row label{font-size:12px;line-height:1.3;color:var(--mute)}
+.row output{text-align:right;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.row.sel{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.row.sel select{grid-column:auto;margin:0}
 .row input[type=range]{grid-column:1/-1;width:100%}
-.row input[type=number]{height:26px;border:2px solid var(--line);border-radius:8px;background:var(--pane2);text-align:right;padding:0 6px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.row input[type=number]{width:100%;height:26px;border:2px solid var(--line);border-radius:8px;background:var(--pane2);text-align:right;padding:0 6px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .row input[type=text]{grid-column:1/-1;width:100%;height:30px;margin-top:2px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:0 8px;font-size:12px;box-sizing:border-box}
-.xm{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:300px;background:var(--pane);border:2px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.xm{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:340px;max-width:calc(100vw - 24px);background:var(--pane);border:2px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
 .xm p{margin:6px 8px 2px;font-size:11px;font-weight:600;opacity:.65}
 .xm button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:8px;font-size:12px}
 .xm button:hover,.xm button:focus-visible{background:var(--pane2)}
@@ -108,10 +130,11 @@ dl.st dt{color:var(--mute)}dl.st dd{margin:0;text-align:right;font-weight:500;fo
 /* drawers: script+reference and print guide, one open at a time, closed by default; dock beside the viewer on wide screens */
 .right{position:absolute;top:0;right:0;bottom:0;width:min(420px,92vw);z-index:5;border-left:2px solid var(--line);display:none;flex-direction:column;overflow:hidden;box-shadow:-14px 0 30px #7c2d121f}
 .ws.side #sidep,.ws.guide #guidep{display:flex}
-@media(min-width:1500px){.ws.side,.ws.guide{grid-template-columns:290px minmax(0,1fr) 420px}.ws .right{position:static;width:auto;box-shadow:none}}
+@media(min-width:1180px){.ws.side,.ws.guide{grid-template-columns:312px minmax(0,1fr) 380px}.ws .right{position:static;width:auto;box-shadow:none}}
+@media(min-width:1500px){.ws.side,.ws.guide{grid-template-columns:312px minmax(0,1fr) 420px}}
 .ttl{align-self:center;padding:0 14px;font-size:13px;font-weight:600}
 .x{margin-left:auto;width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:20px}.x:hover{color:var(--ink)}
-.view{position:relative;min-height:0;background:radial-gradient(130% 100% at 30% 0%,#ffffff 0,#e8eff8 45%,#c7d4e6 100%)}
+.view{position:relative;min-height:0;container-type:size;background:radial-gradient(130% 100% at 30% 0%,#ffffff 0,#e8eff8 45%,#c7d4e6 100%)}
 .view>canvas,.view>.lay{position:absolute;inset:0;width:100%;height:100%}
 .lay{display:none;background:#fff;overflow:auto;padding:52px 10px 10px}
 .lay svg{width:100%;height:100%}
@@ -119,8 +142,12 @@ dl.st dt{color:var(--mute)}dl.st dd{margin:0;text-align:right;font-weight:500;fo
 .seg button{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border:0;border-radius:9px;background:none;color:#334155;font-size:12px;font-weight:500;transition:background-color .15s}
 .seg button:hover{background:#eef2f7}.seg button svg{width:15px;height:15px}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg .dv{width:1px;margin:4px 3px;background:#d5dfeb}
+#tdim[aria-pressed=true]{background:var(--accs);color:var(--acc)}
+@container (max-width:700px){.seg button span{display:none}.seg button{padding:0 9px}}
+@container (max-width:900px){.hint{display:none}}
 .hint{position:absolute;right:10px;bottom:10px;color:#475569;font-size:11.5px;z-index:2;background:#ffffffc7;padding:3px 10px;border-radius:20px}
-#verr{position:absolute;left:10px;right:10px;bottom:40px;max-width:640px;margin:0;padding:8px 12px;border-radius:10px;background:#7f1d1df0;color:#fff;font:12px/1.4 "JetBrains Mono",monospace;z-index:3;display:none}#verr:not(:empty){display:block}
+#verr{position:absolute;left:10px;right:10px;bottom:48px;max-width:640px;margin:0;padding:8px 12px;border-radius:10px;background:#7f1d1df0;color:#fff;font:12px/1.4 "JetBrains Mono",monospace;z-index:3;display:none}#verr:not(:empty){display:block}
 #busy{position:absolute;right:12px;top:16px;color:#334155;font-size:12px;font-weight:500;z-index:2}
 .tabs{flex:none;display:flex;border-bottom:2px solid var(--line);background:var(--pane2)}
 .tabs button{height:38px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;font-size:12.5px;color:var(--mute);font-weight:500}
@@ -146,7 +173,8 @@ th{font-weight:600}
 .sec>summary b{margin-left:auto;padding:1px 8px;border-radius:9px;font-size:10.5px;font-weight:600;background:var(--accs);color:var(--acc)}
 .sec>summary b[hidden]{display:none}
 .sec>summary b+*{margin-left:0}
-.tog.row1{padding:0 0 8px}
+.sec>summary:has(b:not([hidden]))::after{margin-left:10px}
+.tog.row1{padding:0 0 10px}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .btns .btn{height:30px;padding:0 10px;font-size:12px}
 .pic{display:block;width:100%;max-height:120px;object-fit:contain;border-radius:9px;background:var(--pane2);margin:0 0 8px}
@@ -155,36 +183,30 @@ th{font-weight:600}
 .chips button[aria-pressed=true]{border-color:#db2777;color:#9d174d;background:#fdf2f8}
 .drw{display:none;position:absolute;inset:0;background:#fff;padding:52px 10px 10px;touch-action:none;cursor:crosshair}
 .drw svg{width:100%;height:100%;display:block}
-@media(max-width:760px){body{overflow:auto;height:auto}.ws{display:flex;flex-direction:column}.view{height:62vh;flex:none}.left{overflow:visible}.right{position:fixed;top:0;height:100%}.pick{min-width:0;flex:1}}
+@media(max-width:760px){body{overflow:auto;height:auto}.ws{display:flex;flex-direction:column}.view{height:62vh;flex:none;order:-1}.pp{overflow:visible}.left{overflow:visible}.right{position:fixed;top:0;height:100%}.pick{min-width:0;flex:1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:6px}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z"/><path d="M12 12 20.7 7M12 12v10M12 12 3.3 7" opacity=".6"/></svg></span>Paragami</div>
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z"/><path d="M12 12 20.7 7M12 12v10M12 12 3.3 7" opacity=".6"/></svg></span><span class="bt">Paragami</span></div>
   <div class="tg" id="modes" role="group" aria-label="Workspace"><button class="btn" id="mgen" type="button" aria-pressed="true">Generator</button><button class="btn" id="mlab" type="button" aria-pressed="false" title="Design new patterns and generators">Pattern lab</button></div>
   <div class="tg" role="group" aria-label="Design">
     <button class="btn pick" id="pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="gal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><small>Design</small><b id="pname">Ripple</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <button class="btn ic" id="dice" type="button" title="Surprise me: random settings" aria-label="Surprise me: random settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/></svg></button>
     <button class="btn ic" id="reset" type="button" title="Reset this design" aria-label="Reset this design"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
-    <button class="btn ic" id="photo" type="button" title="Load a photo for photo() designs" aria-label="Load a photo for photo() designs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg></button>
-    <input type="file" id="photof" accept="image/*" hidden>
+  </div>
+  <div class="tg" role="group" aria-label="History">
     <button class="btn ic" id="undo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="btn ic" id="redo" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   </div>
   <span class="sp"></span>
-  <div class="tg" role="group" aria-label="Block numbers">
-    <label class="tog"><input type="checkbox" id="num" checked><span class="knob"></span>Numbers</label>
-    <span class="nsz"><label for="nsz">Size</label><input type="range" id="nsz" aria-label="Number size" min="3" max="8" step="0.5" value="5"><output id="nszo" for="nsz">5 mm</output></span>
-  </div>
   <div class="tg" role="group" aria-label="Panels">
     <button class="btn" id="side" type="button" aria-pressed="false" aria-controls="sidep" aria-label="Script" title="Script"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg><span class="bl">Script</span></button>
     <button class="btn" id="guide" type="button" aria-pressed="false" aria-controls="guidep" aria-label="Print guide" title="Print guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5a2.5 2.5 0 0 0 0 5H20"/></svg><span class="bl">Print guide</span></button>
   </div>
-  <span id="status" role="status"></span>
   <div class="tg" role="group" aria-label="Export" style="position:relative">
-    <button class="btn" id="dlsvg" type="button">Layout .svg</button>
     <button class="btn go" id="dlzip" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export ▾</button>
     <div class="xm" id="xm" role="menu" hidden>
       <p>Pieces, numbered, with the SVG layout</p>
@@ -194,6 +216,8 @@ th{font-weight:600}
       <p>Whole board on its base, no numbers</p>
       <button type="button" role="menuitem" data-x="board-3mf"><b>3MF</b> base + colours as parts, tiled to the bed</button>
       <button type="button" role="menuitem" data-x="board-stl"><b>STL</b> one file per part and tile</button>
+      <p>Assembly guide</p>
+      <button type="button" role="menuitem" id="dlsvg"><b>SVG</b> layout to print at 100 %</button>
     </div>
   </div>
 </header>
@@ -202,31 +226,54 @@ th{font-weight:600}
 <iframe class="lab" id="labf" title="Pattern lab"></iframe>
 <div class="ws">
   <aside class="pane left" aria-label="Design controls">
-    <div id="params"></div>
-    <div id="fx" style="display:contents"></div>
-    <details class="sec" open><summary><i style="--c:#64748b">▭</i>Base &amp; printer</summary><div class="in">
-      <div class="row"><label for="bh">Base thickness (mm)</label><input type="number" id="bhn" min="1" max="20" step="0.5" aria-label="Base thickness (mm)"><input type="range" id="bh" min="1" max="20" step="0.5"></div>
-      <div class="row"><label for="bed">Printer bed (mm)</label><input type="number" id="bedn" min="120" max="500" step="1" aria-label="Printer bed (mm)"><input type="range" id="bed" min="120" max="500" step="1"></div>
-      <label class="tog" title="Keep every wall within this angle from vertical, so pieces print without supports"><input type="checkbox" id="oh"><span class="knob"></span>Max angle</label>
-      <div class="row" title="Measured from vertical: 0° is a straight wall"><label for="ang">Steepest wall (°)</label><input type="number" id="angn" min="20" max="70" step="1" aria-label="Steepest wall (degrees from vertical)"><input type="range" id="ang" min="20" max="70" step="1"></div>
-      <p class="note">The base is used by the whole-board export and drawn in the preview; boards larger than the bed are cut into tiles along the gaps.</p></div></details>
-    <details class="sec" open><summary><i style="--c:#7c3aed">◐</i>Palette</summary><div class="in"><div class="pals" id="pals"></div><div class="pal" id="pal"></div></div></details>
-    <details class="sec" open><summary><i style="--c:#0f766e">∑</i>Model</summary><div class="in"><dl class="st" id="stats"></dl></div></details>
+    <div class="ptabs" role="tablist" aria-label="Control sections">
+      <button type="button" role="tab" id="pt-shape" data-t="shape" aria-controls="pp-shape" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 21 8v8l-9 5-9-5V8z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Shape</button>
+      <button type="button" role="tab" id="pt-board" data-t="board" aria-controls="pp-board" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Board</button>
+      <button type="button" role="tab" id="pt-colour" data-t="colour" aria-controls="pp-colour" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>Colour</button>
+      <button type="button" role="tab" id="pt-fx" data-t="fx" aria-controls="pp-fx" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.2 5.6L20 9l-4.5 3.8L17 19l-5-3.2L7 19l1.5-6.2L4 9l5.8-.4z"/></svg>Effects<b class="cnt" id="fxn" hidden></b></button>
+      <button type="button" role="tab" id="pt-print" data-t="print" aria-controls="pp-print" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>Print<b class="cnt warn" id="prn" hidden>!</b></button>
+    </div>
+    <div class="pp" id="pp-shape" role="tabpanel" aria-labelledby="pt-shape" hidden>
+      <div class="photorow" id="photorow" hidden>This design follows a photo.
+    <button class="btn" id="photo" type="button" title="Load a photo for photo() designs" aria-label="Load a photo for photo() designs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>Load photo</button>
+    <input type="file" id="photof" accept="image/*" hidden>
+      </div>
+      <div id="g-shape"></div>
+    </div>
+    <div class="pp" id="pp-board" role="tabpanel" aria-labelledby="pt-board" hidden><div id="g-board"></div></div>
+    <div class="pp" id="pp-colour" role="tabpanel" aria-labelledby="pt-colour" hidden><div id="g-colour"></div><div class="pals" id="pals"></div><div class="pal" id="pal"></div></div>
+    <div class="pp" id="pp-fx" role="tabpanel" aria-labelledby="pt-fx" hidden><p class="note" style="margin:0 2px">Stages run after the design on every block, top to bottom. Open one to set it up.</p><div id="fx" style="display:contents"></div></div>
+    <div class="pp" id="pp-print" role="tabpanel" aria-labelledby="pt-print" hidden>
+      <section class="blk"><h4>Numbers under each piece</h4>
+        <label class="tog"><input type="checkbox" id="num" checked><span class="knob"></span>Deboss numbers</label>
+        <div class="row nszr"><label for="nsz">Number size</label><output id="nszo" for="nsz">5 mm</output><input type="range" id="nsz" min="3" max="8" step="0.5" value="5"></div></section>
+      <section class="blk"><h4>Support-free printing</h4>
+        <label class="tog" title="Keep every wall within this angle from vertical, so pieces print without supports"><input type="checkbox" id="oh"><span class="knob"></span>Max angle</label>
+        <div class="row" title="Measured from vertical: 0° is a straight wall"><label for="ang">Steepest wall (° from vertical)</label><input type="number" id="angn" min="20" max="70" step="1" aria-label="Steepest wall (degrees from vertical)"><input type="range" id="ang" min="20" max="70" step="1"></div></section>
+      <section class="blk"><h4>Base &amp; printer</h4>
+        <div class="row"><label for="bh">Base thickness (mm)</label><input type="number" id="bhn" min="1" max="20" step="0.5" aria-label="Base thickness (mm)"><input type="range" id="bh" min="1" max="20" step="0.5"></div>
+        <div class="row"><label for="bed">Printer bed (mm)</label><input type="number" id="bedn" min="120" max="500" step="1" aria-label="Printer bed (mm)"><input type="range" id="bed" min="120" max="500" step="1"></div>
+        <p class="note" style="margin:0">The base is drawn in the preview and used by the whole-board export; boards larger than the bed are cut into tiles along the gaps.</p></section>
+      <section class="blk"><h4>Model</h4><dl class="st" id="stats"></dl></section>
+    </div>
   </aside>
 
   <main class="view" id="view">
     <div class="seg" role="group" aria-label="View">
-      <button type="button" id="t3d" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7zM12 12l8.7-5M12 12v10M12 12 3.3 7"/></svg>3D relief</button>
-      <button type="button" id="tund" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h18M7 13h10"/><path d="M12 16v6m-3-3 3 3 3-3"/></svg>Underside</button>
-      <button type="button" id="tlay" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>Assembly layout</button>
-      <button type="button" id="tdim" aria-pressed="true" title="Show board dimensions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17h18M3 14v6M21 14v6M7 4l-3 3 3 3M17 4l3 3-3 3M4 7h16"/></svg>Dimensions</button>
-      <button type="button" id="tdrw" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3-6 6 2 9-4s5-5 9-2"/><circle cx="6" cy="7" r="2"/></svg>Draw</button>
+      <button type="button" id="t3d" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7zM12 12l8.7-5M12 12v10M12 12 3.3 7"/></svg><span>3D relief</span></button>
+      <button type="button" id="tund" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h18M7 13h10"/><path d="M12 16v6m-3-3 3 3 3-3"/></svg><span>Underside</span></button>
+      <button type="button" id="tlay" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>Assembly layout</span></button>
+      <button type="button" id="tdrw" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3-6 6 2 9-4s5-5 9-2"/><circle cx="6" cy="7" r="2"/></svg><span>Draw</span></button>
+      <i class="dv" aria-hidden="true"></i>
+      <button type="button" id="tdim" aria-pressed="true" aria-label="Dimensions" title="Show board dimensions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17h18M3 14v6M21 14v6M7 4l-3 3 3 3M17 4l3 3-3 3M4 7h16"/></svg><span>Dimensions</span></button>
     </div>
     <span id="busy"></span>
+    <span id="status" role="status"></span>
     <p id="verr"></p>
     <canvas id="cv" aria-label="3D preview of the relief"></canvas>
     <div class="lay" id="lay"></div>
     <div class="drw" id="drw"></div>
+    <button type="button" class="mchip" id="mchip" title="Model details and print settings"></button>
     <span class="hint" id="hint">Drag to orbit · scroll to zoom · right-drag to pan</span>
   </main>
 
@@ -1972,7 +2019,7 @@ const PALS={Studio:[PAL,'#e9e4d9'],Sunset:[['#3d2c5e','#7b3f73','#c8507a','#f08a
   Forest:[['#1b3a2b','#2f5d3a','#5c8a4a','#a3b86c','#e3d9a5','#f4efe1'],'#ece5d6'],Candy:[['#7b61ff','#4cc9f0','#06d6a0','#ffd166','#ffa36c','#ff6b9a'],'#ffffff'],Mono:[['#1f1f1f','#4a4a4a','#777777','#a3a3a3','#cfcfcf','#f2f2f2'],'#ffffff']};
 const code=$('#code'), num=$('#num'), nsz=$('#nsz');
 let under=false, pal=PAL.slice(), board='#e9e4d9', data=null, worker=null, timer=0, sig='', name='Ripple', camFit=0;
-const shut=new Set(); // control groups the user folded
+const fold=new Map(),more=new Set(); // groups the user opened or folded; groups showing all their settings
 const store={get(){try{return JSON.parse(localStorage.getItem('paragami-gen')||'null')}catch{return null}},
   set(v){try{localStorage.setItem('paragami-gen',JSON.stringify(v))}catch{}}};
 const save=()=>{store.set({name,code:code.value,pal,board,num:num.checked,nsz:+nsz.value});remember()};
@@ -1994,14 +2041,23 @@ const lit=(p,v)=>p.pre+(p.range||!isNaN(+v)&&p.opts.every(o=>!isNaN(+o))?String(
 function setParam(p,v,draft){const L=code.value.split('\n');L[p.line]=lit(p,v);code.value=L.join('\n');queue(0,draft)}
 const fill=r=>r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min||1)*100+'%');
 const GC={Board:['#2563eb','▦'],Shape:['#f97316','◆'],Colour:['#e11d48','●']};
+// each script group lands in a tab: Board and Colour by name, everything else under Shape
+const TABOF=g=>g==='Board'?'board':g==='Colour'?'colour':'shape';
+// board-shape settings that only change some outlines; the rest stay out of sight
+const BSH={boardDepth:'rounded squircle star cross ring crescent leaf drop flower cloud gear wavy blob pebble coast photo',boardLobes:'star flower cloud gear wavy',boardSeed:'blob pebble coast',boardOutline:'custom'};
+const relevant=(n,v)=>{const sh=v.boardShape;if(sh==null)return true;if(n in BSH)return BSH[n].split(' ').includes(sh);if(n==='boardTurn')return!['rectangle','circle','rounded','stadium','squircle'].includes(sh);return true};
 function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(p.opts||'')).join('|');
-  if(s===sig){for(const p of P){for(const el of document.querySelectorAll(`[data-p="${p.name}"]`))if(el!==document.activeElement){el.value=p.val;if(el.type==='range')fill(el)}}return}
-  sig=s;const box=$('#params');box.textContent='';box.style.display='contents';
-  if(!P.length){box.innerHTML='<p class="note">No slider lines in the script.</p>';return}
-  const secs=new Map();
-  for(const p of P){if(!secs.has(p.grp)){const d=document.createElement('details'),sm=document.createElement('summary'),i=document.createElement('i'),c=GC[p.grp]||['#7c3aed','◇'],inn=document.createElement('div');
-      d.className='sec';d.open=!shut.has(p.grp);d.ontoggle=()=>d.open?shut.delete(p.grp):shut.add(p.grp);i.style.setProperty('--c',c[0]);i.textContent=c[1];i.setAttribute('aria-hidden','true');
-      sm.append(i,p.grp);inn.className='in';d.append(sm,inn);box.append(d);secs.set(p.grp,inn)}const row=document.createElement('div');row.className='row';const id='p-'+p.name;
+  if(s===sig){for(const p of P){for(const el of document.querySelectorAll(`[data-p="${p.name}"]`))if(el!==document.activeElement){el.value=p.val;if(el.type==='range')fill(el)}}tidy(P);return}
+  sig=s;for(const t of['shape','board','colour'])$('#g-'+t).textContent=''; // below, a design's main group (Relief in lab designs) comes first and opens
+  if(!P.length){$('#g-shape').innerHTML='<p class="note">No slider lines in the script.</p>';tidy(P);return}
+  const grps=[...new Set(P.map(p=>p.grp))].sort((a,b)=>/^(Shape|Relief)$/.test(b)-/^(Shape|Relief)$/.test(a)),per={},secs=new Map();for(const g of grps)(per[TABOF(g)]||(per[TABOF(g)]=[])).push(g);
+  for(const g of grps){const t=TABOF(g),box=$('#g-'+t);let inn=document.createElement('div');inn.className='grp';inn.dataset.g=g;
+    if(per[t].length===1)box.append(inn); // alone in its tab: the tab is its heading
+    else{const d=document.createElement('details'),sm=document.createElement('summary'),i=document.createElement('i'),c=GC[g]||['#7c3aed','◇'];
+      d.className='sec';d.style.marginBottom='10px';d.open=fold.has(g)?fold.get(g):per[t][0]===g;d.ontoggle=()=>fold.set(g,d.open);i.style.setProperty('--c',c[0]);i.textContent=c[1];i.setAttribute('aria-hidden','true');
+      sm.append(i,g);inn.classList.add('in');d.append(sm,inn);box.append(d)}
+    secs.set(g,inn)}
+  for(const p of P){const row=document.createElement('div');row.className='row';row.dataset.n=p.name;const id='p-'+p.name;
     const lab=document.createElement('label');lab.htmlFor=id;lab.textContent=p.label;row.append(lab);
     if(p.range){const r=document.createElement('input'),nb=document.createElement('input');
       Object.assign(r,{type:'range',id,min:p.lo,max:p.hi,step:p.st,value:p.val});Object.assign(nb,{type:'number',min:p.lo,max:p.hi,step:p.st,value:p.val});
@@ -2011,10 +2067,22 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
       row.append(nb,r)}
     else if(p.opts.length===1&&p.opts[0]==='text'){const tx=document.createElement('input');Object.assign(tx,{type:'text',id,value:p.val,spellcheck:false});tx.dataset.p=p.name;
       tx.onchange=()=>setParam(params().find(q=>q.name===p.name),tx.value);row.append(tx)}
-    else{const se=document.createElement('select');se.id=id;se.dataset.p=p.name;
+    else{const se=document.createElement('select');se.id=id;se.dataset.p=p.name;row.classList.add('sel');
       for(const o of p.opts){const op=document.createElement('option');op.textContent=o;se.append(op)}se.value=p.val;
       se.onchange=()=>setParam(params().find(q=>q.name===p.name),se.value);row.append(se)}
-    secs.get(p.grp).append(row)}}
+    secs.get(p.grp).append(row)}
+  // the board tab reads as two short lists, size and tiling first, then the outline and its own settings
+  const bg=secs.get('Board'),bo=bg&&[...bg.children].filter(r=>r.dataset.n.startsWith('board'));
+  if(bo&&bo.length&&bo.length<bg.children.length){const h=t=>{const e=document.createElement('h4');e.className='subh';e.textContent=t;return e},o=document.createElement('div');o.className='sub';o.append(h('Outline'),...bo);bg.prepend(h('Size & tiling'));bg.append(o)}
+  for(const inn of secs.values()){const b=document.createElement('button');b.type='button';b.className='more';const g=inn.dataset.g;
+    b.onclick=()=>{more.has(g)?more.delete(g):more.add(g);tidy(params());if(!more.has(g))b.scrollIntoView({block:'nearest'})};inn.append(b)}
+  tidy(P)}
+// progressive disclosure: hide settings the current choices ignore, fold long groups after their first seven
+function tidy(P){const v=Object.fromEntries(P.map(p=>[p.name,p.val]));
+  for(const inn of document.querySelectorAll('.grp[data-g]')){const g=inn.dataset.g;for(const r of inn.querySelectorAll('.row'))r.classList.toggle('off',!relevant(r.dataset.n,v));const vis=[...inn.querySelectorAll(':scope>.row:not(.off)')];
+    const long=vis.length>9,all=more.has(g),b=inn.querySelector(':scope>.more');vis.forEach((r,i)=>r.classList.toggle('xtra',long&&!all&&i>=7));
+    b.hidden=!long;b.setAttribute('aria-expanded',all);b.textContent=all?'Fewer settings':`More settings (${vis.length-7})`}
+  $('#photorow').hidden=!(/\bphoto\s*\(/.test(code.value.replace(/\/\/.*$/gm,''))||v.boardShape==='photo')}
 
 // ---- run the script in a worker built from a blob: no eval needed ----
 // ms > 0: wait for typing to settle. draft: live preview while a slider moves; a draft in flight is never cancelled, the newest value follows it
@@ -2067,6 +2135,8 @@ function show(){const m=measure(data.blocks),groups=[...new Set(data.blocks.map(
     ['Solid volume',f1(m.V/1000)+' cm³'],...(num.checked?[['Numbered bases',`${f0(data.blocks.length-data.blocks.filter(b=>b.nolab).length)} of ${f0(data.blocks.length)}`]]:[]),...(BASE.oh?[['Max angle',data.oh?`${f0(data.oh)} piece${data.oh===1?'':'s'} still over ${BASE.ang}°`:`every wall within ${BASE.ang}°`]]:[]),...(data.eased?[['Eased for clearance',f0(data.eased)+' piece'+(data.eased===1?'':'s')]]:[]),['PLA estimate','≈ '+(grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g')]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
     +groups.map(g=>`<dt><span class="dot" style="background:${pal[g-1]}"></span>Colour ${g}</dt><dd>${cnt(g)} block${cnt(g)===1?'':'s'}</dd>`).join('');
   palette(groups);
+  const over=BASE.oh&&data.oh,ch=$('#mchip');ch.innerHTML=`<span><b>${f0(data.blocks.length)}</b> pieces</span><span>board ${f0(data.W||m.x1-m.x0)} × ${f0(data.H||m.y1-m.y0)} mm</span><span>tallest ${f1(m.zmax)} mm</span><span>${groups.length} colour${groups.length>1?'s':''}</span>`+(over?`<em>${f0(data.oh)} over ${BASE.ang}°</em>`:'');
+  $('#prn').hidden=!over;$('#prn').title=over?`${data.oh} pieces still steeper than ${BASE.ang}°`:'';
   const gf=$('#gfig');gf.textContent='';const B=document.createElement('b');B.textContent=`This design: ${f0(data.blocks.length)} blocks in ${groups.length} colour${groups.length>1?'s':''}`;
   gf.append(B,`Tallest block ${f1(m.zmax)} mm · about ${grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g'} of PLA at 2 walls and 5 % infill · board ${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`);
   draw3d();if(view==='lay')$('#lay').innerHTML=svg(true);if(view==='draw')drawView()}
@@ -2111,7 +2181,7 @@ function draw3d(){init3d();if(!R){$('#hint').textContent='3D preview could not l
   else{bd.geometry=R.box;bd.scale.set(data.W,data.H,BASE.h);bd.position.set(0,0,-BASE.h/2-.05)}
   dims3d();
   const rad=Math.hypot(w,h)/2;if(Math.abs(rad-camFit)/rad>.25){camFit=rad;const cv=$('#cv'),asp=cv.clientWidth/(cv.clientHeight||1)||1;
-    R.fit={x:(m.x0+m.x1)/2,y:(m.y0+m.y1)/2,z:m.zmax,d:rad/Math.sin(16*Math.PI/180)*1.02/Math.min(1,asp)};aim(under);return}
+    R.fit={x:(m.x0+m.x1)/2,y:(m.y0+m.y1)/2,z:m.zmax,d:rad/Math.sin(16*Math.PI/180)*(BASE.dims?1.3:1.02)/Math.min(1,asp)};aim(under);return}
   R.draw()}
 // dimension lines: board width and depth, base thickness, tallest piece
 function dims3d(){const{T,sc}=R,m=data.m;if(R.dims){sc.remove(R.dims);R.dims.traverse(o=>{if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}if(o.geometry)o.geometry.dispose()})}
@@ -2342,7 +2412,7 @@ async function exportAs(k){if(!data)return;const st=$('#status');st.textContent=
   catch(e){st.textContent='Export failed: '+(e&&e.message||e)}}
 const xm=$('#xm'),xmShow=on=>{xm.hidden=!on;$('#dlzip').setAttribute('aria-expanded',on)};$('#dlzip').setAttribute('aria-haspopup','menu');
 $('#dlzip').onclick=e=>{e.stopPropagation();xmShow(xm.hidden);if(!xm.hidden)xm.querySelector('button').focus()};
-for(const b of xm.querySelectorAll('button'))b.onclick=()=>{xmShow(false);exportAs(b.dataset.x)};
+for(const b of xm.querySelectorAll('button[data-x]'))b.onclick=()=>{xmShow(false);exportAs(b.dataset.x)};
 document.addEventListener('click',e=>{if(!xm.hidden&&!xm.contains(e.target))xmShow(false)});xm.addEventListener('keydown',e=>{if(e.key==='Escape'){xmShow(false);$('#dlzip').focus()}});
 for(const[k,id,lo,hi]of[['h','bh',1,20],['bed','bed',120,500]]){const r=$('#'+id),nb=$('#'+id+'n'),set=v=>{v=Math.min(hi,Math.max(lo,+v));if(!isFinite(v))return;BASE[k]=v;r.value=nb.value=v;fill(r);saveBase();if(data&&R&&k==='h')draw3d()};
   r.value=nb.value=BASE[k];fill(r);r.oninput=()=>set(r.value);nb.onchange=()=>set(nb.value)}
@@ -2350,10 +2420,12 @@ for(const[k,id,lo,hi]of[['h','bh',1,20],['bed','bed',120,500]]){const r=$('#'+id
   const set=(v,d)=>{v=Math.min(70,Math.max(20,Math.round(+v)));if(!isFinite(v))return;BASE.ang=v;r.value=nb.value=v;fill(r);saveBase();queue(0,d)};
   r.oninput=()=>set(r.value,true);nb.onchange=()=>set(nb.value);cb.onchange=()=>{BASE.oh=cb.checked;dis();saveBase();run()}}
 $('#tdim').setAttribute('aria-pressed',BASE.dims);$('#tdim').onclick=()=>{BASE.dims=!BASE.dims;saveBase();$('#tdim').setAttribute('aria-pressed',BASE.dims);if(R&&R.dims){R.dims.visible=BASE.dims;R.draw()}};
-$('#dlsvg').onclick=()=>{if(data)give(name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-layout.svg',new Blob([svg(false)],{type:'image/svg+xml'}))};
+$('#dlsvg').onclick=()=>{xmShow(false);if(data)give(name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-layout.svg',new Blob([svg(false)],{type:'image/svg+xml'}))};
 // ---- Pattern lab tab: the lab page in a frame, loaded on first visit; it hands designs back through openLab ----
+const labPad=()=>Math.ceil($('.bar').getBoundingClientRect().right)+4;
+addEventListener('resize',()=>{const f=$('#labf');if(document.body.classList.contains('labm')&&f.contentWindow)f.contentWindow.postMessage({p2pad:labPad()},'*')});
 const mode=lab=>{document.body.classList.toggle('labm',lab);$('#mgen').setAttribute('aria-pressed',!lab);$('#mlab').setAttribute('aria-pressed',lab);
-  const f=$('#labf'),send=()=>f.contentWindow&&f.contentWindow.postMessage({p2plate:{code:code.value,pal}},'*'); // the lab opens on this plate
+  const f=$('#labf'),send=()=>f.contentWindow&&f.contentWindow.postMessage({p2plate:{code:code.value,pal},p2pad:labPad()},'*'); // the lab opens on this plate, its bar leaving room for ours
   if(lab){if(!f.src){f.onload=send;f.src=location.pathname.includes('/generator/')?'../paragami2/index.html?emb=1':'paragami2/index.html?emb=1'}else send()}else requestAnimationFrame(()=>R&&R.draw())};
 $('#mgen').onclick=()=>mode(false);$('#mlab').onclick=()=>mode(true);
 function openLab(n,c){if(n in PRESETS&&!String(PRESETS[n]).includes('made in Paragami 2'))n+=' (lab)';PRESETS[n]=c;try{localStorage.setItem('paragami-lab',JSON.stringify({name:n,code:c}))}catch{}mode(false);load(n)}
@@ -2363,7 +2435,14 @@ window.__paragami={openLab,mode,pack,step,stl,dxf,svg,tmf,exportAs,piecesExport,
 // ---- tabs, presets, start ----
 const tab=v=>{view=v;const on3d=v==='3d'||v==='under';for(const[b,w]of[['#t3d','3d'],['#tund','under'],['#tlay','lay'],['#tdrw','draw']])$(b).setAttribute('aria-pressed',v===w);
   $('#cv').style.display=on3d?'':'none';$('#lay').style.display=v==='lay'?'block':'none';if(v==='lay'&&data)$('#lay').innerHTML=svg(true);$('#drw').style.display=v==='draw'?'block':'none';$('#hint').style.display=on3d?'':'none';if(on3d&&R)R.draw();if(v==='draw')drawView()};
-$('#t3d').onclick=()=>{under=false;tab('3d');aim(false)};$('#tund').onclick=()=>{under=true;tab('under');aim(true)};$('#tdrw').onclick=()=>tab('draw');
+$('#t3d').onclick=()=>{under=false;tab('3d');aim(false)};$('#tund').onclick=()=>{under=true;tab('under');aim(true)};$('#tdrw').onclick=()=>{tab('draw');ptab('fx');const a=$('#sec-att');if(a)a.open=true};
+const PT=[...document.querySelectorAll('.ptabs [role=tab]')],ptab=t=>{if(!PT.some(b=>b.dataset.t===t))t='shape';for(const b of PT){const on=b.dataset.t===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('#pp-'+b.dataset.t).hidden=!on}try{localStorage.setItem('paragami-ptab',t)}catch{}};
+for(const b of PT)b.onclick=()=>ptab(b.dataset.t);
+$('.ptabs').onkeydown=e=>{const i=PT.indexOf(document.activeElement),d={ArrowRight:1,ArrowLeft:-1,Home:-i,End:PT.length-1-i}[e.key];if(i<0||d==null)return;e.preventDefault();const b=PT[(i+d+PT.length)%PT.length];b.focus();ptab(b.dataset.t)};
+ptab((()=>{try{return localStorage.getItem('paragami-ptab')}catch{return null}})());
+$('#mchip').onclick=()=>{ptab('print');$('#pt-print').focus()};
+// status messages show as a toast over the viewer and clear themselves
+{const st=$('#status');let t=0;new MutationObserver(()=>{clearTimeout(t);if(st.textContent&&!/…$/.test(st.textContent))t=setTimeout(()=>st.textContent='',7000)}).observe(st,{childList:true,characterData:true,subtree:true})}
 const side=k=>{for(const c of['side','guide']){const on=c===k&&!$('.ws').classList.contains(c);$('.ws').classList.toggle(c,on);$('#'+c).setAttribute('aria-pressed',on)}requestAnimationFrame(()=>R&&R.draw())};
 $('#side').onclick=()=>side('side');$('#guide').onclick=()=>side('guide');$('#sidex').onclick=$('#guidex').onclick=()=>side(null);
 for(const b of document.querySelectorAll('.tabs button[data-t]'))b.onclick=()=>{for(const o of document.querySelectorAll('.tabs button[data-t]')){const on=o===b;o.setAttribute('aria-selected',on);$('#'+o.dataset.t).classList.toggle('on',on)}};$('#tlay').onclick=()=>tab('lay');
@@ -2414,7 +2493,7 @@ function fxRow(obj,key,label,a,b,st,cb){const row=document.createElement('div'),
 const mkBtn=(t,f,pressed)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=t;b.onclick=f;if(pressed!=null)b.setAttribute('aria-pressed',pressed);return b};
 function fxPanel(){const box=$('#fx');box.textContent='';
   for(const[k,title,c,ic,rows]of FXUI){const d=document.createElement('details'),sm=document.createElement('summary'),i=document.createElement('i'),on=document.createElement('b'),inn=document.createElement('div');
-    d.className='sec';d.id='sec-'+k;d.open=k==='att'||fx[k].on;i.style.setProperty('--c',c);i.textContent=ic;i.setAttribute('aria-hidden','true');on.textContent='on';on.dataset.k=k;sm.append(i,title,on);inn.className='in';
+    d.className='sec';d.id='sec-'+k;d.ontoggle=()=>{if(d.open)for(const o of document.querySelectorAll('#fx details'))if(o!==d)o.open=false};i.style.setProperty('--c',c);i.textContent=ic;i.setAttribute('aria-hidden','true');on.textContent='on';on.dataset.k=k;sm.append(i,title,on);inn.className='in';
     const tg=document.createElement('label'),cb=document.createElement('input'),kn=document.createElement('span');tg.className='tog row1';cb.type='checkbox';cb.checked=fx[k].on;cb.dataset.k=k;kn.className='knob';
     cb.onchange=()=>{fx[k].on=cb.checked;fxGo()};tg.append(cb,kn,'Use on this design');inn.append(tg);
     if(k==='img'){const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;fi.onchange=()=>{const f=fi.files[0];if(f){const r=new FileReader();r.onload=()=>picLoad(r.result,true);r.readAsDataURL(f)}fi.value=''};
@@ -2423,8 +2502,9 @@ function fxPanel(){const box=$('#fx');box.textContent='';
     if(k==='att'){const at=document.createElement('div');at.id='attp';inn.append(at)}
     for(const[key,l,a,b,st]of rows)inn.append(fxRow(fx[k],key,l,a,b,st,k==='img'&&!['mix','lo','hi','levels','dither','col','cols'].includes(key)?()=>{picPre();fxGo()}:fxGo));
     d.append(sm,inn);box.append(d)}
+  const f=FXUI.find(([k])=>fx[k].on);if(f)$('#sec-'+f[0]).open=true;
   attPanel();badges()}
-const badges=()=>{for(const b of document.querySelectorAll('#fx summary b'))b.hidden=!fx[b.dataset.k].on;for(const c of document.querySelectorAll('#fx .tog input'))c.checked=fx[c.dataset.k].on};
+const badges=()=>{const n=Object.keys(FXDEF).filter(k=>fx[k].on).length,c=$('#fxn');c.hidden=!n;c.textContent=n;c.title=n+' effect stage'+(n===1?'':'s')+' on';for(const b of document.querySelectorAll('#fx summary b'))b.hidden=!fx[b.dataset.k].on;for(const c of document.querySelectorAll('#fx .tog input'))c.checked=fx[c.dataset.k].on};
 function attPanel(){const box=$('#attp');if(!box)return;box.textContent='';const L=fx.att.list;
   const tb=document.createElement('div');tb.className='btns';tb.setAttribute('role','group');tb.setAttribute('aria-label','Drawing tool');
   for(const[t,l]of[['point','● Point'],['stroke','〰 Stroke'],['area','◯ Area']])tb.append(mkBtn(l,()=>{tool=t;attPanel();if(view!=='draw')tab('draw')},tool===t));
