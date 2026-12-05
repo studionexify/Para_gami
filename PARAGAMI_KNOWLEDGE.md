@@ -54,5 +54,7 @@ Limits: video = 1 frame/8 s at 360p + Whisper-small transcript (may mis-hear, e.
 - Notable designs: Coral Sponge 01/02/03 (acoustic absorber), Twisted Box 01–03 (LED), High Tide/Block Wave/Drapery Folds (upside-down print), World Map / XL (2,782 blocks), Lunar Calendar, Cornets de Fleur (plant pots ⌀60 mm), 225 Mushrooms, Topography Extract (real elevation data), Mosaic (only 10 block shapes, 25 layouts).
 - Licence: one-off sale to a friend OK; regular business sales need ParagamiPRO (commercial licence); sharing/reselling files is prohibited.
 
+See also `PATTERN_STUDY.md`: how Book of Shapes, SolidVents and Grainrad generate patterns, and the Paragami features that study suggests.
+
 ## 7. Open questions
 - The exact geometry generator (base tessellation + height field + colour binning) is proprietary; only inferable from outputs, not visible in the public material.
