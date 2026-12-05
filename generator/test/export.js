@@ -7,13 +7,13 @@ await p.route('https://cdn.jsdelivr.net/npm/earcut@2.2.4/**',r=>r.fulfill({path:
 await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
 await p.goto(PAGE);
 const wait=async()=>{await p.waitForFunction(()=>window.__paragami.data&&!document.querySelector('#busy').textContent,null,{timeout:20000})};
-for(const k of await p.$$eval('#preset option',o=>o.map(x=>x.value))){
-  const t0=Date.now();await p.selectOption('#preset',k);await p.waitForTimeout(50);await wait();const ms=Date.now()-t0;
+for(const k of await p.evaluate(()=>window.__paragami.presets())){
+  const t0=Date.now();await p.evaluate(k=>window.__paragami.load(k),k);await p.waitForTimeout(50);await wait();const ms=Date.now()-t0;
   const r=await p.evaluate(async()=>{const {blob}=window.__paragami.pack();const u=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return {z:btoa(s),n:window.__paragami.data.blocks.length,err:document.querySelector('#err').textContent,stats:document.querySelector('#stats').innerText.replace(/\n/g,' | ')}});
   fs.writeFileSync(O+''+k.replace(/\W+/g,'_')+'.zip',Buffer.from(r.z,'base64'));console.log(k,r.n,ms+'ms','err:',JSON.stringify(r.err),r.stats);
   await p.screenshot({path:O+''+k.replace(/\W+/g,'_')+'.png'});}
 // twist case
-await p.selectOption('#preset','Vortex');await p.waitForTimeout(300);await wait();
+await p.evaluate(()=>window.__paragami.load('Vortex'));await p.waitForTimeout(300);await wait();
 await p.evaluate(()=>{const c=window.__paragami.code;c.value=c.value.replace(/let twist  = 0;/,'let twist  = 30;');c.dispatchEvent(new Event('input'))});await p.waitForTimeout(800);await wait();
 const r2=await p.evaluate(async()=>{const {blob}=window.__paragami.pack();const u=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)});
 fs.writeFileSync(O+'Vortex_twist.zip',Buffer.from(r2,'base64'));await p.screenshot({path:O+'Vortex_twist.png'});
