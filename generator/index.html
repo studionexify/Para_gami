@@ -36,10 +36,15 @@ select,input[type=number]{height:28px;padding:0 6px;border:1px solid var(--line)
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);white-space:nowrap}
 .chk input{width:15px;height:15px;margin:0;accent-color:var(--acc)}
 #status{font-size:12px;color:var(--mute);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ws{flex:1;min-height:0;display:grid;grid-template-columns:272px minmax(0,1fr) 400px}
+.ws{flex:1;min-height:0;display:grid;grid-template-columns:272px minmax(0,1fr);position:relative}
 .pane{background:var(--pane);overflow:auto;min-height:0}
 .left{border-right:1px solid var(--line)}
-.right{border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+/* script, reference and guide: a drawer, closed by default; docks beside the viewer only on wide screens */
+.right{position:absolute;top:0;right:0;bottom:0;width:min(420px,92vw);z-index:5;border-left:1px solid var(--line);display:none;flex-direction:column;overflow:hidden;box-shadow:-12px 0 28px #0005}
+.ws.side .right{display:flex}
+@media(min-width:1500px){.ws.side{grid-template-columns:272px minmax(0,1fr) 420px}.ws.side .right{position:static;width:auto;box-shadow:none}}
+.x{margin-left:auto;width:34px;height:34px;border:0;background:none;color:var(--mute);font-size:18px}.x:hover{color:var(--ink)}
+.btn[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 .grp{padding:10px 12px 4px;border-bottom:1px solid var(--line)}
 .grp h2{font-size:12px;font-weight:600;margin:0 0 8px;color:var(--ink)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:2px 8px;align-items:center;margin:0 0 7px}
@@ -62,6 +67,7 @@ dl.st dt{color:var(--mute)}dl.st dd{margin:0;text-align:right;font-variant-numer
 .seg button{height:26px;padding:0 10px;border:0;background:#0f172acc;color:#cbd5e1;font-size:12px}
 .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
 .hint{position:absolute;right:10px;bottom:8px;color:#cbd5e1;font-size:11.5px;z-index:2;text-shadow:0 1px 2px #0009}
+#verr{position:absolute;left:8px;right:8px;bottom:30px;max-width:640px;margin:0;padding:6px 10px;border-radius:5px;background:#7f1d1de8;color:#fff;font:12px/1.4 "JetBrains Mono",monospace;z-index:3;display:none}#verr:not(:empty){display:block}
 #busy{position:absolute;right:10px;top:12px;color:#fff;font-size:12px;z-index:2}
 .tabs{flex:none;display:flex;border-bottom:1px solid var(--line);background:var(--pane2)}
 .tabs button{height:34px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:none;font-size:12px;color:var(--mute);font-weight:500}
@@ -83,8 +89,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}
 th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600}
 .foot{font-size:11.5px;color:var(--mute);margin-top:14px}
-@media(max-width:1180px){.ws{grid-template-columns:248px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 360px}.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
-@media(max-width:760px){body{overflow:auto;height:auto}.ws{display:flex;flex-direction:column}.view{height:62vh;flex:none}.left,.right{overflow:visible}.tp.on{min-height:420px}#preset{width:auto;flex:1}}
+@media(max-width:760px){body{overflow:auto;height:auto}.ws{display:flex;flex-direction:column}.view{height:62vh;flex:none}.left{overflow:visible}.right{position:fixed;top:0;height:100%}#preset{width:auto;flex:1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:6px}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -95,6 +100,7 @@ th{font-weight:600}
   <select id="preset" aria-label="Preset"></select>
   <button class="btn" id="reset" type="button">Reset</button>
   <span class="sp"></span>
+  <button class="btn" id="side" type="button" aria-pressed="false" aria-controls="sidep">Script &amp; guide</button>
   <span id="status" role="status"></span>
   <label class="chk"><input type="checkbox" id="num" checked> Numbered bases</label>
   <button class="btn" id="dlsvg" type="button">Layout .svg</button>
@@ -112,19 +118,22 @@ th{font-weight:600}
   <main class="view" id="view">
     <div class="seg" role="group" aria-label="View">
       <button type="button" id="t3d" aria-pressed="true">3D relief</button>
+      <button type="button" id="tund" aria-pressed="false">Underside</button>
       <button type="button" id="tlay" aria-pressed="false">Assembly layout</button>
     </div>
     <span id="busy"></span>
+    <p id="verr"></p>
     <canvas id="cv" aria-label="3D preview of the relief"></canvas>
     <div class="lay" id="lay"></div>
     <span class="hint" id="hint">Drag to orbit · scroll to zoom · right-drag to pan</span>
   </main>
 
-  <section class="pane right" aria-label="Script and guide">
+  <section class="pane right" id="sidep" aria-label="Script and guide">
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-t="tscript" aria-selected="true">Script</button>
       <button type="button" role="tab" data-t="tref" aria-selected="false">Reference</button>
       <button type="button" role="tab" data-t="tguide" aria-selected="false">Print guide</button>
+      <button type="button" class="x" id="sidex" aria-label="Close panel">×</button>
     </div>
     <div class="tp on" id="tscript" role="tabpanel">
       <p class="syn">Lines like <code>let x = 5; // [min:step:max] Label</code> or <code>// [a,b,c]</code> become controls. Edits rebuild live and are kept in this browser.</p>
@@ -259,8 +268,8 @@ function block(c,o={}){if(__out.length>=6000)throw new Error("More than 6000 blo
     let t=null,sx=sx0,sy=sy0;for(let i=0;i<40&&!t;i++){t=top(sx,sy);sx*=.85;sy*=.85}if(!t)t=top(0,0);
     t.forEach(q=>V.push([q[0],q[1],q[2]]));F.push(b.map((_,i)=>n+i));
     for(let i=0;i<n;i++){const a=i,c2=(i+1)%n;if(tw)F.push([a,c2,n+c2],[a,n+c2,n+a]);else F.push([a,c2,n+c2,n+a])}}
-  const id=__out.length+1,holes=__NUM>0?__label(V,F,b,n,id,k<.001,tw,rot):null;
-  __out.push({id,group:g,rot,V:V.flat(),F,holes,nolab:__NUM>0&&!holes});return id}
+  const id=__out.length+1,f0=F.length,holes=__NUM>0?__label(V,F,b,n,id,k<.001,tw,rot):null;
+  __out.push({id,group:g,rot,lab:holes?f0:0,V:V.flat(),F,holes,nolab:__NUM>0&&!holes});return id}
 function __done(){postMessage({blocks:__out,W:__W,H:__H})}
 </script>
 
@@ -366,7 +375,7 @@ for (let r = 1; r <= rings; r++) {
 }`};
 const PAL=['#26415e','#3f7f8c','#86b8a6','#efe1bf','#d9601f','#a32f47'];
 const code=$('#code'), pre=$('#preset'), num=$('#num');
-let pal=PAL.slice(), board='#e9e4d9', data=null, worker=null, timer=0, sig='', name='Ripple', camFit=0;
+let under=false, pal=PAL.slice(), board='#e9e4d9', data=null, worker=null, timer=0, sig='', name='Ripple', camFit=0;
 const store={get(){try{return JSON.parse(localStorage.getItem('paragami-gen')||'null')}catch{return null}},
   set(v){try{localStorage.setItem('paragami-gen',JSON.stringify(v))}catch{}}};
 const save=()=>store.set({name,code:code.value,pal,num:num.checked});
@@ -406,9 +415,9 @@ function run(){controls();save();if(worker)worker.terminate();
   const kill=setTimeout(()=>{if(worker===w){w.terminate();fail('Stopped after 10 s: the script may loop forever.')}},10000);
   const end=()=>{clearTimeout(kill);URL.revokeObjectURL(url);w.terminate();if(worker===w){worker=null;$('#busy').textContent=''}};
   w.onmessage=e=>{const d=e.data;end();if(d.error){const ln=[...d.stack.matchAll(/:(\d+):\d+/g)].map(m=>+m[1]-ENGINE_LINES-2).find(n=>n>0);return fail(d.error+(ln?`  (script line ${ln})`:''))}
-    if(!d.blocks.length)return fail('The script made no blocks: call block() at least once.');$('#err').textContent='';data=d;show()};
+    if(!d.blocks.length)return fail('The script made no blocks: call block() at least once.');$('#err').textContent=$('#verr').textContent='';data=d;show()};
   w.onerror=e=>{e.preventDefault();end();const ln=e.lineno-ENGINE_LINES-2;fail((e.message||'Script error')+(ln>0?`  (script line ${ln})`:''))}}
-function fail(m){const n=code.value.split('\n').length;$('#err').textContent=m.replace(/\(script line (\d+)\)/,(a,l)=>+l>n?'(end of script)':a);$('#busy').textContent=''}
+function fail(m){const n=code.value.split('\n').length;$('#err').textContent=$('#verr').textContent=m.replace(/\(script line (\d+)\)/,(a,l)=>+l>n?'(end of script)':a);$('#busy').textContent=''}
 
 // ---- geometry ----
 const pt=(b,i)=>[b.V[3*i],b.V[3*i+1],b.V[3*i+2]];
@@ -449,23 +458,29 @@ let R=null;
 function init3d(){if(R||!window.THREE)return;const cv=$('#cv'),T=THREE,ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setClearColor(0,0);
   ren.setPixelRatio(Math.min(devicePixelRatio,2));const sc=new T.Scene(),cam=new T.PerspectiveCamera(32,1,1,20000);cam.up.set(0,0,1);
   sc.add(new T.HemisphereLight(0xfff6ea,0x30404f,.55));const sun=new T.DirectionalLight(0xffffff,1.05);sun.position.set(-1,1.3,1.6);sc.add(sun);
-  const fill=new T.DirectionalLight(0xbfd3ff,.25);fill.position.set(1,-.6,.8);sc.add(fill);
+  const fill=new T.DirectionalLight(0xbfd3ff,.25);fill.position.set(1,-.6,.8);sc.add(fill);const low=new T.DirectionalLight(0xffffff,.6);low.position.set(.4,.6,-1);sc.add(low);
   const ctl=new T.OrbitControls(cam,cv);ctl.enableDamping=false;
   const mats=PAL.map((_,i)=>new T.MeshStandardMaterial({color:pal[i],roughness:.72,metalness:0,flatShading:true}));
-  const bd=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:board,roughness:.9}));sc.add(bd);
+  const bd=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:board,roughness:.9,transparent:true}));sc.add(bd);
+  const labm=new T.MeshStandardMaterial({color:0xf8fafc,emissive:0x3a4352,roughness:.5,flatShading:true}); // recess floors, bright so numbers read from below
   const grp=new T.Group();sc.add(grp);
-  const draw=()=>ren.render(sc,cam);ctl.addEventListener('change',draw);
+  // like a slicer's build plate: see-through once the camera drops below it
+  const draw=()=>{const lo=cam.position.z<0;bd.material.opacity=lo?.2:1;bd.material.depthWrite=!lo;ren.render(sc,cam)};ctl.addEventListener('change',draw);
   const ro=new ResizeObserver(()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw()});ro.observe(cv);
-  R={T,ren,sc,cam,ctl,mats,board:bd,grp,draw,ro}}
+  R={T,ren,sc,cam,ctl,mats,labm,board:bd,grp,draw,ro,fit:null}}
 function draw3d(){init3d();if(!R){$('#hint').textContent='3D preview could not load; the layout and exports still work.';return}
   const{T,grp,mats,cam,ctl}=R,m=data.m;grp.clear();
-  for(let g=1;g<=6;g++){const bs=data.blocks.filter(b=>b.group===g);if(!bs.length)continue;const a=[];
-    for(const b of bs)for(const t of tris(b))for(const i of t)a.push(b.V[3*i],b.V[3*i+1],b.V[3*i+2]);
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.computeVertexNormals();grp.add(new T.Mesh(geo,mats[g-1]))}
+  const A=[[],[],[],[],[],[],[]],mesh=(a,mt)=>{if(!a.length)return;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.computeVertexNormals();grp.add(new T.Mesh(geo,mt))};
+  for(const b of data.blocks)b.F.forEach((_,fi)=>{const a=A[b.lab&&fi>=b.lab?0:b.group];for(const t of faceTris(b,fi))for(const i of t)a.push(b.V[3*i],b.V[3*i+1],b.V[3*i+2])});
+  A.forEach((a,g)=>mesh(a,g?mats[g-1]:R.labm));
   const w=m.x1-m.x0+40,h=m.y1-m.y0+40;R.board.scale.set(w,h,12);R.board.position.set((m.x0+m.x1)/2,(m.y0+m.y1)/2,-6.05);
-  const rad=Math.hypot(w,h)/2;if(Math.abs(rad-camFit)/rad>.25){camFit=rad;const cv=$('#cv'),asp=cv.clientWidth/(cv.clientHeight||1)||1,d=rad/Math.sin(16*Math.PI/180)*1.02/Math.min(1,asp);
-    cam.position.set((m.x0+m.x1)/2-d*.12,(m.y0+m.y1)/2-d*.5,d*.86);ctl.target.set((m.x0+m.x1)/2,(m.y0+m.y1)/2,m.zmax/3);cam.near=d/50;cam.far=d*10;cam.updateProjectionMatrix();ctl.update()}
+  const rad=Math.hypot(w,h)/2;if(Math.abs(rad-camFit)/rad>.25){camFit=rad;const cv=$('#cv'),asp=cv.clientWidth/(cv.clientHeight||1)||1;
+    R.fit={x:(m.x0+m.x1)/2,y:(m.y0+m.y1)/2,z:m.zmax,d:rad/Math.sin(16*Math.PI/180)*1.02/Math.min(1,asp)};aim(under);return}
   R.draw()}
+// from below, +y stays up on screen and x mirrors, so the mirrored numbers read the right way round
+function aim(lo){if(!R||!R.fit)return;const{x,y,z,d}=R.fit,c=R.cam;
+  if(lo)c.position.set(x,y+d*.3,-d*.92);else c.position.set(x-d*.12,y-d*.5,d*.86);
+  R.ctl.target.set(x,y,lo?0:z/3);c.near=d/800;c.far=d*10;c.updateProjectionMatrix();R.ctl.update();R.draw()}
 
 // ---- exporters ----
 function stl(bs,center){let n=0;for(const b of bs)n+=tris(b).length;const buf=new ArrayBuffer(84+50*n),dv=new DataView(buf);
@@ -579,9 +594,11 @@ $('#dlsvg').onclick=()=>{if(data)give(name.toLowerCase().replace(/[^a-z0-9]+/g,'
 window.__paragami={pack,step,stl,dxf,svg,get data(){return data},run,code};
 
 // ---- tabs, presets, start ----
-const tab=on3d=>{$('#t3d').setAttribute('aria-pressed',on3d);$('#tlay').setAttribute('aria-pressed',!on3d);$('#cv').style.display=on3d?'':'none';$('#lay').style.display=on3d?'none':'block';$('#hint').style.display=on3d?'':'none';if(on3d&&R)R.draw()};
-$('#t3d').onclick=()=>tab(true);
-for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>{for(const o of document.querySelectorAll('.tabs button')){const on=o===b;o.setAttribute('aria-selected',on);$('#'+o.dataset.t).classList.toggle('on',on)}};$('#tlay').onclick=()=>tab(false);
+const tab=on3d=>{$('#t3d').setAttribute('aria-pressed',on3d&&!under);$('#tund').setAttribute('aria-pressed',on3d&&under);$('#tlay').setAttribute('aria-pressed',!on3d);$('#cv').style.display=on3d?'':'none';$('#lay').style.display=on3d?'none':'block';$('#hint').style.display=on3d?'':'none';if(on3d&&R)R.draw()};
+$('#t3d').onclick=()=>{under=false;tab(true);aim(false)};$('#tund').onclick=()=>{under=true;tab(true);aim(true)};
+const side=on=>{$('.ws').classList.toggle('side',on);$('#side').setAttribute('aria-pressed',on);requestAnimationFrame(()=>R&&R.draw())};
+$('#side').onclick=()=>side(!$('.ws').classList.contains('side'));$('#sidex').onclick=()=>side(false);
+for(const b of document.querySelectorAll('.tabs button[data-t]'))b.onclick=()=>{for(const o of document.querySelectorAll('.tabs button[data-t]')){const on=o===b;o.setAttribute('aria-selected',on);$('#'+o.dataset.t).classList.toggle('on',on)}};$('#tlay').onclick=()=>tab(false);
 const load=k=>{name=k;pre.value=k;code.value=PRESETS[k];sig='';camFit=0;run()};
 pre.onchange=()=>load(pre.value);$('#reset').onclick=()=>load(name);
 code.addEventListener('input',()=>queue(450));num.onchange=()=>run();
