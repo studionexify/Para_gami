@@ -124,6 +124,7 @@ textarea{min-height:90px;border:2px solid var(--line);border-radius:10px;padding
     <input type="text" id="name" aria-label="Generator name" maxlength="40">
     <button class="btn" id="save" type="button">Save</button>
     <button class="btn" id="side" type="button" aria-pressed="false">Library</button>
+    <button class="btn" id="open" type="button" title="Open this recipe in the Paragami Generator to export STL, STEP and DXF">Open in generator</button>
     <button class="btn go" id="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy generator</button>
   </div>
 </header>
@@ -475,6 +476,9 @@ $('#save').onclick=()=>{const n=($('#name').value||'Untitled').trim(),L=lib().fi
 const side=(on,tab)=>{$('#ws').classList.toggle('side',on);$('#side').setAttribute('aria-pressed',on);
   if(tab)for(const b of document.querySelectorAll('.tabs [data-t]')){b.setAttribute('aria-selected',b.dataset.t===tab);$('#'+b.dataset.t).classList.toggle('on',b.dataset.t===tab)}requestAnimationFrame(()=>R&&R.draw())};
 async function copy(){try{await navigator.clipboard.writeText(compile(rec,nm||'Untitled'));$('#status').textContent='Generator script copied'}catch{side(true,'tscr');$('#status').textContent='Copy was blocked: select the script and copy it'}}
+// hand the script to the generator (same browser storage), then go there; it shows a way back
+const GEN=location.pathname.includes('/paragami2/')?'../generator/index.html':'generator/index.html';
+$('#open').onclick=()=>{const n=(nm||'Untitled').trim();try{localStorage.setItem('paragami-lab',JSON.stringify({name:n,code:compile(rec,n)}));sessionStorage.setItem('p2go','1');sessionStorage.setItem('p2back',location.href)}catch{}location.href=GEN};
 $('#copy').onclick=copy;$('#copy2').onclick=copy;
 $('#impb').onclick=()=>{const t=$('#imp').value,m=t.match(/\/\/ recipe: (\{.*\})\s*$/m)||[0,t.trim()];
   try{const o=JSON.parse(m[1]);if(!Array.isArray(o.layers)||!o.layers.length||!o.layers.every(l=>l&&LT[l.type]))throw 0;

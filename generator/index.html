@@ -153,10 +153,13 @@ th{font-weight:600}
 <body>
 <header class="bar">
   <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z"/><path d="M12 12 20.7 7M12 12v10M12 12 3.3 7" opacity=".6"/></svg></span>Paragami <span>Generator</span></div>
+  <button class="btn" id="lab" type="button" hidden>← Pattern lab</button>
   <div class="tg" role="group" aria-label="Design">
     <button class="btn pick" id="pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="gal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><small>Design</small><b id="pname">Ripple</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <button class="btn ic" id="dice" type="button" title="Surprise me: random settings" aria-label="Surprise me: random settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/></svg></button>
     <button class="btn ic" id="reset" type="button" title="Reset this design" aria-label="Reset this design"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+    <button class="btn ic" id="undo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="btn ic" id="redo" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   </div>
   <span class="sp"></span>
   <div class="tg" role="group" aria-label="Block numbers">
@@ -219,7 +222,7 @@ th{font-weight:600}
       <dt><code>artboard(width, height)</code></dt>
       <dd>Board size for <code>u, v, r</code> and the layout when you skip <code>grid()</code>.</dd>
       <dt>Effect stages (left panel)</dt>
-      <dd>Run after the script on every block, in order: <b>Picture relief</b> (a picture's brightness to heights and colour groups, dithered across blocks), <b>Attractors</b> (points, strokes and areas drawn in the Draw view pull height, top size, lean or colour), <b>Curve &amp; terraces</b> (reshape heights, snap them to steps) and <b>Fill mask</b> (hidden blocks drop to the lowest height). They are saved in this browser and in the package's <code>effects.json</code>, not in the script.</dd>
+      <dd>Run after the script on every block, in order: <b>Picture relief</b> (a picture's brightness to heights and colour groups, dithered across blocks), <b>Attractors</b> (points, strokes and areas drawn in the Draw view pull height, top size, lean or colour), <b>Curve &amp; terraces</b> (reshape heights, snap them to steps) and <b>Fill mask</b> (hidden blocks drop to the lowest height). They are saved in this browser, in the package's <code>effects.json</code> and in the last line of its <code>script.js</code>: paste that script back and the effects come with it (a picture must be loaded again).</dd>
       <dt><code>/* [Group] */</code></dt>
       <dd>A comment line on its own starts a new group of controls in the left panel.</dd>
       <dt><code>noise(x,y)</code> · <code>fbm(x,y,oct)</code> · <code>seed(n)</code> · <code>random()</code></dt>
@@ -820,7 +823,7 @@ let under=false, pal=PAL.slice(), board='#e9e4d9', data=null, worker=null, timer
 const shut=new Set(); // control groups the user folded
 const store={get(){try{return JSON.parse(localStorage.getItem('paragami-gen')||'null')}catch{return null}},
   set(v){try{localStorage.setItem('paragami-gen',JSON.stringify(v))}catch{}}};
-const save=()=>store.set({name,code:code.value,pal,board,num:num.checked,nsz:+nsz.value});
+const save=()=>{store.set({name,code:code.value,pal,board,num:num.checked,nsz:+nsz.value});remember()};
 const CAT={Waves:['Ripple','Interference','Swell','Raindrops','Dunes'],Radial:['Facet dome','Sunburst','Galaxy','Bloom','Vortex','Ziggurat','Twist field'],
   Nature:['Terrain','Honeycomb','Crystal'],Geometric:['Slope','Pyramid field','Basket weave','Op-art bulge'],'Own shapes':['Own shapes','Mandala']};
 console.assert(Object.values(CAT).flat().sort().join()===Object.keys(PRESETS).sort().join(),'every preset sits in one menu group');
@@ -1028,7 +1031,7 @@ function zip(files){const en=new TextEncoder(),parts=[],cen=[];let off=0;
 function pack(){const t=name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),bs=data.blocks,gs=[...new Set(bs.map(b=>b.group))].sort(),F=[];
   F.push({name:`${t}/STL/whole.stl`,data:stl(bs)});for(const g of gs)F.push({name:`${t}/STL/COLOUR_0${g}.stl`,data:stl(bs.filter(b=>b.group===g))});
   for(const b of bs)F.push({name:`${t}/BLOCKS/B${String(b.id).padStart(3,'0')}_C${b.group}.stl`,data:stl([b],true)});
-  F.push({name:`${t}/STEP/whole.step`,data:step(bs,t)},{name:`${t}/DXF/whole.dxf`,data:dxf(bs)},{name:`${t}/LAYOUT/layout.svg`,data:svg(false)},{name:`${t}/script.js`,data:code.value},{name:`${t}/effects.json`,data:JSON.stringify({...payload(),img:payload().img?{...payload().img,d:'(picture data omitted)'}:null},null,1)});
+  F.push({name:`${t}/STEP/whole.step`,data:step(bs,t)},{name:`${t}/DXF/whole.dxf`,data:dxf(bs)},{name:`${t}/LAYOUT/layout.svg`,data:svg(false)},{name:`${t}/script.js`,data:code.value+'\n// effects: '+JSON.stringify(fx)},{name:`${t}/effects.json`,data:JSON.stringify({...payload(),img:payload().img?{...payload().img,d:'(picture data omitted)'}:null},null,1)});
   F.push({name:`${t}/README.txt`,data:`${name}: ${bs.length} blocks, ${gs.length} colour groups, ${f0(data.m.x1-data.m.x0)} x ${f0(data.m.y1-data.m.y0)} mm, tallest ${f1(data.m.zmax)} mm.
 Units: millimetres. Colours: ${gs.map(g=>`COLOUR_0${g} ${pal[g-1]}`).join(', ')}.
 STL/     whole model and one file per colour group (import together, as one object with parts)
@@ -1036,7 +1039,7 @@ BLOCKS/  one STL per block, centred: B<number>_C<colour>, for reprints
 Numbers: ${num.checked?`Poppins Bold up to ${nsz.value} mm tall, all facing the board top, debossed 0.4 mm`+' into each base, mirrored to read from below':'off (plain bases)'}
 STEP/    exact planar B-rep solids, one per block (AP214)
 DXF/     R12 polyface meshes on layers COLOUR_0n. For DWG, open in AutoCAD, DWG TrueView or ODA File Converter and save as DWG
-effects.json  the effect stages used (picture relief, attractors, curve, fill mask); script.js alone rebuilds the design without them
+effects.json  the effect stages used (picture relief, attractors, curve, fill mask); script.js carries them too in its last line, all but the picture itself
 LAYOUT/  1:1 numbered layout. Print at 100 % and check the 50 mm bar
 Print: 0.2 mm layers, 2-3 walls, 0-5 % infill, 3 top / 2 bottom, every block face-down.
 `});return{blob:zip(F),t}}
@@ -1060,7 +1063,7 @@ $('#side').onclick=()=>side('side');$('#guide').onclick=()=>side('guide');$('#si
 for(const b of document.querySelectorAll('.tabs button[data-t]'))b.onclick=()=>{for(const o of document.querySelectorAll('.tabs button[data-t]')){const on=o===b;o.setAttribute('aria-selected',on);$('#'+o.dataset.t).classList.toggle('on',on)}};$('#tlay').onclick=()=>tab('lay');
 const load=k=>{name=k;$('#pname').textContent=k;code.value=PRESETS[k];sig='';camFit=0;run()};
 $('#reset').onclick=()=>load(name);
-code.addEventListener('input',()=>queue(450));num.onchange=()=>run();
+code.addEventListener('input',()=>{fxFromCode();queue(450)});num.onchange=()=>run();
 const nszo=()=>{$('#nszo').textContent=nsz.value+' mm';fill(nsz)};nsz.oninput=()=>{nszo();queue(250)};
 
 // ---- effect stages every design passes through: picture relief → attractors → curve & terraces → fill mask ----
@@ -1076,6 +1079,16 @@ const FXUI=[['img','Picture relief','#0f766e','▣',[['mix','Blend with design',
 let fx=structuredClone(FXDEF),pic=null,sel=-1,tool='point',drag=null,view='3d';
 const fxSave=()=>{save();try{localStorage.setItem('paragami-fx',JSON.stringify(fx))}catch{}};
 const fxGo=()=>{fxSave();badges();queue(120)};
+// undo/redo over the script and the effect stages together; snapshots settle 400 ms after the last change
+let hist=[],fut=[],ht=0;const snap=()=>JSON.stringify({c:code.value,f:fx}),ub=()=>{$('#undo').disabled=hist.length<2;$('#redo').disabled=!fut.length};
+function remember(){clearTimeout(ht);ht=setTimeout(()=>{const s=snap();if(hist.at(-1)!==s){hist.push(s);if(hist.length>100)hist.shift();fut=[]}ub()},400)}
+const fxSet=f=>{for(const k in FXDEF)fx[k]={...FXDEF[k],...(f&&f[k])};if(!Array.isArray(fx.att.list))fx.att.list=[];sel=-1};
+function restore(s){const o=JSON.parse(s);code.value=o.c;fxSet(o.f);fxPanel();fxSave();run();ub()}
+$('#undo').onclick=()=>{if(hist.length<2)return;clearTimeout(ht);fut.push(hist.pop());restore(hist.at(-1))};
+$('#redo').onclick=()=>{if(!fut.length)return;clearTimeout(ht);const s=fut.pop();hist.push(s);restore(s)};
+addEventListener('keydown',e=>{const t=document.activeElement;if(!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='z'||t.tagName==='TEXTAREA'||t.type==='text'||t.type==='number')return;e.preventDefault();(e.shiftKey?$('#redo'):$('#undo')).click()});
+// a script that ends with an effects line (as script.js in the package does) brings its effect stages with it
+function fxFromCode(){const m=code.value.match(/^\/\/ effects: (\{.*\})[ \t]*$/m);if(!m)return;try{fxSet(JSON.parse(m[1]));code.value=code.value.replace(m[0],'').trimEnd();fxPanel();fxSave();badges()}catch{}}
 const payload=()=>({img:fx.img.on&&pic?{...fx.img,w:pic.w,h:pic.h,d:pic.d,dither:DM[fx.img.dither],col:fx.img.col==='From picture'}:null,
   att:fx.att.on&&fx.att.list.length?fx.att.list:null,curve:fx.curve.on?{...fx.curve,type:CM[fx.curve.type]}:null,mask:fx.mask.on?fx.mask:null});
 // one labelled control bound to obj[key]: a select for a list of options, else a slider plus a number box
@@ -1171,9 +1184,11 @@ $('#dice').onclick=()=>{const L=code.value.split('\n');
   code.value=L.join('\n');queue(10);const d=$('#dice');d.classList.remove('spin');void d.offsetWidth;d.classList.add('spin')};
 code.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.shiftKey&&!e.ctrlKey){e.preventDefault();code.setRangeText('  ',code.selectionStart,code.selectionEnd,'end');queue(450)}});
 const s0=store.get();if(s0&&s0.nsz>=3&&s0.nsz<=8)nsz.value=s0.nsz;nszo();
-try{const f=JSON.parse(localStorage.getItem('paragami-fx')||'null');if(f)for(const k in FXDEF)fx[k]={...FXDEF[k],...f[k]};if(!Array.isArray(fx.att.list))fx.att.list=[]}catch{}
+try{fxSet(JSON.parse(localStorage.getItem('paragami-fx')||'null'))}catch{}
 fxPanel();try{const ps=localStorage.getItem('paragami-pic');if(ps)picLoad(ps,false)}catch{}
-if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').textContent=name;code.value=s0.code;if(Array.isArray(s0.pal)&&s0.pal.length===6)pal=s0.pal;if(typeof s0.board==='string')board=s0.board;if(s0.num===false)num.checked=false;run()}else load('Ripple');
+let lab=null;try{lab=JSON.parse(localStorage.getItem('paragami-lab')||'null')}catch{}if(lab&&typeof lab.name==='string'&&typeof lab.code==='string'){if(lab.name in PRESETS)lab.name+=' (lab)';PRESETS[lab.name]=lab.code}else lab=null;
+const back=sessionStorage.getItem('p2back');if(back){$('#lab').hidden=false;$('#lab').onclick=()=>location.href=back}
+if(lab&&sessionStorage.getItem('p2go')){sessionStorage.removeItem('p2go');load(lab.name)}else if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').textContent=name;code.value=s0.code;if(Array.isArray(s0.pal)&&s0.pal.length===6)pal=s0.pal;if(typeof s0.board==='string')board=s0.board;if(s0.num===false)num.checked=false;run()}else load('Ripple');
 }
 </script>
 </body>
