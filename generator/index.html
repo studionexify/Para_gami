@@ -68,6 +68,10 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .th:empty::after{content:"";width:20px;height:20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--pri);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
 /* workspace */
+.lab{flex:1;min-height:0;width:100%;border:0;display:none}
+body.labm .lab{display:block}
+body.labm .ws,body.labm .bar>:not(.brand):not(#modes){display:none!important}
+@media(max-width:1599px){.bl{display:none}#side,#guide{width:32px;padding:0;justify-content:center}}
 .ws{flex:1;min-height:0;display:grid;grid-template-columns:290px minmax(0,1fr);position:relative}
 .pane{background:var(--pane);overflow:auto;min-height:0}
 .left{border-right:2px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:10px}
@@ -152,8 +156,8 @@ th{font-weight:600}
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z"/><path d="M12 12 20.7 7M12 12v10M12 12 3.3 7" opacity=".6"/></svg></span>Paragami <span>Generator</span></div>
-  <button class="btn" id="lab" type="button" hidden>← Pattern lab</button>
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z"/><path d="M12 12 20.7 7M12 12v10M12 12 3.3 7" opacity=".6"/></svg></span>Paragami</div>
+  <div class="tg" id="modes" role="group" aria-label="Workspace"><button class="btn" id="mgen" type="button" aria-pressed="true">Generator</button><button class="btn" id="mlab" type="button" aria-pressed="false" title="Design new patterns and generators">Pattern lab</button></div>
   <div class="tg" role="group" aria-label="Design">
     <button class="btn pick" id="pick" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="gal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><small>Design</small><b id="pname">Ripple</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <button class="btn ic" id="dice" type="button" title="Surprise me: random settings" aria-label="Surprise me: random settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/></svg></button>
@@ -167,8 +171,8 @@ th{font-weight:600}
     <span class="nsz"><label for="nsz">Size</label><input type="range" id="nsz" min="3" max="8" step="0.5" value="5"><output id="nszo" for="nsz">5 mm</output></span>
   </div>
   <div class="tg" role="group" aria-label="Panels">
-    <button class="btn" id="side" type="button" aria-pressed="false" aria-controls="sidep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>Script</button>
-    <button class="btn" id="guide" type="button" aria-pressed="false" aria-controls="guidep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5a2.5 2.5 0 0 0 0 5H20"/></svg>Print guide</button>
+    <button class="btn" id="side" type="button" aria-pressed="false" aria-controls="sidep" aria-label="Script" title="Script"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg><span class="bl">Script</span></button>
+    <button class="btn" id="guide" type="button" aria-pressed="false" aria-controls="guidep" aria-label="Print guide" title="Print guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5a2.5 2.5 0 0 0 0 5H20"/></svg><span class="bl">Print guide</span></button>
   </div>
   <span id="status" role="status"></span>
   <div class="tg" role="group" aria-label="Export">
@@ -178,6 +182,7 @@ th{font-weight:600}
 </header>
 <div class="gal" id="gal" role="dialog" aria-label="Choose a design" hidden></div>
 
+<iframe class="lab" id="labf" title="Pattern lab"></iframe>
 <div class="ws">
   <aside class="pane left" aria-label="Design controls">
     <div id="params"></div>
@@ -1052,7 +1057,13 @@ async function give(file,blob){const st=$('#status');
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;document.body.append(a);a.click();a.remove();st.textContent='Saved '+file}}
 $('#dlzip').onclick=()=>{if(!data)return;$('#status').textContent='Packing…';const{blob,t}=pack();give(t+'.zip',blob)};
 $('#dlsvg').onclick=()=>{if(data)give(name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-layout.svg',new Blob([svg(false)],{type:'image/svg+xml'}))};
-window.__paragami={pack,step,stl,dxf,svg,get data(){return data},run,code,load:k=>load(k),presets:()=>Object.keys(PRESETS),get fx(){return fx},picLoad,sample,tab:v=>tab(v),fxPanel};
+// ---- Pattern lab tab: the lab page in a frame, loaded on first visit; it hands designs back through openLab ----
+const mode=lab=>{document.body.classList.toggle('labm',lab);$('#mgen').setAttribute('aria-pressed',!lab);$('#mlab').setAttribute('aria-pressed',lab);
+  const f=$('#labf');if(lab&&!f.src)f.src=location.pathname.includes('/generator/')?'../paragami2/index.html?emb=1':'paragami2/index.html?emb=1';if(!lab)requestAnimationFrame(()=>R&&R.draw())};
+$('#mgen').onclick=()=>mode(false);$('#mlab').onclick=()=>mode(true);
+function openLab(n,c){if(n in PRESETS&&!String(PRESETS[n]).includes('made in Paragami 2'))n+=' (lab)';PRESETS[n]=c;try{localStorage.setItem('paragami-lab',JSON.stringify({name:n,code:c}))}catch{}mode(false);load(n)}
+addEventListener('message',e=>{const o=e.data&&e.data.p2open;if(e.source===$('#labf').contentWindow&&o&&typeof o.name==='string'&&typeof o.code==='string')openLab(o.name.slice(0,60),o.code)});
+window.__paragami={openLab,mode,pack,step,stl,dxf,svg,get data(){return data},run,code,load:k=>load(k),presets:()=>Object.keys(PRESETS),get fx(){return fx},picLoad,sample,tab:v=>tab(v),fxPanel};
 
 // ---- tabs, presets, start ----
 const tab=v=>{view=v;const on3d=v==='3d'||v==='under';for(const[b,w]of[['#t3d','3d'],['#tund','under'],['#tlay','lay'],['#tdrw','draw']])$(b).setAttribute('aria-pressed',v===w);
@@ -1187,7 +1198,6 @@ const s0=store.get();if(s0&&s0.nsz>=3&&s0.nsz<=8)nsz.value=s0.nsz;nszo();
 try{fxSet(JSON.parse(localStorage.getItem('paragami-fx')||'null'))}catch{}
 fxPanel();try{const ps=localStorage.getItem('paragami-pic');if(ps)picLoad(ps,false)}catch{}
 let lab=null;try{lab=JSON.parse(localStorage.getItem('paragami-lab')||'null')}catch{}if(lab&&typeof lab.name==='string'&&typeof lab.code==='string'){if(lab.name in PRESETS)lab.name+=' (lab)';PRESETS[lab.name]=lab.code}else lab=null;
-const back=sessionStorage.getItem('p2back');if(back){$('#lab').hidden=false;$('#lab').onclick=()=>location.href=back}
 if(lab&&sessionStorage.getItem('p2go')){sessionStorage.removeItem('p2go');load(lab.name)}else if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').textContent=name;code.value=s0.code;if(Array.isArray(s0.pal)&&s0.pal.length===6)pal=s0.pal;if(typeof s0.board==='string')board=s0.board;if(s0.num===false)num.checked=false;run()}else load('Ripple');
 }
 </script>

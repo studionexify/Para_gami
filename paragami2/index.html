@@ -88,6 +88,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .kid svg{width:100%;height:100%;display:block}
 .kid .im:empty::after{content:"";width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--pri);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
+.emb .brand{display:none}
 .right{position:absolute;top:0;right:0;bottom:0;width:min(440px,94vw);z-index:5;background:var(--pane);border-left:2px solid var(--line);display:none;flex-direction:column;box-shadow:-14px 0 30px #7c2d121f}
 .ws.side .right{display:flex}
 @media(min-width:1500px){.ws.side{grid-template-columns:330px minmax(0,1fr) 440px}.ws.side .right{position:static;box-shadow:none}}
@@ -476,9 +477,11 @@ $('#save').onclick=()=>{const n=($('#name').value||'Untitled').trim(),L=lib().fi
 const side=(on,tab)=>{$('#ws').classList.toggle('side',on);$('#side').setAttribute('aria-pressed',on);
   if(tab)for(const b of document.querySelectorAll('.tabs [data-t]')){b.setAttribute('aria-selected',b.dataset.t===tab);$('#'+b.dataset.t).classList.toggle('on',b.dataset.t===tab)}requestAnimationFrame(()=>R&&R.draw())};
 async function copy(){try{await navigator.clipboard.writeText(compile(rec,nm||'Untitled'));$('#status').textContent='Generator script copied'}catch{side(true,'tscr');$('#status').textContent='Copy was blocked: select the script and copy it'}}
-// hand the script to the generator (same browser storage), then go there; it shows a way back
+// hand the script to the generator (same browser storage), then go there; its Pattern lab tab is the way back
+// inside the Paragami generator's Pattern lab tab: no own brand, designs go straight to the parent
+const EMB=parent!==window&&new URLSearchParams(location.search).has('emb');if(EMB)document.body.classList.add('emb');
 const GEN=location.pathname.includes('/paragami2/')?'../generator/index.html':'generator/index.html';
-$('#open').onclick=()=>{const n=(nm||'Untitled').trim();try{localStorage.setItem('paragami-lab',JSON.stringify({name:n,code:compile(rec,n)}));sessionStorage.setItem('p2go','1');sessionStorage.setItem('p2back',location.href)}catch{}location.href=GEN};
+$('#open').onclick=()=>{const n=(nm||'Untitled').trim();if(EMB){parent.postMessage({p2open:{name:n,code:compile(rec,n)}},'*');return}try{localStorage.setItem('paragami-lab',JSON.stringify({name:n,code:compile(rec,n)}));sessionStorage.setItem('p2go','1')}catch{}location.href=GEN};
 $('#copy').onclick=copy;$('#copy2').onclick=copy;
 $('#impb').onclick=()=>{const t=$('#imp').value,m=t.match(/\/\/ recipe: (\{.*\})\s*$/m)||[0,t.trim()];
   try{const o=JSON.parse(m[1]);if(!Array.isArray(o.layers)||!o.layers.length||!o.layers.every(l=>l&&LT[l.type]))throw 0;
