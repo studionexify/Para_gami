@@ -3,6 +3,7 @@ const path=require('path'),D=path.resolve(process.argv[2]||'.')+'/',O=path.resol
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1400,height:1000}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.route('https://cdn.jsdelivr.net/npm/three@0.147.0/**',r=>{const f=D+'node_modules/three/'+r.request().url().split('three@0.147.0/')[1];r.fulfill({path:f,contentType:'text/javascript'})});
+await p.route('https://cdn.jsdelivr.net/npm/earcut@2.2.4/**',r=>r.fulfill({path:D+'node_modules/earcut/dist/earcut.min.js',contentType:'text/javascript'}));
 await p.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
 await p.goto(PAGE);
 const wait=async()=>{await p.waitForFunction(()=>window.__paragami.data&&!document.querySelector('#busy').textContent,null,{timeout:20000})};
