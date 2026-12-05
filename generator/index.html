@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paragami Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise workshop tool, calm and exact
+   IDEA: a maker's bench, with the CAD script and sliders beside the relief mounted on its board
+   PICTURE: the live 3D relief itself, large and lit from the upper left so the facets read
+   COLOUR and TYPE: slate-blue board, warm paper panels, the orange of a printed jig as accent; IBM Plex Sans + Plex Mono
+   LAYOUT: controls column | viewer; script editor, API and print guide in bands below */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3efe6,#12161c);--panel:light-dark(#fffdf8,#1a2029);--ink:light-dark(#1b1f24,#ebe7df);
+--mute:light-dark(#5a626b,#9ba4ae);--line:light-dark(#dcd4c4,#2b3441);--slate:#34506a;--acc:#d9601f;--err:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;padding:20px max(3vw,16px) 6px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0;font-weight:600;letter-spacing:-.01em}
+h2{font-size:26px;line-height:1.15;margin:0 0 14px;font-weight:600;text-wrap:balance}
+h3{font-size:17px;margin:18px 0 6px}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.app{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;padding:8px max(3vw,16px) 16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+#ctl{max-height:calc(100vh - 110px);overflow:auto;position:sticky;top:12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:4px 10px;align-items:center;margin:0 0 10px}
+.row label{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.row input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+input,select,button,textarea{font:inherit;color:inherit}
+input[type=number],select{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);width:100%;min-height:40px}
+.row select{grid-column:1/-1}
+button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sec{font-size:15px;font-weight:600;margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.sec:first-child{margin-top:0;padding-top:0;border:0}
+.flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.sw input{width:40px;height:40px;padding:2px;border:1px solid var(--line);border-radius:6px;background:none}
+dl.st{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:0;font-size:14px}
+dl.st dt{color:var(--mute)}dl.st dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.view{position:relative;height:min(74vh,760px);min-height:380px;border-radius:10px;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,#4a6a86,#22364a)}
+.view>canvas,.view>.lay{position:absolute;inset:0;width:100%;height:100%}
+.lay{display:none;background:#fbf9f4;overflow:auto;padding:62px 12px 12px}
+.lay svg{width:100%;height:100%}
+.tabs{position:absolute;top:10px;left:10px;display:flex;gap:6px;z-index:2}
+.tabs button{background:rgba(255,253,248,.92);color:#1b1f24;border:0;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#fff}
+.hint{position:absolute;right:12px;bottom:10px;color:#e7edf3;font-size:13px;z-index:2;text-shadow:0 1px 2px #0008}
+#busy{position:absolute;right:12px;top:14px;color:#fff;font-size:13px;z-index:2}
+.band{padding:clamp(20px,3vw,40px) max(3vw,16px)}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px}
+textarea{width:100%;min-height:440px;font:14px/1.5 "IBM Plex Mono",ui-monospace,monospace;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);resize:vertical;tab-size:2;white-space:pre;overflow:auto}
+#err{color:var(--err);font:14px/1.4 "IBM Plex Mono",monospace;min-height:20px;margin:8px 0 0;white-space:pre-wrap}
+code{font:14px "IBM Plex Mono",monospace;overflow-wrap:anywhere;background:light-dark(#efe8da,#242c37);padding:1px 4px;border-radius:4px}
+.api dt{margin-top:10px}.api dd{margin:2px 0 0;color:var(--mute);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+ol,ul{padding-left:22px}li{margin:4px 0}
+#status{font-size:14px;color:var(--mute);min-height:20px;margin:8px 0 0}
+.guide{max-width:1100px}
+.guide p,.guide li{max-width:72ch}
+.fig{background:var(--slate);color:#fff;border-radius:10px;padding:16px 18px;margin:0 0 18px}
+.fig b{font-size:22px}
+footer{padding:16px max(3vw,16px) 32px;color:var(--mute);font-size:13px}
+@media(max-width:900px){.app,.cols{grid-template-columns:minmax(0,1fr)}#ctl{position:static;max-height:none;order:2}.view{height:62vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div><h1>Paragami Generator</h1>
+  <p class="sub">A parametric CAD script for 3D-printed block reliefs. Move a slider, or edit the script, and the model rebuilds.</p></div>
+  <p class="sub">Exports STL · STEP · DXF (for DWG) · 1:1 layout</p>
+</header>
+
+<div class="app">
+  <aside class="panel" id="ctl" aria-label="Design controls">
+    <div class="sec">Design</div>
+    <div class="row"><label for="preset">Start from a preset</label>
+      <select id="preset"></select></div>
+    <div class="flex"><button id="reset" type="button">Reset preset</button></div>
+    <div class="sec">Parameters</div>
+    <div id="params"></div>
+    <div class="sec">Colour groups</div>
+    <div class="flex" id="pal"></div>
+    <div class="sec">This model</div>
+    <dl class="st" id="stats"></dl>
+    <div class="sec">Export</div>
+    <div class="flex"><button class="go" id="dlzip" type="button">Download package (.zip)</button>
+      <button id="dlsvg" type="button">Layout (.svg)</button></div>
+    <p id="status" role="status"></p>
+  </aside>
+
+  <main>
+    <div class="view" id="view">
+      <div class="tabs" role="group" aria-label="View">
+        <button type="button" id="t3d" aria-pressed="true">3D relief</button>
+        <button type="button" id="tlay" aria-pressed="false">Assembly layout</button>
+      </div>
+      <span id="busy"></span>
+      <canvas id="cv" aria-label="3D preview of the relief"></canvas>
+      <div class="lay" id="lay"></div>
+      <span class="hint" id="hint">Drag to orbit · scroll to zoom · right-drag to pan</span>
+    </div>
+  </main>
+</div>
+
+<section class="band">
+  <div class="cols">
+    <div>
+      <h2>The script is the model</h2>
+      <p class="sub" style="margin-bottom:10px">Plain JavaScript run as a CAD script. Any line written <code>let name = value; // [min:step:max] Label</code> or <code>// [a,b,c] Label</code> becomes a control. Changes rebuild the model automatically; your edits are kept in this browser.</p>
+      <textarea id="code" spellcheck="false" aria-label="Generator script"></textarea>
+      <p id="err" role="alert"></p>
+    </div>
+    <div>
+      <h2>Script reference</h2>
+      <dl class="api">
+        <dt><code>grid(tile, width, height, cell)</code></dt>
+        <dd>Cells that tile the artboard: <code>"square"</code>, <code>"hex"</code>, <code>"tri"</code> or <code>"cairo"</code> (pentagons). Each cell has <code>x, y</code> (mm, centre is 0,0), <code>u, v</code> (−1…1 across the board), <code>r</code> (0 at the centre, 1 at the nearer edge) and <code>a</code> (angle, radians). Cells come numbered top-left to bottom-right.</dd>
+        <dt><code>block(cell, {h, top, tilt, twist, shift, gap, group})</code></dt>
+        <dd>One solid block. <code>h</code> height mm · <code>top</code> top size 0 (pyramid) to 1 (prism) · <code>tilt:[sx,sy]</code> slope of the top face · <code>twist</code> degrees (±45) · <code>shift:[dx,dy]</code> moves the top · <code>gap</code> mm between blocks · <code>group</code> colour 1–6. Tops stay flat, so every block can print face-down.</dd>
+        <dt><code>ngon(sides, radius, x, y, deg)</code> or <code>{poly:[[x,y],…]}</code></dt>
+        <dd>Your own footprint. Any convex polygon works; you keep blocks from overlapping.</dd>
+        <dt><code>artboard(width, height)</code></dt>
+        <dd>Sets the board size for <code>u, v, r</code> and the layout sheet when you don't use <code>grid()</code>.</dd>
+        <dt><code>noise(x,y)</code> · <code>fbm(x,y,octaves)</code> · <code>seed(n)</code> · <code>random()</code></dt>
+        <dd>Seeded value noise (0…1) for organic fields; the same seed gives the same model.</dd>
+        <dt><code>bands(t, n)</code> · <code>clamp</code> · <code>lerp</code> · <code>smoothstep</code> · <code>fract</code></dt>
+        <dd>Turn a 0…1 value into colour group 1…n; shaping helpers. All of <code>Math</code> is global: <code>sin, cos, sqrt, PI, TAU</code>…</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="band guide" id="guide">
+  <h2>Print guide</h2>
+  <div class="fig" id="gfig"></div>
+  <h3>Slicer settings (PLA, 0.4 mm nozzle)</h3>
+  <table class="stack">
+    <thead><tr><th>Setting</th><th>Value</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Layer height</td><td>0.2–0.3 mm</td><td>Blocks are plain prisms; 0.2 mm reads cleaner on sloped sides.</td></tr>
+      <tr><td>Walls / perimeters</td><td>2–3</td><td>Light blocks that still survive gluing and handling.</td></tr>
+      <tr><td>Sparse infill</td><td>0–5 % rectilinear, or Lightning</td><td>Only the hidden base needs support. Lightning can collide on crowded plates, so plate fewer objects.</td></tr>
+      <tr><td>Top / bottom shells</td><td>3 top · 2 bottom</td><td>The visible face prints first on the bed, so shells are mostly hidden.</td></tr>
+      <tr><td>Thin walls</td><td>Arachne, detect thin walls on</td><td>Small tops and sharp pyramids; if gaps show, lower outer wall width to 0.30 mm.</td></tr>
+    </tbody>
+  </table>
+  <h3>Orientation</h3>
+  <ul>
+    <li>Print every block <b>face-down</b> ("Lay on face" on the top face). The bed gives the visible face a smooth, consistent finish. Generator tops are always one flat face, tilted ones included.</li>
+    <li>Pyramids (<code>top = 0</code>) have no top face: lay them on a side face for a crisp point.</li>
+    <li>Blocks taller than your printer's Z height: lower <code>h</code>, or scale the whole design.</li>
+  </ul>
+  <h3>Slicer workflow (Bambu Studio, Orca, Prusa)</h3>
+  <ol>
+    <li>Import every <code>STL/COLOUR_0n.stl</code> at once and answer <b>Yes</b> to "load as one object with multiple parts". You get a coloured assembly view.</li>
+    <li>Give each part its filament, then use Split → to objects, and Lay on face for each block.</li>
+    <li>Arrange one plate per colour. The tallest blocks go on their own plate.</li>
+    <li>For reprints, use <code>BLOCKS/Bnnn_Cg.stl</code>: one file per block, with its number and colour in the name.</li>
+  </ol>
+  <h3>Layout and assembly</h3>
+  <ol>
+    <li>Print <code>LAYOUT/layout.svg</code> at <b>100 %</b> (poster or tiled mode for large boards). Check the 50 mm scale bar with a ruler.</li>
+    <li>Lay the printed blocks on the sheet by number. Mark any reprints with tape.</li>
+    <li>Board: foam core (light), MDF or plywood (stiff), or aluminium composite. Trace the sheet onto it, or glue the sheet down.</li>
+    <li>Glue one block at a time with hobby glue, using a printed right-angle guide to keep rows true. Frame it, then hang it with D-rings and wire.</li>
+  </ol>
+  <h3>The exported files</h3>
+  <ul>
+    <li><b>STL</b>: millimetres, closed solids. Whole model, one file per colour group, and one file per block.</li>
+    <li><b>STEP (AP214)</b>: one exact B-rep solid per block, named <code>Bnnn_Cg</code>. Every face is a true plane, so Fusion, SolidWorks, FreeCAD and Onshape open it as solid geometry you can edit. It is not a mesh.</li>
+    <li><b>DXF (R12)</b>: one polyface mesh per block, on layers <code>COLOUR_0n</code>. <b>DWG</b> is a closed Autodesk format that no browser can write: open the DXF in AutoCAD, DWG TrueView or the free ODA File Converter, then save it as DWG.</li>
+    <li><b>script.js</b>: the exact script and values, so you can rebuild the design later.</li>
+  </ul>
+</section>
+<footer>An independent tool, not affiliated with or endorsed by Paragami. The presets are original maths patterns. Selling prints of Paragami's own designs needs their commercial licence.</footer>
+
+<script type="text/plain" id="engine">"use strict";
+const {sin,cos,tan,asin,acos,atan,atan2,sqrt,abs,min,max,floor,ceil,round,pow,exp,log,hypot,sign,PI}=Math;
+const TAU=2*PI;const __out=[];let __seed=1,__rc=0,__W=600,__H=600;
+function clamp(v,a=0,b=1){return v<a?a:v>b?b:v}
+function lerp(a,b,t){return a+(b-a)*t}
+function smoothstep(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
+function fract(x){return x-floor(x)}
+function seed(s){__seed=s|0;__rc=0}
+function __h(i,j){let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(__seed,1442695041))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+function random(){return __h(__rc++,7919)}
+function noise(x,y){const i=floor(x),j=floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),a=__h(i,j),b=__h(i+1,j),c=__h(i,j+1),d=__h(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,y,o=4){let s=0,a=.5,f=1,n=0;for(let k=0;k<o;k++){s+=a*noise(x*f+k*17.3,y*f-k*9.1);n+=a;a*=.5;f*=2}return s/n}
+function bands(t,n){n=max(1,round(n));return clamp(floor(clamp(t)*n)+1,1,n)}
+function artboard(w,h){if(!(w>0&&h>0))throw new Error("artboard() needs a positive width and height");__W=+w;__H=+h}
+function __area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1]}return a/2}
+function __centroid(p){let A=0,x=0,y=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length],c=q[0]*r[1]-r[0]*q[1];A+=c;x+=(q[0]+r[0])*c;y+=(q[1]+r[1])*c}return[x/(3*A),y/(3*A)]}
+function __cell(poly){if(__area(poly)<0)poly=poly.slice().reverse();const[x,y]=__centroid(poly);return{poly,x,y,u:x/(__W/2),v:y/(__H/2),r:hypot(x,y)/(min(__W,__H)/2),a:atan2(y,x)}}
+function ngon(n,r,x=0,y=0,deg=0){n=round(n);if(n<3||!(r>0))throw new Error("ngon() needs 3+ sides and a positive radius");const o=deg*PI/180,p=[];for(let k=0;k<n;k++)p.push([x+r*cos(o+k*TAU/n),y+r*sin(o+k*TAU/n)]);return __cell(p)}
+function grid(type,W,H,s){W=+W;H=+H;s=+s;if(!(W>0&&H>0&&s>0))throw new Error("grid() needs a positive width, height and cell size");
+  if(W*H/(s*s)>20000)throw new Error("Too many cells: raise the cell size or shrink the board");
+  __W=W;__H=H;const hw=W/2,hh=H/2,P=[],add=q=>{if(q.every(([x,y])=>abs(x)<=hw+1e-6&&abs(y)<=hh+1e-6))P.push(q)};
+  const n=ceil(W/s)+2,m=ceil(H/s)+2;
+  if(type==="square"){for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const x=i*s,y=j*s,d=s/2;add([[x-d,y-d],[x+d,y-d],[x+d,y+d],[x-d,y+d]])}}
+  else if(type==="hex"){const R=s/2,dx=1.5*R,dy=sqrt(3)*R;for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const x=i*dx,y=j*dy+(i&1?dy/2:0),q=[];for(let k=0;k<6;k++)q.push([x+R*cos(k*PI/3),y+R*sin(k*PI/3)]);add(q)}}
+  else if(type==="tri"){const t=s*sqrt(3)/2;for(let j=-m-1;j<=m+1;j++)for(let k=-2*n;k<=2*n;k++){const x=k*s/2,y=j*t;add(((k+j)&1)===0?[[x-s/2,y-t/2],[x+s/2,y-t/2],[x,y+t/2]]:[[x-s/2,y+t/2],[x,y-t/2],[x+s/2,y+t/2]])}}
+  else if(type==="cairo"){const d=s/2,t=d*(sqrt(7)-1)/3,b=[[-t,0],[t,0],[d,d],[0,2*d-t],[-d,d]];
+    for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++)for(const a of((i+j)&1)===0?[0,PI]:[PI/2,1.5*PI]){const c=cos(a),z=sin(a);add(b.map(([x,y])=>[i*s+x*c-y*z,j*s+x*z+y*c]))}}
+  else throw new Error('Unknown tiling "'+type+'": use "square", "hex", "tri" or "cairo"');
+  // number rows top to bottom, left to right; a row is every cell within 0.45 cell of the row's highest centre
+  const C=P.map(__cell).sort((a,b)=>b.y-a.y),out=[];let row=[],y0=0;for(const c of C){if(row.length&&y0-c.y>s*.45){out.push(...row.sort((a,b)=>a.x-b.x));row=[]}if(!row.length)y0=c.y;row.push(c)}return out.concat(row.sort((a,b)=>a.x-b.x))}
+function __clean(p){const q=[];for(let i=0;i<p.length;i++){const a=p[(i+p.length-1)%p.length],b=p[i],c=p[(i+1)%p.length];if(hypot(b[0]-a[0],b[1]-a[1])<1e-7)continue;if(abs((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))<1e-9)continue;q.push(b)}return q}
+function __convex(p){for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],c=p[(i+2)%p.length];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<-1e-9)return false}return true}
+function __inset(p,g){if(g<=0)return p.map(q=>q.slice());const L=p.map((a,i)=>{const b=p[(i+1)%p.length],ex=b[0]-a[0],ey=b[1]-a[1],l=hypot(ex,ey),nx=-ey/l,ny=ex/l;return[nx,ny,nx*a[0]+ny*a[1]+g]});
+  const q=p.map((_,i)=>{const A=L[(i+p.length-1)%p.length],B=L[i],D=A[0]*B[1]-A[1]*B[0];return[(A[2]*B[1]-A[1]*B[2])/D,(A[0]*B[2]-A[2]*B[0])/D]});
+  if(!(__area(q)>1)||!__convex(q))throw new Error("The gap is too large for this block size");return q}
+function block(c,o={}){if(__out.length>=6000)throw new Error("More than 6000 blocks: raise the cell size or shrink the board");
+  const src=c&&(c.poly||c);if(!Array.isArray(src)||src.length<3)throw new Error("block() needs a cell, or {poly:[[x,y],…]} with 3+ points");
+  let p=src.map(q=>[+q[0],+q[1]]);if(p.some(q=>!isFinite(q[0])||!isFinite(q[1])))throw new Error("block(): polygon has a non-number point");
+  if(__area(p)<0)p.reverse();p=__clean(p);if(p.length<3||!__convex(p))throw new Error("block(): the footprint must be a convex polygon");
+  const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw new Error("block(): option "+k+" is not a number");return v};
+  const h=max(num(o.h,20,"h"),.6),k=clamp(num(o.top,.6,"top")),gap=max(num(o.gap,1,"gap"),0),tw=clamp(num(o.twist,0,"twist"),-45,45)*PI/180;
+  const T=o.tilt||[0,0],S=o.shift||[0,0],sx0=num(T[0],0,"tilt"),sy0=num(T[1],0,"tilt"),dx=num(S[0],0,"shift"),dy=num(S[1],0,"shift"),g=clamp(round(num(o.group,1,"group")),1,6);
+  const b=__inset(p,gap/2),[cx,cy]=__centroid(b),n=b.length,V=b.map(q=>[q[0],q[1],0]),F=[b.map((_,i)=>n-1-i)];
+  if(k<.001){V.push([cx+dx,cy+dy,h]);for(let i=0;i<n;i++)F.push([i,(i+1)%n,n])}
+  else{const tx=cx+dx,ty=cy+dy,ca=cos(tw),sa=sin(tw),lm=k<1?.98/(1-k):Infinity;
+    const T0=b.map(([x,y])=>{const X=(x-cx)*k,Y=(y-cy)*k;return[tx+X*ca-Y*sa,ty+X*sa+Y*ca]});
+    // tops lie on the plane z = h + sx(x-tx) + sy(y-ty); untwisted sides follow the frustum lines so every side face stays planar
+    const top=(sx,sy)=>{const r=T0.map((t,i)=>{if(tw)return[t[0],t[1],h+sx*(t[0]-tx)+sy*(t[1]-ty),1];const[x,y]=b[i],ex=t[0]-x,ey=t[1]-y,den=h-sx*ex-sy*ey,l=(h+sx*(x-tx)+sy*(y-ty))/den;return[x+l*ex,y+l*ey,l*h,den>0?l:-1]});
+      return r.every(q=>isFinite(q[2])&&q[2]>=.6&&q[3]>0&&q[3]<lm)?r:null};
+    let t=null,sx=sx0,sy=sy0;for(let i=0;i<40&&!t;i++){t=top(sx,sy);sx*=.85;sy*=.85}if(!t)t=top(0,0);
+    t.forEach(q=>V.push([q[0],q[1],q[2]]));F.push(b.map((_,i)=>n+i));
+    for(let i=0;i<n;i++){const a=i,c2=(i+1)%n;if(tw)F.push([a,c2,n+c2],[a,n+c2,n+a]);else F.push([a,c2,n+c2,n+a])}}
+  __out.push({id:__out.length+1,group:g,V:V.flat(),F});return __out.length}
+function __done(){postMessage({blocks:__out,W:__W,H:__H})}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const ENGINE=$('#engine').textContent, ENGINE_LINES=ENGINE.split('\n').length;
+const HEAD=`let width  = 600;  // [200:10:1200] Artwork width (mm)
+let height = 600;  // [200:10:1200] Artwork height (mm)
+`;
+const PRESETS={
+'Ripple':`// Ripple: concentric waves rising and falling across the board.
+${HEAD}let tile   = "hex"; // [hex,square,tri,cairo] Tiling
+let cell   = 50;   // [20:1:120] Block size (mm)
+let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
+let base   = 10;   // [2:1:60] Lowest block (mm)
+let amp    = 45;   // [0:1:150] Wave height (mm)
+let waves  = 2.5;  // [0.5:0.25:10] Number of rings
+let top    = 0.55; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
+let colours = 5;   // [1:1:6] Colour groups
+
+for (const c of grid(tile, width, height, cell)) {
+  const t = 0.5 + 0.5 * cos(c.r * waves * TAU);
+  block(c, { h: base + amp * t, top, gap, group: bands(t, colours) });
+}`,
+'Facet dome':`// Facet dome: a dome whose flat tops lean away from the centre.
+${HEAD}let tile   = "square"; // [square,hex,tri,cairo] Tiling
+let cell   = 50;   // [20:1:120] Block size (mm)
+let gap    = 1.5;  // [0:0.1:4] Gap between blocks (mm)
+let base   = 8;    // [2:1:60] Rim height (mm)
+let rise   = 70;   // [0:1:160] Centre height (mm)
+let lean   = 0.5;  // [0:0.05:1.5] Top lean (slope)
+let top    = 0.9;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
+let colours = 4;   // [1:1:6] Colour groups
+
+for (const c of grid(tile, width, height, cell)) {
+  const d = clamp(1 - c.r);             // 1 at the centre, 0 at the rim
+  const t = sqrt(d * (2 - d));          // circular profile
+  block(c, { h: base + rise * t, top, gap,
+             tilt: [-c.u * lean, -c.v * lean], group: bands(t, colours) });
+}`,
+'Vortex':`// Vortex: a spiral staircase of triangles, with optional twisted tops.
+${HEAD}let tile   = "tri"; // [tri,hex,square,cairo] Tiling
+let cell   = 46;   // [20:1:120] Block size (mm)
+let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
+let base   = 6;    // [2:1:60] Lowest block (mm)
+let rise   = 80;   // [0:1:160] Step height (mm)
+let turns  = 1.5;  // [0:0.25:5] Spiral turns
+let arms   = 1;    // [1:1:6] Spiral arms
+let top    = 0.7;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
+let twist  = 0;    // [-45:1:45] Top twist (degrees)
+let colours = 5;   // [1:1:6] Colour groups
+
+for (const c of grid(tile, width, height, cell)) {
+  const t = fract(arms * (c.a / TAU + 0.5) + turns * c.r);
+  block(c, { h: base + rise * t, top, twist, gap, group: bands(t, colours) });
+}`,
+'Terrain':`// Terrain: fractal relief on Cairo pentagons; each top follows the slope.
+let width  = 700;  // [200:10:1200] Artwork width (mm)
+let height = 500;  // [200:10:1200] Artwork height (mm)
+let tile   = "cairo"; // [cairo,hex,square,tri] Tiling
+let cell   = 44;   // [20:1:120] Block size (mm)
+let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
+let base   = 6;    // [2:1:60] Sea level (mm)
+let relief = 70;   // [0:1:150] Relief height (mm)
+let scale  = 260;  // [40:10:800] Feature size (mm)
+let detail = 4;    // [1:1:6] Detail octaves
+let terrain = 7;   // [1:1:99] Seed
+let follow = 1;    // [0:0.1:1] Tops follow the slope
+let colours = 5;   // [1:1:6] Colour groups
+
+seed(terrain);
+const f = (x, y) => smoothstep(0.25, 0.75, fbm(x / scale, y / scale, detail));
+for (const c of grid(tile, width, height, cell)) {
+  const t = f(c.x, c.y), e = 2;
+  const gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * relief * follow;
+  const gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * relief * follow;
+  block(c, { h: base + relief * t, top: 1, gap, tilt: [gx, gy], group: bands(t, colours) });
+}`,
+'Own shapes':`// Own shapes: footprints built with ngon(); use {poly:[[x,y],…]} for any convex shape.
+let sides   = 6;   // [3:1:12] Sides per block
+let rings   = 6;   // [1:1:12] Rings
+let size    = 46;  // [16:1:110] Block diameter (mm)
+let spacing = 52;  // [20:1:130] Ring spacing (mm), keep above the diameter
+let base    = 10;  // [2:1:60] Rim height (mm)
+let rise    = 50;  // [0:1:160] Centre height (mm)
+let top     = 0.4; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
+let spin    = 0;   // [0:5:180] Turn per ring (degrees)
+let colours = 6;   // [1:1:6] Colour groups
+
+artboard(2 * rings * spacing + size, 2 * rings * spacing + size);
+block(ngon(sides, size / 2), { h: base + rise, top, group: 1 });
+for (let r = 1; r <= rings; r++) {
+  const n = floor(TAU * r), t = 1 - r / rings;
+  for (let k = 0; k < n; k++) {
+    const a = k / n * TAU;
+    block(ngon(sides, size / 2, cos(a) * r * spacing, sin(a) * r * spacing, a * 180 / PI + r * spin),
+          { h: base + rise * t, top, group: bands(r / rings, colours) });
+  }
+}`};
+const PAL=['#26415e','#3f7f8c','#86b8a6','#efe1bf','#d9601f','#a32f47'];
+const code=$('#code'), pre=$('#preset');
+let pal=PAL.slice(), board='#e9e4d9', data=null, worker=null, timer=0, sig='', name='Ripple', camFit=0;
+const store={get(){try{return JSON.parse(localStorage.getItem('paragami-gen')||'null')}catch{return null}},
+  set(v){try{localStorage.setItem('paragami-gen',JSON.stringify(v))}catch{}}};
+const save=()=>store.set({name,code:code.value,pal});
+pre.innerHTML=Object.keys(PRESETS).map(k=>`<option>${k}</option>`).join('');
+
+// ---- slider lines ----
+const RX=/^(\s*(?:let|const|var)\s+(\w+)\s*=\s*)(.+?)(\s*;\s*\/\/\s*\[([^\]]+)\]\s*(.*))$/;
+function params(){return code.value.split('\n').map((l,i)=>{const m=l.match(RX);if(!m)return null;
+  const spec=m[5].split(m[5].includes(':')?':':',').map(s=>s.trim()),range=m[5].includes(':');
+  const nums=spec.map(Number);if(range&&(nums.some(isNaN)||nums.length<2))return null;
+  const [lo,st,hi]=nums.length===2?[nums[0],(nums[1]-nums[0])/100,nums[1]]:nums;
+  return{line:i,pre:m[1],name:m[2],val:m[3].trim().replace(/^["']|["']$/g,''),post:m[4],range,lo,st,hi,opts:range?null:spec.map(s=>s.replace(/^["']|["']$/g,'')),label:m[6]||m[2]}}).filter(Boolean)}
+function setParam(p,v){const L=code.value.split('\n'),lit=p.range||!isNaN(+v)&&p.opts.every(o=>!isNaN(+o))?String(+v):JSON.stringify(v);
+  L[p.line]=p.pre+lit+p.post;code.value=L.join('\n');queue(60)}
+function controls(){const P=params(),s=P.map(p=>p.name+p.range+p.lo+p.hi+(p.opts||'')).join('|');
+  if(s===sig){for(const p of P){for(const el of document.querySelectorAll(`[data-p="${p.name}"]`))if(el!==document.activeElement)el.value=p.val}return}
+  sig=s;const box=$('#params');box.textContent='';
+  if(!P.length){box.innerHTML='<p class="sub">No slider lines in the script.</p>';return}
+  for(const p of P){const row=document.createElement('div');row.className='row';const id='p-'+p.name;
+    const lab=document.createElement('label');lab.htmlFor=id;lab.textContent=p.label;row.append(lab);
+    if(p.range){const r=document.createElement('input'),nb=document.createElement('input');
+      Object.assign(r,{type:'range',id,min:p.lo,max:p.hi,step:p.st,value:p.val});Object.assign(nb,{type:'number',min:p.lo,max:p.hi,step:p.st,value:p.val});
+      nb.setAttribute('aria-label',p.label);r.dataset.p=nb.dataset.p=p.name;
+      r.oninput=()=>{nb.value=r.value;setParam(params().find(q=>q.name===p.name),r.value)};
+      nb.onchange=()=>{if(nb.value!==''&&isFinite(+nb.value)){r.value=nb.value;setParam(params().find(q=>q.name===p.name),nb.value)}};
+      row.append(r,nb)}
+    else{const se=document.createElement('select');se.id=id;se.dataset.p=p.name;
+      for(const o of p.opts){const op=document.createElement('option');op.textContent=o;se.append(op)}se.value=p.val;
+      se.onchange=()=>setParam(params().find(q=>q.name===p.name),se.value);row.append(se)}
+    box.append(row)}}
+
+// ---- run the script in a worker built from a blob: no eval needed ----
+function queue(ms){clearTimeout(timer);timer=setTimeout(run,ms)}
+function run(){controls();save();if(worker)worker.terminate();
+  const src=ENGINE+'\n;try{(()=>{\n'+code.value+'\n})();__done()}catch(e){postMessage({error:String(e&&e.message||e),stack:String(e&&e.stack||"")})}';
+  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=worker=new Worker(url);$('#busy').textContent='Building…';
+  const kill=setTimeout(()=>{if(worker===w){w.terminate();fail('Stopped after 10 s: the script may loop forever.')}},10000);
+  const end=()=>{clearTimeout(kill);URL.revokeObjectURL(url);w.terminate();if(worker===w){worker=null;$('#busy').textContent=''}};
+  w.onmessage=e=>{const d=e.data;end();if(d.error){const ln=[...d.stack.matchAll(/:(\d+):\d+/g)].map(m=>+m[1]-ENGINE_LINES-1).find(n=>n>0);return fail(d.error+(ln?`  (script line ${ln})`:''))}
+    if(!d.blocks.length)return fail('The script made no blocks: call block() at least once.');$('#err').textContent='';data=d;show()};
+  w.onerror=e=>{e.preventDefault();end();const ln=e.lineno-ENGINE_LINES-1;fail((e.message||'Script error')+(ln>0?`  (script line ${ln})`:''))}}
+function fail(m){const n=code.value.split('\n').length;$('#err').textContent=m.replace(/\(script line (\d+)\)/,(a,l)=>+l>n?'(end of script)':a);$('#busy').textContent=''}
+
+// ---- geometry ----
+const pt=(b,i)=>[b.V[3*i],b.V[3*i+1],b.V[3*i+2]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const nrm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
+function tris(b){const t=[];for(const f of b.F)for(let i=1;i<f.length-1;i++)t.push([f[0],f[i],f[i+1]]);return t}
+function measure(bs){let V=0,A=0,zmax=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const b of bs){for(const[i,j,k]of tris(b)){const p=pt(b,i),q=pt(b,j),r=pt(b,k);V+=dot(p,crs(q,r))/6;A+=Math.hypot(...crs(sub(q,p),sub(r,p)))/2}
+  for(let i=0;i<b.V.length;i+=3){x0=Math.min(x0,b.V[i]);x1=Math.max(x1,b.V[i]);y0=Math.min(y0,b.V[i+1]);y1=Math.max(y1,b.V[i+1]);zmax=Math.max(zmax,b.V[i+2])}}
+  return{V,A,zmax,x0,x1,y0,y1}}
+const f1=x=>x.toLocaleString(undefined,{maximumFractionDigits:1}), f0=x=>Math.round(x).toLocaleString();
+function show(){const m=measure(data.blocks),groups=[...new Set(data.blocks.map(b=>b.group))].sort();
+  // shortcut: shell + infill estimate (2 walls ≈ 0.8 mm, 5 % infill, PLA 1.24 g/cm³), calibrate against your slicer
+  const grams=(m.A*0.8+Math.max(0,m.V-m.A*0.8)*0.05)*1.24/1000;data.m=m;data.grams=grams;
+  const cnt=g=>data.blocks.filter(b=>b.group===g).length;
+  $('#stats').innerHTML=[['Blocks',f0(data.blocks.length)],['Size',`${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`],['Tallest block',f1(m.zmax)+' mm'],
+    ['Solid volume',f1(m.V/1000)+' cm³'],['PLA estimate','≈ '+(grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g')]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
+    +groups.map(g=>`<dt><span style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;background:${pal[g-1]}"></span> Colour ${g}</dt><dd>${cnt(g)} blocks</dd>`).join('');
+  palette(groups);
+  const gf=$('#gfig');gf.textContent='';const B=document.createElement('b');B.textContent=`This design: ${f0(data.blocks.length)} blocks in ${groups.length} colour${groups.length>1?'s':''}`;
+  gf.append(B,document.createElement('br'),`Tallest block ${f1(m.zmax)} mm · about ${grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g'} of PLA at 2 walls and 5 % infill · board ${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`);
+  draw3d();$('#lay').innerHTML=svg(true)}
+function palette(groups){const box=$('#pal');box.textContent='';
+  const mk=(lab,val,set)=>{const l=document.createElement('label');l.className='sw';const i=document.createElement('input');i.type='color';i.value=val;i.setAttribute('aria-label',lab);i.oninput=()=>{set(i.value);recolor()};l.append(i,lab);box.append(l)};
+  groups.forEach(g=>mk(String(g),pal[g-1],v=>pal[g-1]=v));mk('Board',board,v=>board=v)}
+function recolor(){save();if(R)R.mats.forEach((m,i)=>m.color.set(pal[i]));if(R)R.board.material.color.set(board);if(R)R.draw();if(data){$('#lay').innerHTML=svg(true);show()}}
+
+// ---- 3D view ----
+let R=null;
+function init3d(){if(R||!window.THREE)return;const cv=$('#cv'),T=THREE,ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setClearColor(0,0);
+  ren.setPixelRatio(Math.min(devicePixelRatio,2));const sc=new T.Scene(),cam=new T.PerspectiveCamera(32,1,1,20000);cam.up.set(0,0,1);
+  sc.add(new T.HemisphereLight(0xfff6ea,0x30404f,.55));const sun=new T.DirectionalLight(0xffffff,1.05);sun.position.set(-1,1.3,1.6);sc.add(sun);
+  const fill=new T.DirectionalLight(0xbfd3ff,.25);fill.position.set(1,-.6,.8);sc.add(fill);
+  const ctl=new T.OrbitControls(cam,cv);ctl.enableDamping=false;
+  const mats=PAL.map((_,i)=>new T.MeshStandardMaterial({color:pal[i],roughness:.72,metalness:0,flatShading:true}));
+  const bd=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:board,roughness:.9}));sc.add(bd);
+  const grp=new T.Group();sc.add(grp);
+  const draw=()=>ren.render(sc,cam);ctl.addEventListener('change',draw);
+  const ro=new ResizeObserver(()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw()});ro.observe(cv);
+  R={T,ren,sc,cam,ctl,mats,board:bd,grp,draw,ro}}
+function draw3d(){init3d();if(!R){$('#hint').textContent='3D preview could not load; the layout and exports still work.';return}
+  const{T,grp,mats,cam,ctl}=R,m=data.m;grp.clear();
+  for(let g=1;g<=6;g++){const bs=data.blocks.filter(b=>b.group===g);if(!bs.length)continue;const a=[];
+    for(const b of bs)for(const t of tris(b))for(const i of t)a.push(b.V[3*i],b.V[3*i+1],b.V[3*i+2]);
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.computeVertexNormals();grp.add(new T.Mesh(geo,mats[g-1]))}
+  const w=m.x1-m.x0+40,h=m.y1-m.y0+40;R.board.scale.set(w,h,12);R.board.position.set((m.x0+m.x1)/2,(m.y0+m.y1)/2,-6.05);
+  const rad=Math.hypot(w,h)/2;if(Math.abs(rad-camFit)/rad>.25){camFit=rad;const cv=$('#cv'),asp=cv.clientWidth/(cv.clientHeight||1)||1,d=rad/Math.sin(16*Math.PI/180)*1.02/Math.min(1,asp);
+    cam.position.set((m.x0+m.x1)/2-d*.12,(m.y0+m.y1)/2-d*.5,d*.86);ctl.target.set((m.x0+m.x1)/2,(m.y0+m.y1)/2,m.zmax/3);cam.near=d/50;cam.far=d*10;cam.updateProjectionMatrix();ctl.update()}
+  R.draw()}
+
+// ---- exporters ----
+function stl(bs,center){let n=0;for(const b of bs)n+=tris(b).length;const buf=new ArrayBuffer(84+50*n),dv=new DataView(buf);
+  new TextEncoder().encodeInto('Paragami Generator STL, units mm',new Uint8Array(buf,0,80));dv.setUint32(80,n,true);let o=84;
+  for(const b of bs){let cx=0,cy=0;if(center){const k=b.F[0].length;for(let i=0;i<k;i++){cx+=b.V[3*i]/k;cy+=b.V[3*i+1]/k}}
+    for(const[i,j,k]of tris(b)){const p=pt(b,i),q=pt(b,j),r=pt(b,k),N=nrm(crs(sub(q,p),sub(r,p)));
+      for(const v of[N,[p[0]-cx,p[1]-cy,p[2]],[q[0]-cx,q[1]-cy,q[2]],[r[0]-cx,r[1]-cy,r[2]]])for(const x of v){dv.setFloat32(o,x,true);o+=4}o+=2}}
+  return new Uint8Array(buf)}
+function step(bs,title){const L=[];let n=30;const E=s=>{L.push('#'+(++n)+'='+s+';');return'#'+n};
+  const r=v=>(Math.abs(v)<5e-7?0:v).toFixed(6).replace(/0+$/,''),P=p=>E(`CARTESIAN_POINT('',(${r(p[0])},${r(p[1])},${r(p[2])}))`),D=d=>E(`DIRECTION('',(${r(d[0])},${r(d[1])},${r(d[2])}))`);
+  const solids=[];
+  for(const b of bs){const vp=[];for(let i=0;i<b.V.length/3;i++)vp[i]=E(`VERTEX_POINT('',${P(pt(b,i))})`);const ed=new Map(),faces=[];
+    const edge=(a,c)=>{const s=Math.min(a,c),t=Math.max(a,c),k=s+','+t;if(!ed.has(k)){const p=pt(b,s),d=sub(pt(b,t),p),l=Math.hypot(...d);
+      ed.set(k,E(`EDGE_CURVE('',${vp[s]},${vp[t]},${E(`LINE('',${P(p)},${E(`VECTOR('',${D(d.map(x=>x/l))},${r(l)})`)})`)},.T.)`))}return[ed.get(k),a===s]};
+    for(const f of b.F){const oe=f.map((a,i)=>{const[e,fw]=edge(a,f[(i+1)%f.length]);return E(`ORIENTED_EDGE('',*,*,${e},${fw?'.T.':'.F.'})`)});
+      let N=[0,0,0];f.forEach((a,i)=>{const p=pt(b,a),q=pt(b,f[(i+1)%f.length]);N[0]+=(p[1]-q[1])*(p[2]+q[2]);N[1]+=(p[2]-q[2])*(p[0]+q[0]);N[2]+=(p[0]-q[0])*(p[1]+q[1])});N=nrm(N);
+      const p0=pt(b,f[0]),e0=sub(pt(b,f[1]),p0),k=dot(e0,N),ref=nrm([e0[0]-k*N[0],e0[1]-k*N[1],e0[2]-k*N[2]]);
+      const pl=E(`PLANE('',${E(`AXIS2_PLACEMENT_3D('',${P(p0)},${D(N)},${D(ref)})`)})`);
+      faces.push(E(`ADVANCED_FACE('',(${E(`FACE_OUTER_BOUND('',${E(`EDGE_LOOP('',(${oe.join(',')}))`)},.T.)`)}),${pl},.T.)`))}
+    solids.push(E(`MANIFOLD_SOLID_BREP('B${String(b.id).padStart(3,'0')}_C${b.group}',${E(`CLOSED_SHELL('',(${faces.join(',')}))`)})`))}
+  const t=title.replace(/[^\w-]/g,'_');
+  return`ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('Paragami Generator block relief'),'2;1');
+FILE_NAME('${t}.step','${new Date().toISOString().slice(0,19)}',(''),(''),'Paragami Generator','Paragami Generator','');
+FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
+ENDSEC;
+DATA;
+#1=APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#2);
+#2=APPLICATION_CONTEXT('core data for automotive mechanical design processes');
+#3=SHAPE_DEFINITION_REPRESENTATION(#4,#10);
+#4=PRODUCT_DEFINITION_SHAPE('','',#5);
+#5=PRODUCT_DEFINITION('design','',#6,#9);
+#6=PRODUCT_DEFINITION_FORMATION('','',#7);
+#7=PRODUCT('${t}','${t}','',(#8));
+#8=PRODUCT_CONTEXT('',#2,'mechanical');
+#9=PRODUCT_DEFINITION_CONTEXT('part definition',#2,'design');
+#10=ADVANCED_BREP_SHAPE_REPRESENTATION('${t}',(#11,${solids.join(',')}),#15);
+#11=AXIS2_PLACEMENT_3D('',#12,#13,#14);
+#12=CARTESIAN_POINT('',(0.,0.,0.));
+#13=DIRECTION('',(0.,0.,1.));
+#14=DIRECTION('',(1.,0.,0.));
+#15=(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#19))GLOBAL_UNIT_ASSIGNED_CONTEXT((#16,#17,#18))REPRESENTATION_CONTEXT('Context #1','3D Context with UNIT and UNCERTAINTY'));
+#16=(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.));
+#17=(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.));
+#18=(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT());
+#19=UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),#16,'distance_accuracy_value','confusion accuracy');
+#20=PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#7));
+${L.join('\n')}
+ENDSEC;
+END-ISO-10303-21;
+`}
+function dxf(bs){const o=[],w=(c,v)=>o.push(c,v),ACI=[5,4,3,2,30,1],gs=[...new Set(bs.map(b=>b.group))].sort(),x=v=>v.toFixed(4);
+  w(0,'SECTION');w(2,'HEADER');w(9,'$ACADVER');w(1,'AC1009');w(9,'$INSUNITS');w(70,4);w(0,'ENDSEC');
+  w(0,'SECTION');w(2,'TABLES');w(0,'TABLE');w(2,'LTYPE');w(70,1);w(0,'LTYPE');w(2,'CONTINUOUS');w(70,0);w(3,'Solid line');w(72,65);w(73,0);w(40,'0.0');w(0,'ENDTAB');
+  w(0,'TABLE');w(2,'LAYER');w(70,gs.length);for(const g of gs){w(0,'LAYER');w(2,'COLOUR_0'+g);w(70,0);w(62,ACI[g-1]);w(6,'CONTINUOUS')}w(0,'ENDTAB');w(0,'ENDSEC');
+  w(0,'SECTION');w(2,'ENTITIES');
+  for(const b of bs){const lay='COLOUR_0'+b.group,nv=b.V.length/3,recs=[];
+    for(const f of b.F){if(f.length<=4){recs.push(f.map(i=>i+1));continue}const k=f.length;
+      for(let i=1;i<k-1;i++)recs.push([(i===1?1:-1)*(f[0]+1),f[i]+1,(i+1===k-1?1:-1)*(f[i+1]+1)])} // negative index hides the internal fan edge
+    w(0,'POLYLINE');w(8,lay);w(66,1);w(10,'0.0');w(20,'0.0');w(30,'0.0');w(70,64);w(71,nv);w(72,recs.length);
+    for(let i=0;i<nv;i++){const p=pt(b,i);w(0,'VERTEX');w(8,lay);w(10,x(p[0]));w(20,x(p[1]));w(30,x(p[2]));w(70,192)}
+    for(const r of recs){w(0,'VERTEX');w(8,lay);w(10,'0.0');w(20,'0.0');w(30,'0.0');w(70,128);r.forEach((v,i)=>w(71+i,v))}
+    w(0,'SEQEND');w(8,lay)}
+  w(0,'ENDSEC');w(0,'EOF');return o.join('\n')+'\n'}
+function svg(screen){const m=data.m,W=Math.max(m.x1-m.x0,1),H=Math.max(m.y1-m.y0,1),pad=12,foot=22,vx=m.x0-pad,vy=-m.y1-pad,vw=W+2*pad,vh=H+2*pad+foot;
+  const polys=data.blocks.map(b=>{const k=b.F[0].length,p=[];let cx=0,cy=0;for(let i=0;i<k;i++){p.push(`${b.V[3*i].toFixed(2)},${(-b.V[3*i+1]).toFixed(2)}`);cx+=b.V[3*i]/k;cy+=-b.V[3*i+1]/k}
+    let A=0;for(let i=0;i<k;i++){const j=(i+1)%k;A+=b.V[3*i]*b.V[3*j+1]-b.V[3*j]*b.V[3*i+1]}const fs=Math.max(2.2,Math.sqrt(Math.abs(A)/2)*.3);
+    return`<polygon points="${p.join(' ')}" fill="${pal[b.group-1]}" fill-opacity=".32" stroke="#1b1f24" stroke-width=".35"/><text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${b.id}</text>`}).join('');
+  const by=-m.y0+pad+8,bx=m.x0;
+  return`<svg xmlns="http://www.w3.org/2000/svg" ${screen?'':`width="${vw.toFixed(1)}mm" height="${vh.toFixed(1)}mm" `}viewBox="${vx.toFixed(2)} ${vy.toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}" font-family="Helvetica,Arial,sans-serif" role="img" aria-label="Assembly layout with numbered blocks">`+
+    `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#fff"/>${polys}`+
+    `<path d="M${bx} ${by}h50M${bx} ${by-2}v4M${bx+50} ${by-2}v4" stroke="#1b1f24" stroke-width=".5" fill="none"/><text x="${bx+54}" y="${by}" font-size="4" dominant-baseline="central">50 mm, print at 100 %. ${data.blocks.length} blocks, ${f0(W)} × ${f0(H)} mm</text></svg>`}
+
+// ---- zip (stored, no compression) ----
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=~0;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return~c>>>0};
+function zip(files){const en=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const d=typeof f.data==='string'?en.encode(f.data):f.data,nm=en.encode(f.name),c=crc(d);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);parts.push(h,nm,d);
+    const z=new DataView(new ArrayBuffer(46));z.setUint32(0,0x02014b50,true);z.setUint16(4,20,true);z.setUint16(6,20,true);z.setUint16(8,0x0800,true);z.setUint16(14,0x21,true);
+    z.setUint32(16,c,true);z.setUint32(20,d.length,true);z.setUint32(24,d.length,true);z.setUint16(28,nm.length,true);z.setUint32(42,off,true);cen.push(z,nm);off+=30+nm.length+d.length}
+  const cs=cen.reduce((s,x)=>s+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'application/zip'})}
+function pack(){const t=name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),bs=data.blocks,gs=[...new Set(bs.map(b=>b.group))].sort(),F=[];
+  F.push({name:`${t}/STL/whole.stl`,data:stl(bs)});for(const g of gs)F.push({name:`${t}/STL/COLOUR_0${g}.stl`,data:stl(bs.filter(b=>b.group===g))});
+  for(const b of bs)F.push({name:`${t}/BLOCKS/B${String(b.id).padStart(3,'0')}_C${b.group}.stl`,data:stl([b],true)});
+  F.push({name:`${t}/STEP/whole.step`,data:step(bs,t)},{name:`${t}/DXF/whole.dxf`,data:dxf(bs)},{name:`${t}/LAYOUT/layout.svg`,data:svg(false)},{name:`${t}/script.js`,data:code.value});
+  F.push({name:`${t}/README.txt`,data:`${name}: ${bs.length} blocks, ${gs.length} colour groups, ${f0(data.m.x1-data.m.x0)} x ${f0(data.m.y1-data.m.y0)} mm, tallest ${f1(data.m.zmax)} mm.
+Units: millimetres. Colours: ${gs.map(g=>`COLOUR_0${g} ${pal[g-1]}`).join(', ')}.
+STL/     whole model and one file per colour group (import together, as one object with parts)
+BLOCKS/  one STL per block, centred: B<number>_C<colour>, for reprints
+STEP/    exact planar B-rep solids, one per block (AP214)
+DXF/     R12 polyface meshes on layers COLOUR_0n. For DWG, open in AutoCAD, DWG TrueView or ODA File Converter and save as DWG
+LAYOUT/  1:1 numbered layout. Print at 100 % and check the 50 mm bar
+Print: 0.2 mm layers, 2-3 walls, 0-5 % infill, 3 top / 2 bottom, every block face-down.
+`});return{blob:zip(F),t}}
+
+// ---- downloads (artifact capability, plain link when run as a local file) ----
+let dl=null;(async()=>{try{dl=window.claude?.use?await window.claude.use('downloads'):null}catch{dl=null}
+  if(!dl&&window.claude){for(const b of['#dlzip','#dlsvg'])$(b).hidden=true;$('#status').textContent='Downloads are not available in this view.'}})();
+async function give(file,blob){const st=$('#status');
+  if(dl){try{await dl.save({filename:file,data:blob});st.textContent='Saved '+file}catch(e){st.textContent=e&&e.code==='declined'?'Download cancelled.':'Could not save: '+(e&&(e.message||e.code))}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;document.body.append(a);a.click();a.remove();st.textContent='Saved '+file}}
+$('#dlzip').onclick=()=>{if(!data)return;$('#status').textContent='Packing…';const{blob,t}=pack();give(t+'.zip',blob)};
+$('#dlsvg').onclick=()=>{if(data)give(name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-layout.svg',new Blob([svg(false)],{type:'image/svg+xml'}))};
+window.__paragami={pack,step,stl,dxf,svg,get data(){return data},run,code};
+
+// ---- tabs, presets, start ----
+const tab=on3d=>{$('#t3d').setAttribute('aria-pressed',on3d);$('#tlay').setAttribute('aria-pressed',!on3d);$('#cv').style.display=on3d?'':'none';$('#lay').style.display=on3d?'none':'block';$('#hint').style.display=on3d?'':'none';if(on3d&&R)R.draw()};
+$('#t3d').onclick=()=>tab(true);$('#tlay').onclick=()=>tab(false);
+const load=k=>{name=k;pre.value=k;code.value=PRESETS[k];sig='';camFit=0;run()};
+pre.onchange=()=>load(pre.value);$('#reset').onclick=()=>load(name);
+code.addEventListener('input',()=>queue(450));
+code.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.shiftKey&&!e.ctrlKey){e.preventDefault();code.setRangeText('  ',code.selectionStart,code.selectionEnd,'end');queue(450)}});
+const s0=store.get();if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;pre.value=name;code.value=s0.code;if(Array.isArray(s0.pal)&&s0.pal.length===6)pal=s0.pal;run()}else load('Ripple');
+}
+</script>
+</body>
+</html>
