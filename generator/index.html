@@ -207,6 +207,8 @@ th{font-weight:600}
     <details class="sec" open><summary><i style="--c:#64748b">▭</i>Base &amp; printer</summary><div class="in">
       <div class="row"><label for="bh">Base thickness (mm)</label><input type="number" id="bhn" min="1" max="20" step="0.5" aria-label="Base thickness (mm)"><input type="range" id="bh" min="1" max="20" step="0.5"></div>
       <div class="row"><label for="bed">Printer bed (mm)</label><input type="number" id="bedn" min="120" max="500" step="1" aria-label="Printer bed (mm)"><input type="range" id="bed" min="120" max="500" step="1"></div>
+      <label class="tog" title="Keep every wall within this angle from vertical, so pieces print without supports"><input type="checkbox" id="oh"><span class="knob"></span>Max angle</label>
+      <div class="row" title="Measured from vertical: 0° is a straight wall"><label for="ang">Steepest wall (°)</label><input type="number" id="angn" min="20" max="70" step="1" aria-label="Steepest wall (degrees from vertical)"><input type="range" id="ang" min="20" max="70" step="1"></div>
       <p class="note">The base is used by the whole-board export and drawn in the preview; boards larger than the bed are cut into tiles along the gaps.</p></div></details>
     <details class="sec" open><summary><i style="--c:#7c3aed">◐</i>Palette</summary><div class="in"><div class="pals" id="pals"></div><div class="pal" id="pal"></div></div></details>
     <details class="sec" open><summary><i style="--c:#0f766e">∑</i>Model</summary><div class="in"><dl class="st" id="stats"></dl></div></details>
@@ -320,6 +322,8 @@ th{font-weight:600}
 
 <script type="text/plain" id="engine">"use strict";
 const {sin,cos,tan,asin,acos,atan,atan2,sqrt,abs,min,max,floor,ceil,round,pow,exp,log,hypot,sign,PI}=Math;
+// max angle: no wall may lean out past __OH degrees from vertical (0 = off); __OHt is how far out it may go per mm up
+const __OHt=typeof __OH!=="undefined"&&__OH>0?tan(min(+__OH,85)*PI/180):0;
 const TAU=2*PI;const __out=[];let __seed=1,__rc=0,__W=600,__H=600;
 function clamp(v,a=0,b=1){return v<a?a:v>b?b:v}
 function lerp(a,b,t){return a+(b-a)*t}
@@ -514,7 +518,7 @@ function block(c,o={},__i){if(__out.length>=6000)throw new Error("More than 6000
   if(__area(p)<0)p.reverse();p=__clean(p);if(p.length<3||!__convex(p))throw new Error("block(): the footprint must be a convex polygon");
   const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw new Error("block(): option "+k+" is not a number");return v};
   const h=max(num(o.h,20,"h"),.6),k=clamp(num(o.top,.6,"top")),gap=max(num(o.gap,1,"gap"),0),tw=clamp(num(o.twist,0,"twist"),-45,45)*PI/180;
-  const T=o.tilt||[0,0],S=o.shift||[0,0],sx0=num(T[0],0,"tilt"),sy0=num(T[1],0,"tilt"),dx=num(S[0],0,"shift"),dy=num(S[1],0,"shift"),g=clamp(round(num(o.group,1,"group")),1,6);
+  const T=o.tilt||[0,0],S=o.shift||[0,0],sx0=num(T[0],0,"tilt"),sy0=num(T[1],0,"tilt"),ds=__OHt?min(1,__OHt*h/(hypot(+S[0]||0,+S[1]||0)||1)):1,dx=num(S[0],0,"shift")*ds,dy=num(S[1],0,"shift")*ds,g=clamp(round(num(o.group,1,"group")),1,6);
   const b=__inset(p,gap/2),[cx,cy]=__centroid(b),n=b.length,V=b.map(q=>[q[0],q[1],0]),F=[b.map((_,i)=>n-1-i)];
   if(k<.001){V.push([cx+dx,cy+dy,h]);for(let i=0;i<n;i++)F.push([i,(i+1)%n,n])}
   else{const tx=cx+dx,ty=cy+dy,ca=cos(tw),sa=sin(tw),lm=k<1?.98/(1-k):Infinity;
@@ -607,6 +611,10 @@ function __loft(c,o,f,sc,id){
   const dip=R=>R.some((q,j)=>j>0&&q.pts.some(v=>v[2]<pt+.25*hs/M));
   let R;for(;;){R=[];for(let j=0;j<=M;j++)R.push(ring(j/M));const fo=fold(R);if(!fo&&!dip(R))break;if(fk>.05)fk*=.6;else if(fk>0)fk=0;else if(fo&&M<48)M=min(48,ceil(M*1.5));
     else if(lf>.02)lf*=.75;else if(lf>0)lf=0;else throw new Error("loft(): this profile folds over itself: smooth the waist and rim")}
+  // max angle: climbing ring to ring, a point may move sideways at most __OHt per mm up (in or out). Then every line up the control net is within the
+  // angle of vertical, so is the B-spline surface (its slope up is a blend of the net's) and every face, whose normal is square to such a line.
+  const steep=P=>{for(let j=1;j<P.length;j++)for(let i=0;i<P[j].length;i++){const p=P[j-1][i],q=P[j][i],dx=q[0]-p[0],dy=q[1]-p[1],el=hypot(dx,dy),cap=__OHt*max(q[2]-p[2],0);
+    if(el>cap){q[0]=p[0]+dx*cap/el;q[1]=p[1]+dy*cap/el}}};if(__OHt)steep(R.map(q=>q.pts));
   // a cup keeps wall mm along every ray from the ring centre and a floor at least 2 mm up
   const inner=q=>q.pts.map(v=>{const d=[v[0]-q.p[0],v[1]-q.p[1],v[2]-q.p[2]],l=hypot(...d),f=(l-wall)/l;return[q.p[0]+d[0]*f,q.p[1]+d[1]*f,q.p[2]+d[2]*f]});
   let k=cup>0?clamp(ceil(M*(1-cup/hs)),1,M):M;const ok=j=>R[j].pts.every(v=>hypot(v[0]-R[j].p[0],v[1]-R[j].p[1],v[2]-R[j].p[2])>wall+.5)&&inner(R[j]).every(v=>v[2]>=pt+2);
@@ -618,11 +626,14 @@ function __loft(c,o,f,sc,id){
       if(!fold(R)&&!dip(R)&&R.slice(k).every((_,i)=>ok(k+i)))bent=a}
     if(!bent)R.forEach((q,j)=>q.pts=base[j])}
   // smooth: the rings are the control net of a B-spline surface (closed round the stalk, clamped up it); the mesh samples it, STEP export writes it exactly
-  const Co=R.map(q=>q.pts),Ci=k<M?R.slice(k).map(inner):null,Ro=__bsg(Co,true,2,2),Rq=Ci?__bsg(Ci,true,2,2):null,n2=N*2,mo2=Ro.length-1;
+  const Co=R.map(q=>q.pts),Ci=k<M?R.slice(k).map(inner):null;
+  // the inside of a cup too, but never closer than 0.8 wall to the outside along its ray
+  if(Ci&&__OHt){steep(Ci);Ci.forEach((r,j)=>{const c=R[k+j].p;r.forEach((v,i)=>{const o=Co[k+j][i],d=[v[0]-c[0],v[1]-c[1],v[2]-c[2]],l=hypot(...d),lo=hypot(o[0]-c[0],o[1]-c[1],o[2]-c[2])-.8*wall;if(l>lo)for(let a=0;a<3;a++)v[a]=c[a]+d[a]*lo/l})})}
+  const Ro=__bsg(Co,true,2,2),Rq=Ci?__bsg(Ci,true,2,2):null,n2=N*2,mo2=Ro.length-1;
   const V=[],F=[],Hs={};let off=0,K=0;
   if(pt){K=bp.length;bp.forEach(q=>V.push([q[0],q[1],0]));bp.forEach(q=>V.push([q[0],q[1],pt]));F.push(__rg(0,K).reverse());
     for(let i=0;i<K;i++)F.push([i,(i+1)%K,K+(i+1)%K,K+i]);Hs[F.length]=[__rg(2*K,n2).reverse()];F.push(__rg(K,K));off=2*K}
-  const I=(j,i)=>off+j*n2+(i%n2);Ro.forEach(r=>V.push(...r));if(!pt)F.push(__rg(0,n2).reverse());
+  let c0=0;const I=(j,i)=>off+j*n2+(i%n2);Ro.forEach(r=>V.push(...r));if(!pt)F.push(__rg(0,n2).reverse());
   const wallTris=(A,B,flip)=>{for(let i=0;i<n2;i++){const t=[[A(i),A(i+1),B(i+1)],[A(i),B(i+1),B(i)]];for(const x of t)F.push(flip?x.reverse():x)}};
   // shortcut: the strip cap assumes the top ring is convex or mirror-symmetric; a bent blade on a morph foot breaks that, upgrade to earcut if it shows
   const cap=A=>{F.push([A(0),A(1),A(n2-1)]);for(let i=1;i<n2/2-1;i++)F.push([A(i),A(i+1),A(n2-i-1)],[A(i),A(n2-i-1),A(n2-i)]);F.push([A(n2/2-1),A(n2/2),A(n2/2+1)])};
@@ -630,8 +641,8 @@ function __loft(c,o,f,sc,id){
   // faces below here are the foot: they may meet a neighbour's foot when the gap is 0, nothing else may
   const zone=pt?F.length-2*n2*mo2:1+2*n2*min(mo2,ceil(zb*mo2));
   if(Rq){const m0=V.length,mi=Rq.length-1,J=(j,i)=>m0+j*n2+(i%n2);Rq.forEach(r=>V.push(...r));
-    wallTris(i=>I(mo2,i),i=>J(mi,i));for(let j=0;j<mi;j++)wallTris(i=>J(j,i),i=>J(j+1,i),true);cap(i=>J(0,i))}
-  else cap(i=>I(mo2,i));
+    wallTris(i=>I(mo2,i),i=>J(mi,i));for(let j=0;j<mi;j++)wallTris(i=>J(j,i),i=>J(j+1,i),true);c0=F.length;cap(i=>J(0,i))}
+  else{c0=F.length;cap(i=>I(mo2,i))}
   const f0=F.length,zlo=Rq?min(...Rq[0].map(v=>v[2])):h;let H=null;
   if(__NUM>0){let disp=0;if(!pt)for(let i=0;i<n2;i++){const t=Ro[1][i],b=Ro[0][i];disp=max(disp,hypot(t[0]-b[0],t[1]-b[1])*__NUM/t[2])}
     H=__label(V,F,bp||Ro[0].map(v=>[v[0],v[1]]),id,disp,pt?min(pt,zlo):zlo)}
@@ -642,7 +653,7 @@ function __loft(c,o,f,sc,id){
     fs.push(bent?{bs:[Co[M],Ci[Ci.length-1]],cu:1,se:1,L:[[["cM",1]],[["iM",0]]]}:{pl:[top.p,top.n],L:[[["cM",1]],[["iM",0]]]},{bs:Ci,cu:1,se:0,L:[[["ik",0]],[["iM",1]]]},{pl:[__c0(Ci[0]),fl.n],L:[[["ik",1]]]})}
   else fs.push({pl:[top.p,top.n],L:[[["cM",1]]]});
   const B={c:CC,f:fs,keep:[...(pt?__rg(0,K+1):[]),...(H?__rg(f0,F.length-f0):[])]};
-  return{id,group:g,lab:H?f0:0,zone,V:V.flat(),F,H:Object.keys(HH).length?HH:null,nolab:__NUM>0&&!H,B,sm:1,tc:top.p}}
+  return{id,group:g,lab:H?f0:0,zone,V:V.flat(),F,H:Object.keys(HH).length?HH:null,nolab:__NUM>0&&!H,B,sm:1,tc:top.p,cap:c0}}
 // ---- slab, terrace, ribbon: pieces checked for clearance like lofts, but never eased: if one comes within 0.8 mm of another the build stops ----
 const __X=new Set();
 const __inr=(p,x,y)=>min(...p.map((a,i)=>{const b=p[(i+1)%p.length],l=hypot(b[0]-a[0],b[1]-a[1]);return abs((b[0]-a[0])*(a[1]-y)-(b[1]-a[1])*(a[0]-x))/l}));
@@ -717,7 +728,7 @@ function __ribbon1(o={}){if(__out.length>=6000)throw new Error("More than 6000 p
   for(let i=0;i<=n;i++){const q=o.path(i/n);if(!q||!isFinite(q[0])||!isFinite(q[1]))throw new Error("ribbon(): path(s) must give [x, y] numbers");P.push([+q[0],+q[1]])}
   // the two faces of the sheet are control nets (rows up, points along the path) of B-spline surfaces; the mesh samples them, STEP export writes them exactly
   const NL=[],NR=[];for(let j=0;j<=m;j++){NL.push([]);NR.push([])}
-  for(let i=0;i<=n;i++){const a=P[max(i-1,0)],b=P[min(i+1,n)],tl=hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/tl,ny=(b[0]-a[0])/tl,h=max(+hf(i/n),fh+2),cu=+cf(i/n);
+  for(let i=0;i<=n;i++){const a=P[max(i-1,0)],b=P[min(i+1,n)],tl=hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/tl,ny=(b[0]-a[0])/tl,h=max(+hf(i/n),fh+2),c0=+cf(i/n),cu=__OHt?clamp(c0,-__OHt*h/2,__OHt*h/2):c0;
     if(!isFinite(h)||!isFinite(cu))throw new Error("ribbon(): h(s) and curl(s) must give numbers");
     for(let j=0;j<=m;j++){const z=h*pow(j/m,1.6),v=z/h,off=cu*v*v,th=t+(w-t)*(1-smoothstep(.4*fh,fh,z));
       NL[j].push([P[i][0]+nx*(off-th/2),P[i][1]+ny*(off-th/2),z]);NR[j].push([P[i][0]+nx*(off+th/2),P[i][1]+ny*(off+th/2),z])}}
@@ -855,7 +866,13 @@ function __fx0(Q){const X=__FX;
 // blocks are built at once; after surface() flow, effects change their recorded options (__Bk) and rebuild each block in place
 function __fx(Q){if(!__FX||!Q.length)return;for(const q of Q){q.o=Object.assign({},q.o);const s=q.c&&(q.c.poly||q.c);q.p=__clean(s.map(v=>[+v[0],+v[1]]));if(__area(q.p)<0)q.p.reverse()}
   __fx0(Q);for(const q of Q)block(q.c,q.o,q.i)}
-function __done(){__flow();__fx(__Bk);const eased=__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,outline:__BS&&__BS.shape!=="rectangle"?__outline():null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed):null})}
+// pieces with a downward face (not on the board, over 0.2 mm²) steeper than the limit plus 1°
+// a loft's cap (top or cup floor) faces up as a whole, though its strip triangles may not, so the check stops before it
+function __ohLeft(){if(!__OHt)return 0;const lim=sin(atan(__OHt)+PI/180);let n=0;
+  for(const b of __out){const V=b.V,e=b.cap||b.lab||b.F.length;for(let fi=0;fi<e;fi++){const f=b.F[fi];if(f.every(j=>V[3*j+2]<1))continue;let nx=0,ny=0,nz=0;
+    for(let i=0;i<f.length;i++){const a=3*f[i],c=3*f[(i+1)%f.length];nx+=(V[a+1]-V[c+1])*(V[a+2]+V[c+2]);ny+=(V[a+2]-V[c+2])*(V[a]+V[c]);nz+=(V[a]-V[c])*(V[a+1]+V[c+1])}
+    const l=hypot(nx,ny,nz);if(l>.4&&-nz/l>lim){n++;break}}}return n}
+function __done(){__flow();__fx(__Bk);const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline():null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed):null})}
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/earcut@2.2.4/dist/earcut.min.js"></script>
@@ -1974,7 +1991,7 @@ function params(){let grp='Parameters';return code.value.split('\n').map((l,i)=>
   const [lo,st,hi]=nums.length===2?[nums[0],(nums[1]-nums[0])/100,nums[1]]:nums;
   return{line:i,pre:m[1],name:m[2],val:m[3].trim().replace(/^["']|["']$/g,''),post:m[4],range,lo,st,hi,opts:range?null:spec.map(s=>s.replace(/^["']|["']$/g,'')),label:m[6]||m[2],grp}}).filter(Boolean)}
 const lit=(p,v)=>p.pre+(p.range||!isNaN(+v)&&p.opts.every(o=>!isNaN(+o))?String(+v):JSON.stringify(v))+p.post;
-function setParam(p,v){const L=code.value.split('\n');L[p.line]=lit(p,v);code.value=L.join('\n');queue(60)}
+function setParam(p,v,draft){const L=code.value.split('\n');L[p.line]=lit(p,v);code.value=L.join('\n');queue(0,draft)}
 const fill=r=>r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min||1)*100+'%');
 const GC={Board:['#2563eb','▦'],Shape:['#f97316','◆'],Colour:['#e11d48','●']};
 function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(p.opts||'')).join('|');
@@ -1989,7 +2006,7 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
     if(p.range){const r=document.createElement('input'),nb=document.createElement('input');
       Object.assign(r,{type:'range',id,min:p.lo,max:p.hi,step:p.st,value:p.val});Object.assign(nb,{type:'number',min:p.lo,max:p.hi,step:p.st,value:p.val});
       nb.setAttribute('aria-label',p.label);r.dataset.p=nb.dataset.p=p.name;
-      fill(r);r.oninput=()=>{fill(r);nb.value=r.value;setParam(params().find(q=>q.name===p.name),r.value)};
+      fill(r);r.oninput=()=>{fill(r);nb.value=r.value;setParam(params().find(q=>q.name===p.name),r.value,true)};
       nb.onchange=()=>{if(nb.value!==''&&isFinite(+nb.value)){r.value=nb.value;fill(r);setParam(params().find(q=>q.name===p.name),nb.value)}};
       row.append(nb,r)}
     else if(p.opts.length===1&&p.opts[0]==='text'){const tx=document.createElement('input');Object.assign(tx,{type:'text',id,value:p.val,spellcheck:false});tx.dataset.p=p.name;
@@ -2000,15 +2017,19 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
     secs.get(p.grp).append(row)}}
 
 // ---- run the script in a worker built from a blob: no eval needed ----
-function queue(ms){clearTimeout(timer);timer=setTimeout(run,ms)}
+// ms > 0: wait for typing to settle. draft: live preview while a slider moves; a draft in flight is never cancelled, the newest value follows it
+let pend=0,drafted=false;
+function queue(ms,draft=false){clearTimeout(timer);if(draft)drafted=true;if(ms>0){timer=setTimeout(run,ms);return}
+  if(worker&&worker.draft){pend=draft?Math.max(pend,1):2;return}run(draft)}
+addEventListener('change',e=>{if(drafted&&e.target.type==='range'){drafted=false;queue(0)}},true); // slider released: full build with the clearance pass
 // the first line holds the constants, so a script line is the reported line - ENGINE_LINES - 2
 let IMG=null;try{IMG=JSON.parse(localStorage.getItem('paragami-photo')||'null')}catch{IMG=null}
-const SRC=(c,depth,f=null,base=null)=>'const __BASE='+JSON.stringify(base)+',__NUM='+depth+',__NSZ='+(+nsz.value||5)+',__IMG='+JSON.stringify(IMG)+',__FX='+JSON.stringify(f)+';\n'+ENGINE+'\n;try{(()=>{\n'+c+'\n})();__done()}catch(e){postMessage({error:String(e&&e.message||e),stack:String(e&&e.stack||"")})}';
-function run(){controls();save();if(worker)worker.terminate();
-  const src=SRC(code.value,num.checked&&window.earcut?0.4:0,payload());
-  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=worker=new Worker(url);$('#busy').textContent='Building…';
+const SRC=(c,depth,f=null,base=null,draft=0)=>'const __BASE='+JSON.stringify(base)+',__OH='+(BASE.oh?+BASE.ang||0:0)+',__DRAFT='+(draft?1:0)+',__NUM='+depth+',__NSZ='+(+nsz.value||5)+',__IMG='+JSON.stringify(IMG)+',__FX='+JSON.stringify(f)+';\n'+ENGINE+'\n;try{(()=>{\n'+c+'\n})();__done()}catch(e){postMessage({error:String(e&&e.message||e),stack:String(e&&e.stack||"")})}';
+function run(draft=false){clearTimeout(timer);pend=0;controls();if(!draft)save();if(worker)worker.terminate();
+  const src=SRC(code.value,num.checked&&window.earcut&&!draft?0.4:0,payload(),null,draft); // drafts skip the underside numbers: triangulating them is most of a redraw
+  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=worker=new Worker(url);w.draft=draft;$('#busy').textContent='Building…';
   const kill=setTimeout(()=>{if(worker===w){w.terminate();fail('Stopped after 30 s: the script may loop forever.')}},30000);
-  const end=()=>{clearTimeout(kill);URL.revokeObjectURL(url);w.terminate();if(worker===w){worker=null;$('#busy').textContent=''}};
+  const end=()=>{clearTimeout(kill);URL.revokeObjectURL(url);w.terminate();if(worker===w){worker=null;$('#busy').textContent='';if(pend)run(pend===1)}};
   w.onmessage=e=>{const d=e.data;end();if(d.error){const ln=[...d.stack.matchAll(/:(\d+):\d+/g)].map(m=>+m[1]-ENGINE_LINES-2).find(n=>n>0);return fail(d.error+(ln?`  (script line ${ln})`:''))}
     if(!d.blocks.length)return fail('The script made no blocks: call block() at least once.');$('#err').textContent=$('#verr').textContent='';data=d;show()};
   w.onerror=e=>{e.preventDefault();end();const ln=e.lineno-ENGINE_LINES-2;fail((e.message||'Script error')+(ln>0?`  (script line ${ln})`:''))}}
@@ -2043,12 +2064,12 @@ function show(){const m=measure(data.blocks),groups=[...new Set(data.blocks.map(
   const grams=(m.A*0.8+Math.max(0,m.V-m.A*0.8)*0.05)*1.24/1000;data.m=m;data.grams=grams;for(const l of data.outline||[])for(const[x,y]of l){m.x0=Math.min(m.x0,x);m.x1=Math.max(m.x1,x);m.y0=Math.min(m.y0,y);m.y1=Math.max(m.y1,y)}
   const cnt=g=>data.blocks.filter(b=>b.group===g).length;
   $('#stats').innerHTML=[['Blocks',f0(data.blocks.length)],['Size',`${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`],['Tallest block',f1(m.zmax)+' mm'],
-    ['Solid volume',f1(m.V/1000)+' cm³'],...(num.checked?[['Numbered bases',`${f0(data.blocks.length-data.blocks.filter(b=>b.nolab).length)} of ${f0(data.blocks.length)}`]]:[]),...(data.eased?[['Eased for clearance',f0(data.eased)+' piece'+(data.eased===1?'':'s')]]:[]),['PLA estimate','≈ '+(grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g')]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
+    ['Solid volume',f1(m.V/1000)+' cm³'],...(num.checked?[['Numbered bases',`${f0(data.blocks.length-data.blocks.filter(b=>b.nolab).length)} of ${f0(data.blocks.length)}`]]:[]),...(BASE.oh?[['Max angle',data.oh?`${f0(data.oh)} piece${data.oh===1?'':'s'} still over ${BASE.ang}°`:`every wall within ${BASE.ang}°`]]:[]),...(data.eased?[['Eased for clearance',f0(data.eased)+' piece'+(data.eased===1?'':'s')]]:[]),['PLA estimate','≈ '+(grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g')]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
     +groups.map(g=>`<dt><span class="dot" style="background:${pal[g-1]}"></span>Colour ${g}</dt><dd>${cnt(g)} block${cnt(g)===1?'':'s'}</dd>`).join('');
   palette(groups);
   const gf=$('#gfig');gf.textContent='';const B=document.createElement('b');B.textContent=`This design: ${f0(data.blocks.length)} blocks in ${groups.length} colour${groups.length>1?'s':''}`;
   gf.append(B,`Tallest block ${f1(m.zmax)} mm · about ${grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g'} of PLA at 2 walls and 5 % infill · board ${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`);
-  draw3d();$('#lay').innerHTML=svg(true);if(view==='draw')drawView()}
+  draw3d();if(view==='lay')$('#lay').innerHTML=svg(true);if(view==='draw')drawView()}
 function palette(groups){const box=$('#pal');box.textContent='';const pb=$('#pals');pb.textContent='';
   for(const[k,[cs,bd]]of Object.entries(PALS)){const b=document.createElement('button'),st=document.createElement('span');b.type='button';st.className='strip';
     for(const c of cs){const i=document.createElement('i');i.style.background=c;st.append(i)}b.append(st,k);b.setAttribute('aria-pressed',cs.join()===pal.join()&&bd===board);
@@ -2235,7 +2256,7 @@ async function give(file,blob){const st=$('#status');
   if(dl){try{await dl.save({filename:file,data:blob});st.textContent='Saved '+file}catch(e){st.textContent=e&&e.code==='declined'?'Download cancelled.':'Could not save: '+(e&&(e.message||e.code))}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;document.body.append(a);a.click();a.remove();st.textContent='Saved '+file}}
 // ---- mesh exports: 3MF and STL. Pieces: numbered, packed on the bed, one object per colour. Whole board: on its base, no numbers, cut into bed-sized tiles ----
-const BASE=(()=>{const d={h:3,bed:256,dims:true};try{return Object.assign(d,JSON.parse(localStorage.getItem('paragami-base')||'{}'))}catch{return d}})();
+const BASE=(()=>{const d={h:3,bed:256,dims:true,oh:true,ang:35};try{return Object.assign(d,JSON.parse(localStorage.getItem('paragami-base')||'{}'))}catch{return d}})();
 const saveBase=()=>{try{localStorage.setItem('paragami-base',JSON.stringify(BASE))}catch{}};
 function build(depth,base){return new Promise((res,rej)=>{const url=URL.createObjectURL(new Blob([SRC(code.value,depth,payload(),base)],{type:'text/javascript'})),w=new Worker(url),end=()=>{w.terminate();URL.revokeObjectURL(url)};
   w.onmessage=e=>{end();e.data.error?rej(new Error(e.data.error)):res(e.data)};w.onerror=e=>{e.preventDefault();end();rej(new Error(e.message||'Script error'))}})}
@@ -2325,11 +2346,15 @@ for(const b of xm.querySelectorAll('button'))b.onclick=()=>{xmShow(false);export
 document.addEventListener('click',e=>{if(!xm.hidden&&!xm.contains(e.target))xmShow(false)});xm.addEventListener('keydown',e=>{if(e.key==='Escape'){xmShow(false);$('#dlzip').focus()}});
 for(const[k,id,lo,hi]of[['h','bh',1,20],['bed','bed',120,500]]){const r=$('#'+id),nb=$('#'+id+'n'),set=v=>{v=Math.min(hi,Math.max(lo,+v));if(!isFinite(v))return;BASE[k]=v;r.value=nb.value=v;fill(r);saveBase();if(data&&R&&k==='h')draw3d()};
   r.value=nb.value=BASE[k];fill(r);r.oninput=()=>set(r.value);nb.onchange=()=>set(nb.value)}
+{const r=$('#ang'),nb=$('#angn'),cb=$('#oh'),dis=()=>{r.disabled=nb.disabled=!BASE.oh};r.value=nb.value=BASE.ang;fill(r);cb.checked=BASE.oh;dis();
+  const set=(v,d)=>{v=Math.min(70,Math.max(20,Math.round(+v)));if(!isFinite(v))return;BASE.ang=v;r.value=nb.value=v;fill(r);saveBase();queue(0,d)};
+  r.oninput=()=>set(r.value,true);nb.onchange=()=>set(nb.value);cb.onchange=()=>{BASE.oh=cb.checked;dis();saveBase();run()}}
 $('#tdim').setAttribute('aria-pressed',BASE.dims);$('#tdim').onclick=()=>{BASE.dims=!BASE.dims;saveBase();$('#tdim').setAttribute('aria-pressed',BASE.dims);if(R&&R.dims){R.dims.visible=BASE.dims;R.draw()}};
 $('#dlsvg').onclick=()=>{if(data)give(name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-layout.svg',new Blob([svg(false)],{type:'image/svg+xml'}))};
 // ---- Pattern lab tab: the lab page in a frame, loaded on first visit; it hands designs back through openLab ----
 const mode=lab=>{document.body.classList.toggle('labm',lab);$('#mgen').setAttribute('aria-pressed',!lab);$('#mlab').setAttribute('aria-pressed',lab);
-  const f=$('#labf');if(lab&&!f.src)f.src=location.pathname.includes('/generator/')?'../paragami2/index.html?emb=1':'paragami2/index.html?emb=1';if(!lab)requestAnimationFrame(()=>R&&R.draw())};
+  const f=$('#labf'),send=()=>f.contentWindow&&f.contentWindow.postMessage({p2plate:{code:code.value,pal}},'*'); // the lab opens on this plate
+  if(lab){if(!f.src){f.onload=send;f.src=location.pathname.includes('/generator/')?'../paragami2/index.html?emb=1':'paragami2/index.html?emb=1'}else send()}else requestAnimationFrame(()=>R&&R.draw())};
 $('#mgen').onclick=()=>mode(false);$('#mlab').onclick=()=>mode(true);
 function openLab(n,c){if(n in PRESETS&&!String(PRESETS[n]).includes('made in Paragami 2'))n+=' (lab)';PRESETS[n]=c;try{localStorage.setItem('paragami-lab',JSON.stringify({name:n,code:c}))}catch{}mode(false);load(n)}
 addEventListener('message',e=>{const o=e.data&&e.data.p2open;if(e.source===$('#labf').contentWindow&&o&&typeof o.name==='string'&&typeof o.code==='string')openLab(o.name.slice(0,60),o.code)});
@@ -2337,7 +2362,7 @@ window.__paragami={openLab,mode,pack,step,stl,dxf,svg,tmf,exportAs,piecesExport,
 
 // ---- tabs, presets, start ----
 const tab=v=>{view=v;const on3d=v==='3d'||v==='under';for(const[b,w]of[['#t3d','3d'],['#tund','under'],['#tlay','lay'],['#tdrw','draw']])$(b).setAttribute('aria-pressed',v===w);
-  $('#cv').style.display=on3d?'':'none';$('#lay').style.display=v==='lay'?'block':'none';$('#drw').style.display=v==='draw'?'block':'none';$('#hint').style.display=on3d?'':'none';if(on3d&&R)R.draw();if(v==='draw')drawView()};
+  $('#cv').style.display=on3d?'':'none';$('#lay').style.display=v==='lay'?'block':'none';if(v==='lay'&&data)$('#lay').innerHTML=svg(true);$('#drw').style.display=v==='draw'?'block':'none';$('#hint').style.display=on3d?'':'none';if(on3d&&R)R.draw();if(v==='draw')drawView()};
 $('#t3d').onclick=()=>{under=false;tab('3d');aim(false)};$('#tund').onclick=()=>{under=true;tab('under');aim(true)};$('#tdrw').onclick=()=>tab('draw');
 const side=k=>{for(const c of['side','guide']){const on=c===k&&!$('.ws').classList.contains(c);$('.ws').classList.toggle(c,on);$('#'+c).setAttribute('aria-pressed',on)}requestAnimationFrame(()=>R&&R.draw())};
 $('#side').onclick=()=>side('side');$('#guide').onclick=()=>side('guide');$('#sidex').onclick=$('#guidex').onclick=()=>side(null);
@@ -2353,7 +2378,7 @@ $('#photof').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
     try{localStorage.setItem('paragami-photo',JSON.stringify(IMG))}catch{}for(const k in TH)delete TH[k];$('#status').textContent='Photo loaded: designs that use photo() now follow it.';run()}
   catch{$('#status').textContent='That file could not be read as an image.'}};
 code.addEventListener('input',()=>{fxFromCode();queue(450)});num.onchange=()=>run();
-const nszo=()=>{$('#nszo').textContent=nsz.value+' mm';fill(nsz)};nsz.oninput=()=>{nszo();queue(250)};
+const nszo=()=>{$('#nszo').textContent=nsz.value+' mm';fill(nsz)};nsz.oninput=()=>{nszo();queue(0,true)};
 
 // ---- effect stages every design passes through: picture relief → attractors → curve & terraces → fill mask ----
 const FXDEF={img:{on:false,mix:1,lo:8,hi:50,levels:8,dither:'Floyd–Steinberg',contrast:.2,gamma:1,edge:.5,invert:'Bright is high',col:'From picture',cols:5},
@@ -2367,7 +2392,7 @@ const FXUI=[['img','Picture relief','#0f766e','▣',[['mix','Blend with design',
   ['mask','Fill mask','#65a30d','◩',[['fill','Keep',0,1,.01],['angle','Kept side (°)',0,360,5],['edge','Frayed edge',0,1.5,.05],['noise','Patchy',0,1,.05],['scale','Patch size',.2,3,.05],['dir','Directed',0,1,.05],['seed','Seed',0,999,1]]]];
 let fx=structuredClone(FXDEF),pic=null,sel=-1,tool='point',drag=null,view='3d';
 const fxSave=()=>{save();try{localStorage.setItem('paragami-fx',JSON.stringify(fx))}catch{}};
-const fxGo=()=>{fxSave();badges();queue(120)};
+const fxGo=()=>{fxSave();badges();queue(0,true)};
 // undo/redo over the script and the effect stages together; snapshots settle 400 ms after the last change
 let hist=[],fut=[],ht=0;const snap=()=>JSON.stringify({c:code.value,f:fx}),ub=()=>{$('#undo').disabled=hist.length<2;$('#redo').disabled=!fut.length};
 function remember(){clearTimeout(ht);ht=setTimeout(()=>{const s=snap();if(hist.at(-1)!==s){hist.push(s);if(hist.length>100)hist.shift();fut=[]}ub()},400)}

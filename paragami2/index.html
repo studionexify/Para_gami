@@ -165,6 +165,8 @@ textarea{min-height:90px;border:2px solid var(--line);border-radius:10px;padding
 
 <script type="text/plain" id="engine">"use strict";
 const {sin,cos,tan,asin,acos,atan,atan2,sqrt,abs,min,max,floor,ceil,round,pow,exp,log,hypot,sign,PI}=Math;
+// max angle: no wall may lean out past __OH degrees from vertical (0 = off); __OHt is how far out it may go per mm up
+const __OHt=typeof __OH!=="undefined"&&__OH>0?tan(min(+__OH,85)*PI/180):0;
 const TAU=2*PI;const __out=[];let __seed=1,__rc=0,__W=600,__H=600;
 function clamp(v,a=0,b=1){return v<a?a:v>b?b:v}
 function lerp(a,b,t){return a+(b-a)*t}
@@ -244,11 +246,11 @@ function __keep(q){const hw=__W/2,hh=__H/2;if(!__BS)return q.every(([x,y])=>abs(
   return inBoard({poly:q})?q:null}
 // the stretches of 0…1 (n samples) where f(s) lies inside the board, each at least minLen of n long
 function __spans(f,n,minLen){const S=[];let a=-1;for(let i=0;i<=n;i++){const q=f(i/n),ins=inBoard(q[0],q[1]);if(ins&&a<0)a=i;if((!ins||i===n)&&a>=0){const b=ins?i:i-1;if(b-a>=minLen)S.push([a/n,b/n]);a=-1}}return S}
-// the outline as closed loops in mm (outer loops counter-clockwise, holes clockwise): marching squares on inBoard, each crossing found by bisection
-function __outline(){const hw=__W/2,hh=__H/2,st=max(1.5,max(__W,__H)/240),nx=ceil(__W/st)+2,ny=ceil(__H/st)+2,Y=j=>-hh-st+j*(__H+2*st)/ny;
-  const In=[];for(let i=0;i<=nx;i++){In.push([]);for(let j=0;j<=ny;j++)In[i].push(inBoard(-hw-st+i*(__W+2*st)/nx,Y(j)))}
-  const xa=i=>-hw-st+i*(__W+2*st)/nx,C=new Map(),pt=(k,a,b)=>{if(C.has(k))return C.get(k);let p=a,q=b;const pin=inBoard(a[0],a[1]);
-    for(let it=0;it<16;it++){const m=[(p[0]+q[0])/2,(p[1]+q[1])/2];inBoard(m[0],m[1])===pin?p=m:q=m}const r=[(p[0]+q[0])/2,(p[1]+q[1])/2];C.set(k,r);return r};
+// the outline (or any region f(x, y) inside the board) as closed loops in mm (outer loops counter-clockwise, holes clockwise): marching squares on inBoard, each crossing found by bisection
+function __outline(f=inBoard){const hw=__W/2,hh=__H/2,st=max(1.5,max(__W,__H)/240),nx=ceil(__W/st)+2,ny=ceil(__H/st)+2,Y=j=>-hh-st+j*(__H+2*st)/ny;
+  const In=[];for(let i=0;i<=nx;i++){In.push([]);for(let j=0;j<=ny;j++)In[i].push(f(-hw-st+i*(__W+2*st)/nx,Y(j)))}
+  const xa=i=>-hw-st+i*(__W+2*st)/nx,C=new Map(),pt=(k,a,b)=>{if(C.has(k))return C.get(k);let p=a,q=b;const pin=f(a[0],a[1]);
+    for(let it=0;it<16;it++){const m=[(p[0]+q[0])/2,(p[1]+q[1])/2];f(m[0],m[1])===pin?p=m:q=m}const r=[(p[0]+q[0])/2,(p[1]+q[1])/2];C.set(k,r);return r};
   const nxt=new Map();
   for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],E=[["h"+i+","+j],["v"+(i+1)+","+j],["h"+i+","+(j+1)],["v"+i+","+j]],X=[];
     for(let e=0;e<4;e++){const a=c[e],b=c[(e+1)%4],ia=In[a[0]][a[1]],ib=In[b[0]][b[1]];if(ia!==ib)X.push([e,ib,E[e][0],[xa(a[0]),Y(a[1])],[xa(b[0]),Y(b[1])]])}
@@ -260,6 +262,30 @@ function __outline(){const hw=__W/2,hh=__H/2,st=max(1.5,max(__W,__H)/240),nx=cei
       if(l>1e-9&&L.slice(s+1,i).some(b=>abs((c[0]-a[0])*(b[1]-a[1])-(c[1]-a[1])*(b[0]-a[0]))/l>.05)){q.push(L[i-1]);s=i-1}}
     if(q.length>=3&&abs(__area(q))>4)loops.push(q)}
   return loops}
+// base tiles for the whole-board export: the board outline cut into tiles that fit a bed of bed mm (2 mm spare each side). Each piece goes with the tile
+// its centre is in, and every point of the base with its nearest piece, so the seams run through the gaps and every piece stands wholly on its own tile
+function __tiles(bed){const hw=__W/2,hh=__H/2,use=bed-4,all=__out.map((_,i)=>i);
+  const size=L=>{let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const l of L)for(const[x,y]of l){x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}return[x1-x0,y1-y0]};
+  const whole=__outline(),s0=size(whole);if(s0[0]<=use&&s0[1]<=use)return{tiles:[{loops:whole,pcs:all}],fits:true};
+  // footprints: the faces lying flat on the board
+  const P=__out.map(b=>{const V=b.V,polys=b.F.filter(f=>f.every(i=>abs(V[3*i+2])<1e-6)).map(f=>f.map(i=>[V[3*i],V[3*i+1]]));let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0,cx=0,cy=0,n=0;
+    for(const p of polys)for(const[x,y]of p){x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y);cx+=x;cy+=y;n++}return{polys,bb:[x0,y0,x1,y1],c:n?[cx/n,cy/n]:[0,0]}});
+  const cs=25,G=new Map(),gk=(i,j)=>i+","+j;
+  P.forEach((p,k)=>{if(p.polys.length)for(let i=floor(p.bb[0]/cs);i<=floor(p.bb[2]/cs);i++)for(let j=floor(p.bb[1]/cs);j<=floor(p.bb[3]/cs);j++){const q=gk(i,j);G.has(q)?G.get(q).push(k):G.set(q,[k])}});
+  const seg=(x,y,a,b)=>{const ex=b[0]-a[0],ey=b[1]-a[1],u=clamp(((x-a[0])*ex+(y-a[1])*ey)/(ex*ex+ey*ey||1));return hypot(a[0]+u*ex-x,a[1]+u*ey-y)};
+  const dist=(k,x,y)=>{let d=1/0;for(const p of P[k].polys){if(__pip(p,x,y))return 0;for(let i=0;i<p.length;i++)d=min(d,seg(x,y,p[i],p[(i+1)%p.length]))}return d};
+  const M=new Map(),near=(x,y)=>{const key=x+","+y;if(M.has(key))return M.get(key);const i0=floor(x/cs),j0=floor(y/cs);let best=0,bd=1/0;
+    for(let r=0;r<120&&!((r-1)*cs>bd);r++)for(let i=i0-r;i<=i0+r;i++)for(let j=j0-r;j<=j0+r;j++){if(max(abs(i-i0),abs(j-j0))!==r)continue;for(const k of G.get(gk(i,j))||[]){const d=dist(k,x,y);if(d<bd){bd=d;best=k}}}
+    if(M.size<5e5)M.set(key,best);return best};
+  const B=new Map(),ib=(x,y)=>{const k=x+","+y;let v=B.get(k);if(v===undefined){v=inBoard(x,y);if(B.size<5e5)B.set(k,v)}return v};
+  // a piece longer than the bed can never fit a tile: cut the plain grid and say so
+  const big=P.some(p=>p.bb[2]-p.bb[0]>use||p.bb[3]-p.bb[1]>use);
+  let nx=ceil(s0[0]/use),ny=ceil(s0[1]/use),tiles=[];
+  for(let it=0;it<12;it++){const T=P.map(p=>min(ny-1,max(0,floor((hh-p.c[1])/__H*ny)))*nx+min(nx-1,max(0,floor((p.c[0]+hw)/__W*nx))));let wide=false,tall=false;tiles=[];
+    for(let t=0;t<nx*ny;t++){const pcs=all.filter(i=>T[i]===t);if(!pcs.length)continue;const loops=__outline((x,y)=>ib(x,y)&&T[near(x,y)]===t),s=size(loops);
+      if(s[0]>use)wide=true;if(s[1]>use)tall=true;tiles.push({loops,pcs})}
+    if(!wide&&!tall)return{tiles,fits:true};if(big)break;if(wide)nx++;if(tall)ny++}
+  return{tiles,fits:false}}
 function __area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1]}return a/2}
 function __centroid(p){let A=0,x=0,y=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length],c=q[0]*r[1]-r[0]*q[1];A+=c;x+=(q[0]+r[0])*c;y+=(q[1]+r[1])*c}return[x/(3*A),y/(3*A)]}
 function __cell(poly){if(__area(poly)<0)poly=poly.slice().reverse();const[x,y]=__centroid(poly);return{poly,x,y,u:x/(__W/2),v:y/(__H/2),r:hypot(x,y)/(min(__W,__H)/2),a:atan2(y,x)}}
@@ -335,7 +361,7 @@ function block(c,o={},__i){if(__out.length>=6000)throw new Error("More than 6000
   if(__area(p)<0)p.reverse();p=__clean(p);if(p.length<3||!__convex(p))throw new Error("block(): the footprint must be a convex polygon");
   const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw new Error("block(): option "+k+" is not a number");return v};
   const h=max(num(o.h,20,"h"),.6),k=clamp(num(o.top,.6,"top")),gap=max(num(o.gap,1,"gap"),0),tw=clamp(num(o.twist,0,"twist"),-45,45)*PI/180;
-  const T=o.tilt||[0,0],S=o.shift||[0,0],sx0=num(T[0],0,"tilt"),sy0=num(T[1],0,"tilt"),dx=num(S[0],0,"shift"),dy=num(S[1],0,"shift"),g=clamp(round(num(o.group,1,"group")),1,6);
+  const T=o.tilt||[0,0],S=o.shift||[0,0],sx0=num(T[0],0,"tilt"),sy0=num(T[1],0,"tilt"),ds=__OHt?min(1,__OHt*h/(hypot(+S[0]||0,+S[1]||0)||1)):1,dx=num(S[0],0,"shift")*ds,dy=num(S[1],0,"shift")*ds,g=clamp(round(num(o.group,1,"group")),1,6);
   const b=__inset(p,gap/2),[cx,cy]=__centroid(b),n=b.length,V=b.map(q=>[q[0],q[1],0]),F=[b.map((_,i)=>n-1-i)];
   if(k<.001){V.push([cx+dx,cy+dy,h]);for(let i=0;i<n;i++)F.push([i,(i+1)%n,n])}
   else{const tx=cx+dx,ty=cy+dy,ca=cos(tw),sa=sin(tw),lm=k<1?.98/(1-k):Infinity;
@@ -428,6 +454,10 @@ function __loft(c,o,f,sc,id){
   const dip=R=>R.some((q,j)=>j>0&&q.pts.some(v=>v[2]<pt+.25*hs/M));
   let R;for(;;){R=[];for(let j=0;j<=M;j++)R.push(ring(j/M));const fo=fold(R);if(!fo&&!dip(R))break;if(fk>.05)fk*=.6;else if(fk>0)fk=0;else if(fo&&M<48)M=min(48,ceil(M*1.5));
     else if(lf>.02)lf*=.75;else if(lf>0)lf=0;else throw new Error("loft(): this profile folds over itself: smooth the waist and rim")}
+  // max angle: climbing ring to ring, a point may move sideways at most __OHt per mm up (in or out). Then every line up the control net is within the
+  // angle of vertical, so is the B-spline surface (its slope up is a blend of the net's) and every face, whose normal is square to such a line.
+  const steep=P=>{for(let j=1;j<P.length;j++)for(let i=0;i<P[j].length;i++){const p=P[j-1][i],q=P[j][i],dx=q[0]-p[0],dy=q[1]-p[1],el=hypot(dx,dy),cap=__OHt*max(q[2]-p[2],0);
+    if(el>cap){q[0]=p[0]+dx*cap/el;q[1]=p[1]+dy*cap/el}}};if(__OHt)steep(R.map(q=>q.pts));
   // a cup keeps wall mm along every ray from the ring centre and a floor at least 2 mm up
   const inner=q=>q.pts.map(v=>{const d=[v[0]-q.p[0],v[1]-q.p[1],v[2]-q.p[2]],l=hypot(...d),f=(l-wall)/l;return[q.p[0]+d[0]*f,q.p[1]+d[1]*f,q.p[2]+d[2]*f]});
   let k=cup>0?clamp(ceil(M*(1-cup/hs)),1,M):M;const ok=j=>R[j].pts.every(v=>hypot(v[0]-R[j].p[0],v[1]-R[j].p[1],v[2]-R[j].p[2])>wall+.5)&&inner(R[j]).every(v=>v[2]>=pt+2);
@@ -439,11 +469,14 @@ function __loft(c,o,f,sc,id){
       if(!fold(R)&&!dip(R)&&R.slice(k).every((_,i)=>ok(k+i)))bent=a}
     if(!bent)R.forEach((q,j)=>q.pts=base[j])}
   // smooth: the rings are the control net of a B-spline surface (closed round the stalk, clamped up it); the mesh samples it, STEP export writes it exactly
-  const Co=R.map(q=>q.pts),Ci=k<M?R.slice(k).map(inner):null,Ro=__bsg(Co,true,2,2),Rq=Ci?__bsg(Ci,true,2,2):null,n2=N*2,mo2=Ro.length-1;
+  const Co=R.map(q=>q.pts),Ci=k<M?R.slice(k).map(inner):null;
+  // the inside of a cup too, but never closer than 0.8 wall to the outside along its ray
+  if(Ci&&__OHt){steep(Ci);Ci.forEach((r,j)=>{const c=R[k+j].p;r.forEach((v,i)=>{const o=Co[k+j][i],d=[v[0]-c[0],v[1]-c[1],v[2]-c[2]],l=hypot(...d),lo=hypot(o[0]-c[0],o[1]-c[1],o[2]-c[2])-.8*wall;if(l>lo)for(let a=0;a<3;a++)v[a]=c[a]+d[a]*lo/l})})}
+  const Ro=__bsg(Co,true,2,2),Rq=Ci?__bsg(Ci,true,2,2):null,n2=N*2,mo2=Ro.length-1;
   const V=[],F=[],Hs={};let off=0,K=0;
   if(pt){K=bp.length;bp.forEach(q=>V.push([q[0],q[1],0]));bp.forEach(q=>V.push([q[0],q[1],pt]));F.push(__rg(0,K).reverse());
     for(let i=0;i<K;i++)F.push([i,(i+1)%K,K+(i+1)%K,K+i]);Hs[F.length]=[__rg(2*K,n2).reverse()];F.push(__rg(K,K));off=2*K}
-  const I=(j,i)=>off+j*n2+(i%n2);Ro.forEach(r=>V.push(...r));if(!pt)F.push(__rg(0,n2).reverse());
+  let c0=0;const I=(j,i)=>off+j*n2+(i%n2);Ro.forEach(r=>V.push(...r));if(!pt)F.push(__rg(0,n2).reverse());
   const wallTris=(A,B,flip)=>{for(let i=0;i<n2;i++){const t=[[A(i),A(i+1),B(i+1)],[A(i),B(i+1),B(i)]];for(const x of t)F.push(flip?x.reverse():x)}};
   // shortcut: the strip cap assumes the top ring is convex or mirror-symmetric; a bent blade on a morph foot breaks that, upgrade to earcut if it shows
   const cap=A=>{F.push([A(0),A(1),A(n2-1)]);for(let i=1;i<n2/2-1;i++)F.push([A(i),A(i+1),A(n2-i-1)],[A(i),A(n2-i-1),A(n2-i)]);F.push([A(n2/2-1),A(n2/2),A(n2/2+1)])};
@@ -451,8 +484,8 @@ function __loft(c,o,f,sc,id){
   // faces below here are the foot: they may meet a neighbour's foot when the gap is 0, nothing else may
   const zone=pt?F.length-2*n2*mo2:1+2*n2*min(mo2,ceil(zb*mo2));
   if(Rq){const m0=V.length,mi=Rq.length-1,J=(j,i)=>m0+j*n2+(i%n2);Rq.forEach(r=>V.push(...r));
-    wallTris(i=>I(mo2,i),i=>J(mi,i));for(let j=0;j<mi;j++)wallTris(i=>J(j,i),i=>J(j+1,i),true);cap(i=>J(0,i))}
-  else cap(i=>I(mo2,i));
+    wallTris(i=>I(mo2,i),i=>J(mi,i));for(let j=0;j<mi;j++)wallTris(i=>J(j,i),i=>J(j+1,i),true);c0=F.length;cap(i=>J(0,i))}
+  else{c0=F.length;cap(i=>I(mo2,i))}
   const f0=F.length,zlo=Rq?min(...Rq[0].map(v=>v[2])):h;let H=null;
   if(__NUM>0){let disp=0;if(!pt)for(let i=0;i<n2;i++){const t=Ro[1][i],b=Ro[0][i];disp=max(disp,hypot(t[0]-b[0],t[1]-b[1])*__NUM/t[2])}
     H=__label(V,F,bp||Ro[0].map(v=>[v[0],v[1]]),id,disp,pt?min(pt,zlo):zlo)}
@@ -463,7 +496,7 @@ function __loft(c,o,f,sc,id){
     fs.push(bent?{bs:[Co[M],Ci[Ci.length-1]],cu:1,se:1,L:[[["cM",1]],[["iM",0]]]}:{pl:[top.p,top.n],L:[[["cM",1]],[["iM",0]]]},{bs:Ci,cu:1,se:0,L:[[["ik",0]],[["iM",1]]]},{pl:[__c0(Ci[0]),fl.n],L:[[["ik",1]]]})}
   else fs.push({pl:[top.p,top.n],L:[[["cM",1]]]});
   const B={c:CC,f:fs,keep:[...(pt?__rg(0,K+1):[]),...(H?__rg(f0,F.length-f0):[])]};
-  return{id,group:g,lab:H?f0:0,zone,V:V.flat(),F,H:Object.keys(HH).length?HH:null,nolab:__NUM>0&&!H,B,sm:1,tc:top.p}}
+  return{id,group:g,lab:H?f0:0,zone,V:V.flat(),F,H:Object.keys(HH).length?HH:null,nolab:__NUM>0&&!H,B,sm:1,tc:top.p,cap:c0}}
 // ---- slab, terrace, ribbon: pieces checked for clearance like lofts, but never eased: if one comes within 0.8 mm of another the build stops ----
 const __X=new Set();
 const __inr=(p,x,y)=>min(...p.map((a,i)=>{const b=p[(i+1)%p.length],l=hypot(b[0]-a[0],b[1]-a[1]);return abs((b[0]-a[0])*(a[1]-y)-(b[1]-a[1])*(a[0]-x))/l}));
@@ -538,7 +571,7 @@ function __ribbon1(o={}){if(__out.length>=6000)throw new Error("More than 6000 p
   for(let i=0;i<=n;i++){const q=o.path(i/n);if(!q||!isFinite(q[0])||!isFinite(q[1]))throw new Error("ribbon(): path(s) must give [x, y] numbers");P.push([+q[0],+q[1]])}
   // the two faces of the sheet are control nets (rows up, points along the path) of B-spline surfaces; the mesh samples them, STEP export writes them exactly
   const NL=[],NR=[];for(let j=0;j<=m;j++){NL.push([]);NR.push([])}
-  for(let i=0;i<=n;i++){const a=P[max(i-1,0)],b=P[min(i+1,n)],tl=hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/tl,ny=(b[0]-a[0])/tl,h=max(+hf(i/n),fh+2),cu=+cf(i/n);
+  for(let i=0;i<=n;i++){const a=P[max(i-1,0)],b=P[min(i+1,n)],tl=hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/tl,ny=(b[0]-a[0])/tl,h=max(+hf(i/n),fh+2),c0=+cf(i/n),cu=__OHt?clamp(c0,-__OHt*h/2,__OHt*h/2):c0;
     if(!isFinite(h)||!isFinite(cu))throw new Error("ribbon(): h(s) and curl(s) must give numbers");
     for(let j=0;j<=m;j++){const z=h*pow(j/m,1.6),v=z/h,off=cu*v*v,th=t+(w-t)*(1-smoothstep(.4*fh,fh,z));
       NL[j].push([P[i][0]+nx*(off-th/2),P[i][1]+ny*(off-th/2),z]);NR[j].push([P[i][0]+nx*(off+th/2),P[i][1]+ny*(off+th/2),z])}}
@@ -676,7 +709,13 @@ function __fx0(Q){const X=__FX;
 // blocks are built at once; after surface() flow, effects change their recorded options (__Bk) and rebuild each block in place
 function __fx(Q){if(!__FX||!Q.length)return;for(const q of Q){q.o=Object.assign({},q.o);const s=q.c&&(q.c.poly||q.c);q.p=__clean(s.map(v=>[+v[0],+v[1]]));if(__area(q.p)<0)q.p.reverse()}
   __fx0(Q);for(const q of Q)block(q.c,q.o,q.i)}
-function __done(){__flow();__fx(__Bk);const eased=__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,outline:__BS&&__BS.shape!=="rectangle"?__outline():null})}
+// pieces with a downward face (not on the board, over 0.2 mm²) steeper than the limit plus 1°
+// a loft's cap (top or cup floor) faces up as a whole, though its strip triangles may not, so the check stops before it
+function __ohLeft(){if(!__OHt)return 0;const lim=sin(atan(__OHt)+PI/180);let n=0;
+  for(const b of __out){const V=b.V,e=b.cap||b.lab||b.F.length;for(let fi=0;fi<e;fi++){const f=b.F[fi];if(f.every(j=>V[3*j+2]<1))continue;let nx=0,ny=0,nz=0;
+    for(let i=0;i<f.length;i++){const a=3*f[i],c=3*f[(i+1)%f.length];nx+=(V[a+1]-V[c+1])*(V[a+2]+V[c+2]);ny+=(V[a+2]-V[c+2])*(V[a]+V[c]);nz+=(V[a]-V[c])*(V[a+1]+V[c+1])}
+    const l=hypot(nx,ny,nz);if(l>.4&&-nz/l>lim){n++;break}}}return n}
+function __done(){__flow();__fx(__Bk);const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline():null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed):null})}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
@@ -696,12 +735,15 @@ const LT={
   truchet:{n:'Truchet arcs',p:[['size','Tile size (mm)',40,5,400,140],['wid','Arc width',.05,.01,.5,.18],['seed','Seed',0,1,99,5]],f:'truchet(x/$size,y/$size,$wid,$seed)'},
   checker:{n:'Checker',p:[['size','Square size (mm)',20,5,400,120],['ang','Turn (°)',0,5,90,0]],f:'checker(x,y,$size,$ang)'}};
 const BLENDS=['add','multiply','max','min','difference','screen'];
-const BOARD=[['w','Artwork width (mm)',200,10,1200,600],['h','Artwork height (mm)',200,10,1200,600],['tile','Tiling',['square','hex','tri','cairo','polar']],['cell','Block size (mm)',20,1,120,36],['gap','Gap between blocks (mm)',0,.1,4,1]];
+const BOARD=[['w','Artwork width (mm)',200,10,1200,600],['h','Artwork height (mm)',200,10,1200,600],['tile','Tiling',['square','hex','tri','cairo','polar']],['cell','Block size (mm)',20,1,120,36],['gap','Gap between blocks (mm)',0,.1,4,1],
+  ['shape','Board shape',['rectangle', 'rounded', 'circle', 'squircle', 'stadium', 'triangle', 'diamond', 'pentagon', 'hexagon', 'octagon', 'star', 'cross', 'arch', 'heart', 'ring', 'crescent', 'egg', 'leaf', 'drop', 'flower', 'cloud', 'gear', 'wavy', 'blob', 'pebble', 'coast', 'photo', 'custom']],['depth','Shape depth (rounding, points, wobble)',0,.05,1,.5],['lobes','Points, petals or teeth',2,1,24,5],['turn','Rotate shape (degrees)',0,5,355,0],['bseed','Organic shape seed',1,1,99,1],['edge','Edge cells',['inside','centre','trim']]];
+const OUTLINE='-1,-1 1,-1 1,0.2 0,1 -1,0.2';
 const SPACE=[['sym','Symmetry',['none','mirror','quad','kaleido']],['folds','Kaleidoscope folds',2,1,12,6],['warp','Warp (mm)',0,5,200,0],['wsize','Warp size (mm)',40,10,600,200],['seed','Seed',0,1,999,1]];
 const RELIEF=[['base','Lowest block (mm)',2,1,60,8],['amp','Relief height (mm)',0,1,150,50],['curve','Curve',['linear','ease in','ease out','s-curve','fold']],['terr','Terraces (0 = off)',0,1,12,0],
   ['top','Top size (0 = pyramid)',0,.05,1,.6],['point','Pointier when taller',0,.05,1,0],['lean','Tops follow the slope',-1,.05,1,.5],['twist','Twist (°)',-45,1,45,0]];
 const PALS={Studio:['#26415e','#3f7f8c','#86b8a6','#efe1bf','#d9601f','#a32f47'],Sunset:['#3d2c5e','#7b3f73','#c8507a','#f08a5d','#f9c74f','#fdf0d5'],Ocean:['#03256c','#1768ac','#06bee1','#7fdeff','#d6f3ff','#ffffff'],
   Forest:['#1b3a2b','#2f5d3a','#5c8a4a','#a3b86c','#e3d9a5','#f4efe1'],Candy:['#7b61ff','#4cc9f0','#06d6a0','#ffd166','#ffa36c','#ff6b9a'],Mono:['#1f1f1f','#4a4a4a','#777777','#a3a3a3','#cfcfcf','#f2f2f2']};
+PALS.Generator=(()=>{try{const g=JSON.parse(localStorage.getItem('paragami-gen')).pal;if(Array.isArray(g)&&g.length===6)return g}catch{}return PALS.Studio.slice()})();
 const COLOUR=[['mode','Colour by',['height','slope','radius','patches']],['n','Colour groups',1,1,6,5],['pal','Palette',Object.keys(PALS)]];
 const MASK=[['keep','Keep (1 = every block)',0,.01,1,1],['ang','Kept side (°)',0,5,360,0],['fray','Frayed edge',0,.05,1.5,.5],['patchy','Patchy',0,.05,1,.3],['patch','Patch size',.2,.05,3,1],['dir','Directed',0,.05,1,.8],['seed','Seed',0,1,999,7]];
 const SECS=[['board','Board','#2563eb','▦',BOARD],['space','Space','#7c3aed','✳',SPACE],['relief','Relief','#f97316','◆',RELIEF],['colour','Colour','#e11d48','●',COLOUR],['mask','Fill mask','#65a30d','◩',MASK]];
@@ -720,7 +762,7 @@ const STARTS={
 // ---- compile a recipe into a Paragami Generator script: every value becomes a slider line ----
 const fmt=v=>typeof v==='string'?JSON.stringify(v):String(+(+v).toFixed(4));
 const line=(name,v,s)=>`let ${name} = ${fmt(v)}; // [${Array.isArray(s[2])?s[2].join(','):`${s[2]}:${s[3]}:${s[4]}`}] ${s[1]}`;
-const VAR={board:{w:'width',h:'height',tile:'tile',cell:'cell',gap:'gap'},space:{sym:'sym',folds:'folds',warp:'warp',wsize:'wsize',seed:'seedN'},
+const VAR={board:{w:'width',h:'height',tile:'tile',cell:'cell',gap:'gap',shape:'boardShape',depth:'boardDepth',lobes:'boardLobes',turn:'boardTurn',bseed:'boardSeed',edge:'boardEdge'},space:{sym:'sym',folds:'folds',warp:'warp',wsize:'wsize',seed:'seedN'},
   relief:{base:'base',amp:'amp',curve:'curve',terr:'terraces',top:'top',point:'pointy',lean:'lean',twist:'twist'},mask:{keep:'keep',ang:'keepSide',fray:'fray',patchy:'patchy',patch:'patch',dir:'directed',seed:'maskSeed'}};
 const HELP=`const R = min(width, height) / 2;
 const hash = (i, j, s) => fract(sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453);
@@ -738,7 +780,8 @@ function mix(a, b, w, m) { if (w < 0) { b = 1 - b; w = -w } const r = m === "mul
 function compile(r,name){const L=[`// ${name.replace(/[\r\n]/g,' ')}: made in Paragami 2 (pattern lab). Paste into the Paragami Generator's Script panel.`];
   for(const[k,title,,,spec]of SECS){L.push(`/* [${title}] */`);
     if(k==='colour'){L.push(line('colourBy',r.colour.mode,COLOUR[0]),line('colours',r.colour.n,COLOUR[1]));continue}
-    for(const s of spec)L.push(line(VAR[k][s[0]],r[k][s[0]],s))}
+    for(const s of spec)L.push(line(VAR[k][s[0]],r[k][s[0]],s));
+    if(k==='board')L.push(`let boardOutline = ${JSON.stringify(String(r.board.outline||OUTLINE))}; // [text] Custom outline (x,y points or SVG path)`,'board(boardShape, { depth: boardDepth, lobes: boardLobes, rotate: boardTurn, seed: boardSeed, edge: boardEdge, points: boardOutline });')}
   const act=r.layers.map((l,i)=>[l,i+1]).filter(([l])=>l.on);
   for(const[l,i]of act){const T=LT[l.type];L.push(`/* [Layer ${i}: ${T.n}] */`,line(`L${i}_w`,l.w,['','Weight (− inverts)',-1,.05,1]),line(`L${i}_blend`,l.blend,['','Blend',BLENDS]));
     for(const s of T.p)L.push(line(`L${i}_${s[0]}`,l.p[s[0]],s))}
@@ -767,7 +810,7 @@ cells.forEach((c, i) => {
 });`,'',`// recipe: ${JSON.stringify({name,...r})}`);
   return L.join('\n')}
 // ---- run a script in the shared engine (a worker from a blob); no numbers, previews only ----
-const SRC=c=>'const __NUM=0,__NSZ=5,__FX=null;\n'+ENGINE+'\n;try{(()=>{\n'+c+'\n})();__done()}catch(e){postMessage({error:String(e&&e.message||e)})}';
+const SRC=c=>'const __NUM=0,__NSZ=5,__FX=null,__IMG='+(()=>{try{return localStorage.getItem('paragami-photo')||'null'}catch{return'null'}})()+';\n'+ENGINE+'\n;try{(()=>{\n'+c+'\n})();__done()}catch(e){postMessage({error:String(e&&e.message||e)})}';
 function build(code,ms=10000){return new Promise(res=>{const url=URL.createObjectURL(new Blob([SRC(code)],{type:'text/javascript'})),w=new Worker(url);
   const end=d=>{clearTimeout(k);w.terminate();URL.revokeObjectURL(url);res(d)},k=setTimeout(()=>end({error:'Stopped after 10 s'}),ms);
   w.onmessage=e=>end(e.data);w.onerror=e=>{e.preventDefault();end({error:e.message||'Script error'})}})}
@@ -788,7 +831,7 @@ let uid=0;function row(obj,s,cb){const[k,label,a,st,b]=s,el=document.createEleme
   else{const r=document.createElement('input'),nb=document.createElement('input');Object.assign(r,{type:'range',id,min:a,max:b,step:st,value:obj[k]});Object.assign(nb,{type:'number',min:a,max:b,step:st,value:obj[k]});nb.setAttribute('aria-label',label);fill(r);
     r.oninput=()=>{fill(r);nb.value=r.value;obj[k]=+r.value;cb()};nb.onchange=()=>{if(nb.value!==''&&isFinite(+nb.value)){r.value=nb.value;fill(r);obj[k]=+nb.value;cb()}};el.append(nb,r)}
   return el}
-const changed=()=>{go(150);commit()};
+const changed=()=>{go();commit()};
 const sec=(title,c,ic,open)=>{const d=document.createElement('details'),sm=document.createElement('summary'),i=document.createElement('i'),inn=document.createElement('div');d.className='sec';d.open=open;
   i.style.setProperty('--c',c);i.textContent=ic;i.setAttribute('aria-hidden','true');sm.append(i,title);inn.className='in';d.append(sm,inn);return[d,inn]};
 function panel(){const box=$('#recipe'),open={};for(const d of box.querySelectorAll('details'))open[d.dataset.k]=d.open;box.textContent='';
@@ -805,8 +848,9 @@ function panel(){const box=$('#recipe'),open={};for(const d of box.querySelector
   add.onchange=()=>{if(add.value){rec.layers.push(layer(add.value,.6,'add'));panel();changed()}};li.append(add);box.append(ld);
   for(const[k,title,c,ic,spec]of SECS){const[d,inn]=sec(title,c,ic,open[k]??(k!=='mask'));d.dataset.k=k;for(const s of spec)inn.append(row(rec[k],s,k==='colour'&&s[0]==='pal'?()=>{changed();litter(true)}:changed));box.append(d)}}
 // ---- grow the parent and draw it ----
-let gt=0;function go(ms=0){clearTimeout(gt);gt=setTimeout(async()=>{const my=++job,code=compile(rec,nm||'Untitled');$('#code').textContent=code;$('#status').textContent='Growing…';
-  const d=await build(code);if(my!==job)return;if($('#status').textContent==='Growing…')$('#status').textContent='';if(d.error){$('#verr').textContent=d.error;return}$('#verr').textContent='';data=d;draw3d()},ms)}
+// live: while a build runs, changes wait and the newest one builds next, so a moving slider redraws as fast as builds finish
+let busy=false,again=false;async function go(){if(busy){again=true;return}busy=true;again=false;const code=compile(rec,nm||'Untitled');$('#code').textContent=code;$('#status').textContent='Growing…';
+  const d=await build(code);busy=false;if($('#status').textContent==='Growing…')$('#status').textContent='';if(d.error)$('#verr').textContent=d.error;else{$('#verr').textContent='';data=d;draw3d()}if(again)go()}
 // ---- 3D view (three.js), one mesh per colour group; faces are convex without numbers, so a fan triangulates them ----
 let R=null,fitR=0;const PAL=()=>PALS[rec.colour.pal]||PALS.Studio;
 function init3d(){if(R||!window.THREE)return;const T=THREE,cv=$('#cv'),ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -868,6 +912,24 @@ const EMB=parent!==window&&new URLSearchParams(location.search).has('emb');if(EM
 const GEN=location.pathname.includes('/paragami2/')?'../generator/index.html':'generator/index.html';
 $('#open').onclick=()=>{const n=(nm||'Untitled').trim();if(EMB){parent.postMessage({p2open:{name:n,code:compile(rec,n)}},'*');return}try{localStorage.setItem('paragami-lab',JSON.stringify({name:n,code:compile(rec,n)}));sessionStorage.setItem('p2go','1')}catch{}location.href=GEN};
 $('#copy').onclick=copy;$('#copy2').onclick=copy;
+function plate(g){if(store.get('p2-plate',null)===g.code)return;store.set('p2-plate',g.code);
+  if(Array.isArray(g.pal)&&g.pal.length===6)PALS.Generator=g.pal.slice();
+  const V={};for(const m of g.code.matchAll(/^\s*let\s+(\w+)\s*=\s*(.+?)\s*;\s*\/\/\s*\[/gm)){const t=m[2].trim();try{V[m[1]]=/^["']/.test(t)?(t[0]==='"'?JSON.parse(t):t.slice(1,-1)):+t}catch{}}
+  const ok=(sp,v)=>v!==undefined&&(Array.isArray(sp[2])?sp[2].includes(v):typeof v==='number'&&isFinite(v));
+  const m=g.code.match(/\/\/ recipe: (\{.*\})\s*$/m);let r,n=nm;
+  try{if(m){const o=JSON.parse(m[1]);if(!Array.isArray(o.layers)||!o.layers.every(l=>l&&LT[l.type]))throw 0;n=String(o.name||nm).slice(0,40);
+    r=base({board:o.board,space:o.space,relief:o.relief,colour:o.colour,mask:o.mask,layers:o.layers.map(l=>({...layer(l.type,+l.w||0,BLENDS.includes(l.blend)?l.blend:'add',l.p),on:l.on!==false}))});
+    // a lab design: every slider as the generator has it now
+    for(const[k,,,,spec]of SECS)if(VAR[k])for(const sp of spec)if(ok(sp,V[VAR[k][sp[0]]]))r[k][sp[0]]=V[VAR[k][sp[0]]];
+    if(ok(COLOUR[0],V.colourBy))r.colour.mode=V.colourBy;
+    r.layers.forEach((l,i)=>{const P='L'+(i+1)+'_';if(typeof V[P+'w']==='number')l.w=V[P+'w'];if(BLENDS.includes(V[P+'blend']))l.blend=V[P+'blend'];for(const sp of LT[l.type].p)if(ok(sp,V[P+sp[0]]))l.p[sp[0]]=V[P+sp[0]]})}
+  }catch{r=null}
+  // any other design: its plate (size, tiling, board outline) under the lab's own pattern
+  if(!r){r=structuredClone(rec);for(const sp of BOARD)if(ok(sp,V[VAR.board[sp[0]]]))r.board[sp[0]]=V[VAR.board[sp[0]]]}
+  if(typeof V.boardOutline==='string')r.board.outline=V.boardOutline.slice(0,2000);
+  if(ok(COLOUR[1],V.colours))r.colour.n=V.colours;r.colour.pal='Generator';
+  if(JSON.stringify(r)!==JSON.stringify(rec)||n!==nm){setRec(r,n);$('#status').textContent='Plate from the generator'}}
+addEventListener('message',e=>{const g=e.data&&e.data.p2plate;if(EMB&&e.source===parent&&g&&typeof g.code==='string')plate(g)});
 $('#impb').onclick=()=>{const t=$('#imp').value,m=t.match(/\/\/ recipe: (\{.*\})\s*$/m)||[0,t.trim()];
   try{const o=JSON.parse(m[1]);if(!Array.isArray(o.layers)||!o.layers.length||!o.layers.every(l=>l&&LT[l.type]))throw 0;
     const r=base({board:o.board,space:o.space,relief:o.relief,colour:o.colour,mask:o.mask,layers:o.layers.map(l=>({...layer(l.type,+l.w||0,BLENDS.includes(l.blend)?l.blend:'add',l.p),on:l.on!==false}))});
