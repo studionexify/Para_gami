@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paragami 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday maker's tool, playful but exact; the sister of the Paragami Generator, so it shares its clay look
+   IDEA a breeder's bench: a recipe of stacked fields (Book of Shapes' graph, SolidVents' channels, Grainrad's quantizers) grows a relief; offspring trays show mutations to pick from
+   PICTURE the live 3D relief, large, with the offspring tray of eight top-down specimens under it
+   COLOUR warm cream ground, ink #2b2118, orange for the one main action, blue for on/pressed, specimen colours from the chosen palette
+   TYPE Poppins (the blocks' own numbers) + JetBrains Mono for the script
+   LAYOUT laptop: 330px recipe | relief over offspring tray | 440px drawer; phone: bar, relief, tray, recipe */
+:root{color-scheme:light;--bg:#fff7ed;--pane:#fffdf9;--card:#fff;--pane2:#fff3e4;--ink:#2b2118;--mute:#76604f;--line:#f3d6b6;--lineh:#ebb98a;--pri:#f97316;--prih:#ea580c;--acc:#2563eb;--accs:#eaf1ff;--err:#b91c1c;--sh:0 2px 0 var(--line)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:13px/1.45 Poppins,system-ui,sans-serif;overflow:hidden}
+input,select,button,textarea{font:inherit;color:inherit}
+button,select,summary,input[type=range]{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 12px;background:var(--pane);border-bottom:2px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:700;white-space:nowrap}
+.brand span{font-weight:500;color:var(--mute)}
+.logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,#2563eb,#db2777);color:#fff;box-shadow:0 2px 0 #1e3a8a55}
+.logo svg{width:18px;height:18px}
+.tg{display:flex;align-items:center;gap:4px;padding:3px;border-radius:14px;background:var(--pane2);border:1px solid var(--line)}
+.sp{flex:1}
+.btn{height:32px;display:inline-flex;align-items:center;gap:7px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);font-size:12.5px;font-weight:500;white-space:nowrap;box-shadow:var(--sh);transition:transform .15s ease-out,border-color .15s}
+.btn:hover{border-color:var(--lineh);transform:translateY(-1px)}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.ic{width:32px;padding:0;justify-content:center}
+.btn[aria-pressed=true]{background:var(--accs);border-color:#a9c4f7;color:var(--acc)}
+.go{background:var(--pri);border-color:var(--prih);color:#1c1006;font-weight:600;box-shadow:0 2px 0 #c2410c}
+.bar select,.bar input[type=text]{height:32px;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:12.5px}
+.bar input[type=text]{width:160px;font-weight:600}
+#status{font-size:12px;color:var(--mute);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;height:20px;margin:0;background:none;width:100%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--pri) var(--p,50%),#f3e2d0 var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#fff;border:3px solid var(--pri);box-shadow:0 2px 3px #7c2d1233}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:#f3e2d0}
+input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--pri)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--pri)}
+.ws{flex:1;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr);position:relative}
+.left{background:var(--pane);overflow:auto;border-right:2px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:10px}
+.sec{flex:none;background:var(--card);border:2px solid var(--line);border-radius:16px;box-shadow:var(--sh)}
+.sec>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:9px 12px;font-weight:600}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:11px;color:#fff;background:var(--c)}
+.in{padding:0 12px 8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:0 8px;align-items:center;margin:0 0 7px}
+.row label{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row input[type=range]{grid-column:1/-1}
+.row input[type=number]{height:26px;border:2px solid var(--line);border-radius:8px;background:var(--pane2);text-align:right;padding:0 6px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.row select{grid-column:1/-1;height:30px;margin-top:2px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:0 8px;font-size:12px}
+.layer{border:2px solid var(--line);border-radius:13px;padding:8px 9px 2px;margin:0 0 9px;background:var(--pane)}
+.layer.off{opacity:.55}
+.lh{display:flex;align-items:center;gap:4px;margin:0 0 8px}
+.lh b{flex:1;font-size:12.5px}
+.lh .btn{height:26px;width:26px;padding:0;justify-content:center;font-size:12px}
+.lsel{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 7px}
+.lsel select{height:30px;border:2px solid var(--line);border-radius:9px;background:var(--card);padding:0 6px;font-size:12px}
+.add{width:100%;height:32px;border:2px dashed var(--lineh);border-radius:10px;background:var(--pane2);font-size:12.5px;font-weight:500;margin-bottom:6px}
+.main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.view{position:relative;min-height:0;background:radial-gradient(130% 100% at 30% 0%,#fff 0,#e8eff8 45%,#c7d4e6 100%)}
+.view canvas{position:absolute;inset:0;width:100%;height:100%}
+.seg{position:absolute;top:10px;left:10px;display:flex;gap:3px;padding:3px;z-index:2;border-radius:12px;background:#ffffffd9;border:1px solid #d5dfeb}
+.seg button{height:28px;padding:0 12px;border:0;border-radius:9px;background:none;color:#334155;font-size:12px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.stats{position:absolute;right:10px;top:12px;z-index:2;background:#ffffffd9;border:1px solid #d5dfeb;border-radius:12px;padding:5px 10px;font-size:12px;color:#334155;font-variant-numeric:tabular-nums}
+.stats:empty{display:none}
+#verr{position:absolute;left:10px;right:10px;bottom:10px;max-width:640px;margin:0;padding:8px 12px;border-radius:10px;background:#7f1d1df0;color:#fff;font:12px/1.4 "JetBrains Mono",monospace;z-index:3}
+#verr:empty{display:none}
+.tray{background:var(--pane);border-top:2px solid var(--line);padding:8px 12px 10px}
+.th{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px}
+.th h2{margin:0;font-size:14px}
+.th .note{color:var(--mute);font-size:12px}
+.th label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.th input[type=range]{width:110px}
+.kids{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 4px}
+.kid{flex:none;width:132px;scroll-snap-align:start;padding:5px;border:2px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--sh);transition:transform .15s,border-color .15s;text-align:left;font-size:11.5px;font-weight:500;color:var(--mute)}
+.kid:hover{transform:translateY(-2px);border-color:var(--pri)}
+.kid .im{aspect-ratio:1;border-radius:9px;background:var(--pane2);display:grid;place-items:center;overflow:hidden;margin-bottom:4px}
+.kid svg{width:100%;height:100%;display:block}
+.kid .im:empty::after{content:"";width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--pri);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.right{position:absolute;top:0;right:0;bottom:0;width:min(440px,94vw);z-index:5;background:var(--pane);border-left:2px solid var(--line);display:none;flex-direction:column;box-shadow:-14px 0 30px #7c2d121f}
+.ws.side .right{display:flex}
+@media(min-width:1500px){.ws.side{grid-template-columns:330px minmax(0,1fr) 440px}.ws.side .right{position:static;box-shadow:none}}
+.tabs{flex:none;display:flex;border-bottom:2px solid var(--line);background:var(--pane2)}
+.tabs button{height:38px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;font-size:12.5px;color:var(--mute);font-weight:500}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--pri)}
+.x{margin-left:auto;width:38px;border:0;background:none;color:var(--mute);font-size:20px}
+.tp{flex:1;min-height:0;overflow:auto;display:none;flex-direction:column;padding:10px 12px;gap:8px}
+.tp.on{display:flex}
+.tp p{margin:0;font-size:12.5px;color:var(--mute)}
+pre{flex:1;margin:0;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--card);font:11.5px/1.55 "JetBrains Mono",monospace;overflow:auto;white-space:pre}
+textarea{min-height:90px;border:2px solid var(--line);border-radius:10px;padding:8px;font:12px "JetBrains Mono",monospace;background:var(--card);resize:vertical}
+.lib{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lib li{display:flex;align-items:center;gap:6px;padding:6px 8px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+.lib li b{flex:1;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib .btn{height:28px;padding:0 9px;font-size:12px}
+.row2{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:820px){body{overflow:auto;height:auto}.ws{display:flex;flex-direction:column}.main{order:-1}.view{height:56vh}.left{overflow:visible;border-right:0}.right{position:fixed}.bar input[type=text]{width:120px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z"/><circle cx="12" cy="12" r="3"/></svg></span>Paragami 2 <span>Pattern lab</span></div>
+  <div class="tg" role="group" aria-label="Recipe">
+    <select id="start" aria-label="Start from a recipe"></select>
+    <button class="btn ic" id="rand" type="button" title="Random recipe" aria-label="Random recipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/></svg></button>
+    <button class="btn ic" id="undo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="btn ic" id="redo" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  </div>
+  <span class="sp"></span>
+  <span id="status" role="status"></span>
+  <div class="tg" role="group" aria-label="Keep">
+    <input type="text" id="name" aria-label="Generator name" maxlength="40">
+    <button class="btn" id="save" type="button">Save</button>
+    <button class="btn" id="side" type="button" aria-pressed="false">Library</button>
+    <button class="btn go" id="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy generator</button>
+  </div>
+</header>
+
+<div class="ws" id="ws">
+  <aside class="left" id="recipe" aria-label="Recipe"></aside>
+  <div class="main">
+    <main class="view">
+      <div class="seg" role="group" aria-label="View"><button type="button" id="v3d" aria-pressed="true">3D relief</button><button type="button" id="vtop" aria-pressed="false">From above</button></div>
+      <div class="stats" id="stats"></div>
+      <canvas id="cv" aria-label="3D preview of the relief"></canvas>
+      <p id="verr"></p>
+    </main>
+    <section class="tray" aria-label="Offspring">
+      <div class="th"><h2>Offspring</h2><span class="note">Mutations of the recipe. Pick one to make it the parent.</span><span class="sp"></span>
+        <label for="mut">Mutation <input type="range" id="mut" min="0.05" max="1" step="0.05" value="0.45"></label>
+        <button class="btn" id="litter" type="button">New litter</button></div>
+      <div class="kids" id="kids"></div>
+    </section>
+  </div>
+  <section class="right" id="drawer" aria-label="Library and script">
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-t="tlib" aria-selected="true">Library</button><button type="button" role="tab" data-t="tscr" aria-selected="false">Generator script</button><button type="button" class="x" id="sidex" aria-label="Close panel">×</button></div>
+    <div class="tp on" id="tlib" role="tabpanel">
+      <p>Saved generators live in this browser. Each one is a recipe; the script it makes runs in the Paragami Generator.</p>
+      <ul class="lib" id="lib"></ul>
+      <p>Import: paste a generator script from Paragami 2 (it ends with a recipe line) or a recipe.</p>
+      <textarea id="imp" aria-label="Paste a script or recipe to import" spellcheck="false"></textarea>
+      <div class="row2"><button class="btn" id="impb" type="button">Import</button></div>
+    </div>
+    <div class="tp" id="tscr" role="tabpanel">
+      <p>Paste this into the Paragami Generator's Script panel: every value below is a slider there.</p>
+      <div class="row2"><button class="btn" id="copy2" type="button">Copy script</button></div>
+      <pre id="code"></pre>
+    </div>
+  </section>
+</div>
+
+<script type="text/plain" id="engine">"use strict";
+const {sin,cos,tan,asin,acos,atan,atan2,sqrt,abs,min,max,floor,ceil,round,pow,exp,log,hypot,sign,PI}=Math;
+const TAU=2*PI;const __out=[];let __seed=1,__rc=0,__W=600,__H=600;
+function clamp(v,a=0,b=1){return v<a?a:v>b?b:v}
+function lerp(a,b,t){return a+(b-a)*t}
+function smoothstep(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
+function fract(x){return x-floor(x)}
+function seed(s){__seed=s|0;__rc=0}
+function __hs(i,j,s){let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(s,1442695041))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+function __h(i,j){return __hs(i,j,__seed)}
+function random(){return __h(__rc++,7919)}
+function __ns(x,y,s){const i=floor(x),j=floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),a=__hs(i,j,s),b=__hs(i+1,j,s),c=__hs(i,j+1,s),d=__hs(i+1,j+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function noise(x,y){return __ns(x,y,__seed)}
+function fbm(x,y,o=4){let s=0,a=.5,f=1,n=0;for(let k=0;k<o;k++){s+=a*noise(x*f+k*17.3,y*f-k*9.1);n+=a;a*=.5;f*=2}return s/n}
+function bands(t,n){n=max(1,round(n));return clamp(floor(clamp(t)*n)+1,1,n)}
+function artboard(w,h){if(!(w>0&&h>0))throw new Error("artboard() needs a positive width and height");__W=+w;__H=+h}
+function __area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1]}return a/2}
+function __centroid(p){let A=0,x=0,y=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length],c=q[0]*r[1]-r[0]*q[1];A+=c;x+=(q[0]+r[0])*c;y+=(q[1]+r[1])*c}return[x/(3*A),y/(3*A)]}
+function __cell(poly){if(__area(poly)<0)poly=poly.slice().reverse();const[x,y]=__centroid(poly);return{poly,x,y,u:x/(__W/2),v:y/(__H/2),r:hypot(x,y)/(min(__W,__H)/2),a:atan2(y,x)}}
+function ngon(n,r,x=0,y=0,deg=0){n=round(n);if(n<3||!(r>0))throw new Error("ngon() needs 3+ sides and a positive radius");const o=deg*PI/180,p=[];for(let k=0;k<n;k++)p.push([x+r*cos(o+k*TAU/n),y+r*sin(o+k*TAU/n)]);return __cell(p)}
+function grid(type,W,H,s){W=+W;H=+H;s=+s;if(!(W>0&&H>0&&s>0))throw new Error("grid() needs a positive width, height and cell size");
+  if(W*H/(s*s)>20000)throw new Error("Too many cells: raise the cell size or shrink the board");
+  __W=W;__H=H;const hw=W/2,hh=H/2,P=[],add=q=>{if(q.every(([x,y])=>abs(x)<=hw+1e-6&&abs(y)<=hh+1e-6))P.push(q)};
+  const n=ceil(W/s)+2,m=ceil(H/s)+2;
+  if(type==="square"){for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const x=i*s,y=j*s,d=s/2;add([[x-d,y-d],[x+d,y-d],[x+d,y+d],[x-d,y+d]])}}
+  else if(type==="hex"){const R=s/2,dx=1.5*R,dy=sqrt(3)*R;for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const x=i*dx,y=j*dy+(i&1?dy/2:0),q=[];for(let k=0;k<6;k++)q.push([x+R*cos(k*PI/3),y+R*sin(k*PI/3)]);add(q)}}
+  else if(type==="tri"){const t=s*sqrt(3)/2;for(let j=-m-1;j<=m+1;j++)for(let k=-2*n;k<=2*n;k++){const x=k*s/2,y=j*t;((k+j)&1)===0?add([[x-s/2,y-t/2],[x+s/2,y-t/2],[x,y+t/2]]):add([[x-s/2,y+t/2],[x,y-t/2],[x+s/2,y+t/2]])}}
+  else if(type==="cairo"){const d=s/2,t=d*(sqrt(7)-1)/3,b=[[-t,0],[t,0],[d,d],[0,2*d-t],[-d,d]];
+    for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++)for(const a of((i+j)&1)===0?[0,PI]:[PI/2,1.5*PI]){const c=cos(a),z=sin(a);add(b.map(([x,y])=>[i*s+x*c-y*z,j*s+x*z+y*c]))}}
+  // polar: a hexagon, then rings s wide; a ring splits its inner neighbour's edges into 2, 4… so neighbours share whole edges and every gap is even
+  else if(type==="polar"){let n=6,prev=[];for(let k=0;k<n;k++)prev.push([.75*s*cos(k*TAU/n),.75*s*sin(k*TAU/n)]);add(prev);
+    for(let R=1.75*s;R<=min(W,H)/2+1e-6;R+=s){let m=n;while(TAU*(R-s/2)/(2*m)>=s)m*=2;const out=[];for(let k=0;k<m;k++)out.push([R*cos(k*TAU/m),R*sin(k*TAU/m)]);
+      const at=k=>{const t=k*n/m,i=floor(t)%n,f=t-floor(t),a=prev[i],c=prev[(i+1)%n];return[a[0]+(c[0]-a[0])*f,a[1]+(c[1]-a[1])*f]};
+      for(let k=0;k<m;k++)add([at(k),at(k+1),out[(k+1)%m],out[k]]);prev=out;n=m}}
+  else throw new Error('Unknown tiling "'+type+'": use "square", "hex", "tri", "cairo" or "polar"');
+  // number rows top to bottom, left to right; a row is every cell within 0.45 cell of the row's highest centre
+  const C=P.map(q=>__cell(q)).sort((a,b)=>b.y-a.y),out=[];let row=[],y0=0;for(const c of C){if(row.length&&y0-c.y>s*.45){out.push(...row.sort((a,b)=>a.x-b.x));row=[]}if(!row.length)y0=c.y;row.push(c)}return out.concat(row.sort((a,b)=>a.x-b.x))}
+function __clean(p){const q=[];for(let i=0;i<p.length;i++){const a=p[(i+p.length-1)%p.length],b=p[i],c=p[(i+1)%p.length];if(hypot(b[0]-a[0],b[1]-a[1])<1e-7)continue;if(abs((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))<1e-9)continue;q.push(b)}return q}
+function __convex(p){for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],c=p[(i+2)%p.length];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<-1e-9)return false}return true}
+function __inset(p,g){if(g<=0)return p.map(q=>q.slice());const L=p.map((a,i)=>{const b=p[(i+1)%p.length],ex=b[0]-a[0],ey=b[1]-a[1],l=hypot(ex,ey),nx=-ey/l,ny=ex/l;return[nx,ny,nx*a[0]+ny*a[1]+g]});
+  const q=p.map((_,i)=>{const A=L[(i+p.length-1)%p.length],B=L[i],D=A[0]*B[1]-A[1]*B[0];return[(A[2]*B[1]-A[1]*B[2])/D,(A[0]*B[2]-A[2]*B[0])/D]});
+  if(!(__area(q)>1)||!__convex(q))throw new Error("The gap is too large for this block size");return q}
+// digit outlines from Poppins Bold, (c) 2020 The Poppins Project Authors, SIL Open Font License 1.1: per digit [advance,[[outer,...counters],...]], flat x,y loops in 1/1000 em, y up
+const __GLYPH={"0":[652,[[[45,375,54,255,82,156,129,79,198,28,290,5,395,9,454,28,523,79,570,156,603,293,598,494,570,592,523,669,454,720,362,743,257,739,198,720,129,669,82,592,54,494],[439,375,439,342,392,184,314,163,242,205,214,423,249,554,294,582,358,582,411,543]]]],"1":[376,[[[126,0,304,0,304,730,27,730,27,571,126,571]]]],"2":[571,[[[39,10,541,10,541,149,271,149,418,282,512,423,530,526,515,615,470,685,394,731,273,746,138,704,65,620,37,493,202,493,202,506,235,586,301,601,352,559,329,418,39,137]]]],"3":[605,[[[218,524,256,595,346,589,371,517,347,470,225,448,225,309,257,309,362,282,385,209,345,145,246,150,208,231,42,231,54,150,101,69,178,17,309,-6,410,9,506,73,550,190,525,307,427,381,512,452,537,563,494,671,385,737,222,739,138,703,80,639,51,524]]]],"4":[677,[[[385,0,556,0,556,130,638,130,638,278,556,278,556,720,365,720,49,268,49,130,385,130],[229,278,397,532,397,278]]]],"5":[650,[[[92,731,92,296,257,296,298,347,406,336,436,243,400,162,307,150,251,217,84,217,90,171,158,60,274,7,456,17,535,69,585,149,601,254,572,384,493,467,381,493,247,443,247,581,559,581,559,731]]]],"6":[637,[[[565,533,540,626,456,716,295,744,208,722,143,674,98,600,71,499,63,326,85,177,138,70,180,34,265,2,355,-4,470,27,556,113,584,268,562,361,510,429,415,472,320,471,213,401,215,451,246,569,295,604,361,600,406,533],[327,341,369,334,418,282,410,182,340,141,260,162,227,231,249,309]]]],"7":[535,[[[28,729,28,583,339,583,85,0,260,0,511,602,511,729]]]],"8":[648,[[[165,392,152,385,70,298,56,180,90,92,173,20,343,-14,490,28,574,118,594,214,565,321,482,392,562,476,569,601,513,688,417,735,230,735,145,696,82,613,77,499,108,438],[410,523,392,467,315,438,247,480,244,559,297,606,387,587],[324,318,399,292,427,233,400,153,312,126,241,160,219,233,248,293]]]],"9":[615,[[[71,214,77,171,160,43,296,-3,436,22,504,80,556,215,561,506,524,631,475,695,401,734,284,747,156,709,75,618,52,485,88,363,172,290,307,272,418,335,396,182,356,142,286,140,249,166,229,214],[312,405,245,425,213,512,260,590,364,585,404,512,385,437]]]]};
+const __rg=(m,k)=>Array.from({length:k},(_,i)=>m+i);
+// number at digit height H (mm) as regions [outer,[counters]] of point loops, plus its ink box; a bar under 6 and 9 marks which way is down
+function __digits(s,H){const k=H/730,R=[];let x=0;
+  for(const ch of s){const[adv,rs]=__GLYPH[ch];let a=1e9,z=-1e9;
+    for(const r of rs){const L=r.map(f=>{const p=[];for(let i=0;i<f.length;i+=2){p.push([x+f[i]*k,f[i+1]*k]);a=min(a,p.at(-1)[0]);z=max(z,p.at(-1)[0])}return p});R.push([L[0],L.slice(1)])}
+    if(ch==="6"||ch==="9")R.push([[[a,-.26*H],[z,-.26*H],[z,-.12*H],[a,-.12*H]],[]]);x+=adv*k}
+  const P=R.flatMap(r=>r[0]);return{R,x0:min(...P.map(q=>q[0])),x1:max(...P.map(q=>q[0])),y0:min(...P.map(q=>q[1])),y1:max(...P.map(q=>q[1]))}}
+function __inside(S,p){for(let i=0;i<S.length;i++){const a=S[i],b=S[(i+1)%S.length];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])<0)return false}return true}
+// number recessed __NUM mm into the base, mirrored so it reads from below; returns {face index: hole loops}.
+// every glyph loop is turned so the recess lies on its left (outer CCW, counters CW from above), then: walls, a floor with the counters as holes, and each counter as an island at base level
+function __label(V,F,b,n,id,apex,tw){const zt=V.slice(n).map(q=>q[2]);if(min(...zt)<__NUM+1.2)return null;let disp=0;
+  for(let i=0;i<n;i++)for(const j of apex?[n]:tw?[n+i,n+(i+1)%n]:[n+i]){const t=V[j];disp=max(disp,hypot(t[0]-b[i][0],t[1]-b[i][1])*__NUM/t[2])}
+  let S;try{S=__inset(b,disp+2.5)}catch(e){return null}const[cx,cy]=__centroid(b),txt=String(id); // 2.5 mm clear of every edge
+  // every number points to the board's top (+y) and is mirrored in x, so it reads upright when the block is turned over sideways
+  for(let H=__NSZ;H>=min(__NSZ,3)-1e-9;H*=.93){const L=__digits(txt,H),mx=(L.x0+L.x1)/2,my=(L.y0+L.y1)/2,M=([x,y])=>[cx-(x-mx),cy+(y-my)];
+    if(![[L.x0,L.y0],[L.x1,L.y0],[L.x1,L.y1],[L.x0,L.y1]].every(q=>__inside(S,M(q))))continue;
+    const H0=[],out={0:H0},ring=(q,ccw)=>{q=q.map(M);if((__area(q)>0)!==ccw)q.reverse();const m=V.length,k=q.length;
+      q.forEach(([x,y])=>V.push([x,y,0]));q.forEach(([x,y])=>V.push([x,y,__NUM]));for(let i=0;i<k;i++)F.push([m+(i+1)%k,m+i,m+k+i,m+k+(i+1)%k]);return[m,k]};
+    for(const[o,cs]of L.R){const[m,k]=ring(o,true),fh=[];H0.push(__rg(m,k));
+      for(const c of cs){const[mc,kc]=ring(c,false);F.push(__rg(mc,kc));fh.push(__rg(mc+kc,kc).reverse())}
+      if(fh.length)out[F.length]=fh;F.push(__rg(m+k,k).reverse())}
+    return out}
+  return null}
+// block() only checks and queues; __done() runs the effect stages over every queued block, then builds them in call order
+const __Q=[];
+function block(c,o={}){if(__Q.length>=6000)throw new Error("More than 6000 blocks: raise the cell size or shrink the board");
+  const src=c&&(c.poly||c);if(!Array.isArray(src)||src.length<3)throw new Error("block() needs a cell, or {poly:[[x,y],…]} with 3+ points");
+  let p=src.map(q=>[+q[0],+q[1]]);if(p.some(q=>!isFinite(q[0])||!isFinite(q[1])))throw new Error("block(): polygon has a non-number point");
+  if(__area(p)<0)p.reverse();p=__clean(p);if(p.length<3||!__convex(p))throw new Error("block(): the footprint must be a convex polygon");
+  __Q.push({p,o:Object.assign({},o)});return __Q.length}
+function __build(p,o){
+  const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw new Error("block(): option "+k+" is not a number");return v};
+  const h=max(num(o.h,20,"h"),.6),k=clamp(num(o.top,.6,"top")),gap=max(num(o.gap,1,"gap"),0),tw=clamp(num(o.twist,0,"twist"),-45,45)*PI/180;
+  const T=o.tilt||[0,0],S=o.shift||[0,0],sx0=num(T[0],0,"tilt"),sy0=num(T[1],0,"tilt"),dx=num(S[0],0,"shift"),dy=num(S[1],0,"shift"),g=clamp(round(num(o.group,1,"group")),1,6);
+  const b=__inset(p,gap/2),[cx,cy]=__centroid(b),n=b.length,V=b.map(q=>[q[0],q[1],0]),F=[b.map((_,i)=>n-1-i)];
+  if(k<.001){V.push([cx+dx,cy+dy,h]);for(let i=0;i<n;i++)F.push([i,(i+1)%n,n])}
+  else{const tx=cx+dx,ty=cy+dy,ca=cos(tw),sa=sin(tw),lm=k<1?.98/(1-k):Infinity;
+    const T0=b.map(([x,y])=>{const X=(x-cx)*k,Y=(y-cy)*k;return[tx+X*ca-Y*sa,ty+X*sa+Y*ca]});
+    // tops lie on the plane z = h + sx(x-tx) + sy(y-ty); untwisted sides follow the frustum lines so every side face stays planar
+    const top=(sx,sy)=>{const r=T0.map((t,i)=>{if(tw)return[t[0],t[1],h+sx*(t[0]-tx)+sy*(t[1]-ty),1];const[x,y]=b[i],ex=t[0]-x,ey=t[1]-y,den=h-sx*ex-sy*ey,l=(h+sx*(x-tx)+sy*(y-ty))/den;return[x+l*ex,y+l*ey,l*h,den>0?l:-1]});
+      return r.every(q=>isFinite(q[2])&&q[2]>=.6&&q[3]>0&&q[3]<lm)?r:null};
+    let t=null,sx=sx0,sy=sy0;for(let i=0;i<40&&!t;i++){t=top(sx,sy);sx*=.85;sy*=.85}if(!t)t=top(0,0);
+    t.forEach(q=>V.push([q[0],q[1],q[2]]));F.push(b.map((_,i)=>n+i));
+    for(let i=0;i<n;i++){const a=i,c2=(i+1)%n;if(tw)F.push([a,c2,n+c2],[a,n+c2,n+a]);else F.push([a,c2,n+c2,n+a])}}
+  const id=__out.length+1,f0=F.length,H=__NUM>0?__label(V,F,b,n,id,k<.001,tw):null;
+  __out.push({id,group:g,lab:H?f0:0,V:V.flat(),F,H,nolab:__NUM>0&&!H});return id}
+// ---- effect stages, set in the left panel (__FX), in this order: picture relief → attractors → curve & terraces → fill mask ----
+function __fx(Q){const X=__FX;if(!X||!Q.length)return;
+  const C=Q.map(q=>__centroid(q.p)),cs=sqrt(Q.reduce((s,q)=>s+abs(__area(q.p)),0)/Q.length),hv=q=>q.o.h==null?20:+q.o.h;
+  const range=()=>{let a=1e9,b=-1e9;for(const q of Q){a=min(a,hv(q));b=max(b,hv(q))}return[a,b]};
+  if(X.img){const I=X.img,w=I.w,ih=I.h,d=I.d,s=max(w/__W,ih/__H); // picture covers the board, bilinear samples
+    const smp=(x,y)=>{const px=clamp(w/2+x*s-.5,0,w-1),py=clamp(ih/2-y*s-.5,0,ih-1),i=floor(px),j=floor(py),fx=px-i,fy=py-j,i1=min(i+1,w-1),j1=min(j+1,ih-1);
+      return(d[j*w+i]*(1-fx)*(1-fy)+d[j*w+i1]*fx*(1-fy)+d[j1*w+i]*(1-fx)*fy+d[j1*w+i1]*fx*fy)/255};
+    const T=Q.map((q,k)=>{const[cx,cy]=C[k];let t=smp(cx,cy);for(const[x,y]of q.p)t+=smp((x+cx)/2,(y+cy)/2);return t/(q.p.length+1)});
+    const L=max(2,round(I.levels)),qz=t=>clamp(round(clamp(t)*(L-1)),0,L-1)/(L-1),out=T.map(qz);
+    if(I.dither==="bayer"){const B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],m4=v=>((v%4)+4)%4;
+      T.forEach((t,k)=>out[k]=qz(t+((B[m4(floor(-C[k][1]/cs))*4+m4(floor(C[k][0]/cs))]+.5)/16-.5)/(L-1)))}
+    else if(I.dither==="fs"||I.dither==="atkinson"){ // error diffusion over the cell graph: error goes to later cells within 1.6 cells, by inverse distance (Atkinson keeps ¾)
+      const G=new Map(),key=(i,j)=>i+","+j;C.forEach(([x,y],k)=>{const K=key(floor(x/cs),floor(y/cs));if(!G.has(K))G.set(K,[]);G.get(K).push(k)});
+      const E=T.slice(),f=I.dither==="atkinson"?.75:1;
+      for(let k=0;k<Q.length;k++){out[k]=qz(E[k]);const e=(E[k]-out[k])*f;if(!e)continue;const[x,y]=C[k],gi=floor(x/cs),gj=floor(y/cs),nb=[];let ws=0;
+        for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(const j of G.get(key(gi+a,gj+b))||[]){if(j<=k)continue;const dd=hypot(C[j][0]-x,C[j][1]-y);if(dd<1.6*cs){nb.push([j,1/dd]);ws+=1/dd}}
+        for(const[j,wt]of nb)E[j]+=e*wt/ws}}
+    Q.forEach((q,k)=>{q.o.h=lerp(hv(q),I.lo+out[k]*(I.hi-I.lo),I.mix);if(I.col)q.o.group=1+round(out[k]*(max(1,round(I.cols))-1))})}
+  if(X.att&&X.att.length){ // distance to a point, a stroke or a closed area (0 inside), and the nearest point on it
+    const near=(x,y,e)=>{const P=e.pts,n=P.length;if(e.kind==="point"||n<2)return[hypot(x-P[0][0],y-P[0][1]),P[0]];
+      const cl=e.kind==="area"&&n>2;let best=[1e9,P[0]];
+      for(let i=0;i<(cl?n:n-1);i++){const a=P[i],b=P[(i+1)%n],ex=b[0]-a[0],ey=b[1]-a[1],L=ex*ex+ey*ey,t=L?clamp(((x-a[0])*ex+(y-a[1])*ey)/L):0,px=a[0]+t*ex,py=a[1]+t*ey,dd=hypot(x-px,y-py);if(dd<best[0])best=[dd,[px,py]]}
+      if(cl){let ins=false;for(let i=0,j=n-1;i<n;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}if(ins)return[0,null]}
+      return best};
+    Q.forEach((q,k)=>{const[x,y]=C[k],best={};
+      for(const e of X.att){if(!e.pts||!e.pts.length||!(e.r>0))continue;const[dd,np]=near(x,y,e);let f=e.hard?(dd<e.r?1:0):clamp(1-dd/e.r);if(!e.hard)f=f*f*(3-2*f);
+        if(f>0&&f>(best[e.ch]?best[e.ch].f:0))best[e.ch]={f,e,dd,np}}
+      for(const c in best){const{f,e,dd,np}=best[c];
+        if(c==="height")q.o.h=lerp(hv(q),e.v,f);else if(c==="top")q.o.top=lerp(q.o.top==null?.6:+q.o.top,e.v,f);else if(c==="colour"){if(f>=.5)q.o.group=e.v}
+        else if(c==="tilt"&&np&&dd>1e-6){const t=q.o.tilt||[0,0];q.o.tilt=[+t[0]+(x-np[0])/dd*e.v*f,+t[1]+(y-np[1])/dd*e.v*f]}}})}
+  if(X.curve){const V=X.curve,[a,b]=range(),k=max(1,round(V.folds||1)),n=round(V.steps||0);
+    const F={linear:t=>t,in:t=>t*t,out:t=>1-(1-t)*(1-t),s:t=>t*t*(3-2*t),fold:t=>.5-.5*cos(PI*k*t)}[V.type]||(t=>t);
+    if(b-a>1e-6)for(const q of Q){let t=(hv(q)-a)/(b-a);t=lerp(t,F(t),V.amt);if(n>=2)t=round(clamp(t)*(n-1))/(n-1);q.o.h=a+clamp(t)*(b-a)}}
+  if(X.mask&&X.mask.fill<1){ // Book of Shapes' Fill Mask: hidden blocks drop to the lowest height, flat on top
+    const M=X.mask,[a]=range(),g=M.angle*PI/180,ax=cos(g),ay=sin(g),rch=abs(ax)+abs(ay),fq=4/(max(M.scale,.05)*max(__W,__H)),sd=round(M.seed)||0;
+    Q.forEach((q,k)=>{const[x,y]=C[k],depth=.5-(x/__W*ax+y/__H*ay)/rch,dice=fract(sin(x*7919.31+y*3371.97+(sd+6)*311.77)*43758.5453);
+      const nz=clamp((__ns(x*fq+sd*17.31,y*fq,sd)-.5)*1.5+.5),dd=lerp(dice,nz,M.noise),dir=(depth+M.edge*dd)/(1+M.edge);
+      if(!(lerp(dd,dir,M.dir)<M.fill)){q.o.h=a;q.o.tilt=[0,0];q.o.twist=0}})}}
+function __done(){__fx(__Q);for(const q of __Q)__build(q.p,q.o);postMessage({blocks:__out,W:__W,H:__H})}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),ENGINE=$('#engine').textContent;
+// ---- vocabulary: field layers (value 0..1 at x,y mm; R = half the short side), each param [key,label,min,step,max,default] or [key,label,[options]] ----
+const LT={
+  rings:{n:'Rings',p:[['len','Ring spacing (mm)',30,5,400,140],['fx','Centre x',-1,.05,1,0],['fy','Centre y',-1,.05,1,0],['ph','Phase',0,.05,1,0]],f:'.5+.5*cos(TAU*(hypot(x-$fx*R,y-$fy*R)/$len-$ph))'},
+  waves:{n:'Waves',p:[['len','Wavelength (mm)',30,5,600,180],['ang','Direction (°)',0,5,180,30],['ph','Phase',0,.05,1,0]],f:'.5+.5*sin(TAU*((x*cos($ang*PI/180)+y*sin($ang*PI/180))/$len+$ph))'},
+  dist:{n:'Distance',p:[['m','Shape',['circle','diamond','square','band']],['fx','Centre x',-1,.05,1,0],['fy','Centre y',-1,.05,1,0],['reach','Reach',.1,.05,2,1],['fall','Falloff',.2,.1,4,1]],
+    f:'pow(clamp(1-dmetric((x-$fx*R)/R,(y-$fy*R)/R,$m)/$reach),$fall)'},
+  interfere:{n:'Interference',p:[['n','Sources',2,1,7,3],['spread','Spread',0,.05,1,.5],['len','Wavelength (mm)',30,5,400,120]],f:'interfere(x,y,$n,$spread*R,$len)'},
+  spiral:{n:'Spiral',p:[['arms','Arms',1,1,12,3],['twist','Twist',-6,.25,6,2],['ph','Phase',0,.05,1,0]],f:'.5+.5*cos($arms*atan2(y,x)+TAU*($twist*hypot(x,y)/R+$ph))'},
+  noise:{n:'Noise',p:[['size','Feature size (mm)',40,10,800,220],['oct','Detail',1,1,6,3],['seed','Seed',0,1,99,1]],f:'fbm(x/$size+$seed*7.13,y/$size-$seed*3.71,$oct)'},
+  cells:{n:'Cells',p:[['size','Cell size (mm)',40,5,400,150],['m','Look',['domes','ridges','plates']],['seed','Seed',0,1,99,3]],f:'vor(x/$size,y/$size,$seed,$m)'},
+  truchet:{n:'Truchet arcs',p:[['size','Tile size (mm)',40,5,400,140],['wid','Arc width',.05,.01,.5,.18],['seed','Seed',0,1,99,5]],f:'truchet(x/$size,y/$size,$wid,$seed)'},
+  checker:{n:'Checker',p:[['size','Square size (mm)',20,5,400,120],['ang','Turn (°)',0,5,90,0]],f:'checker(x,y,$size,$ang)'}};
+const BLENDS=['add','multiply','max','min','difference','screen'];
+const BOARD=[['w','Artwork width (mm)',200,10,1200,600],['h','Artwork height (mm)',200,10,1200,600],['tile','Tiling',['square','hex','tri','cairo','polar']],['cell','Block size (mm)',20,1,120,36],['gap','Gap between blocks (mm)',0,.1,4,1]];
+const SPACE=[['sym','Symmetry',['none','mirror','quad','kaleido']],['folds','Kaleidoscope folds',2,1,12,6],['warp','Warp (mm)',0,5,200,0],['wsize','Warp size (mm)',40,10,600,200],['seed','Seed',0,1,999,1]];
+const RELIEF=[['base','Lowest block (mm)',2,1,60,8],['amp','Relief height (mm)',0,1,150,50],['curve','Curve',['linear','ease in','ease out','s-curve','fold']],['terr','Terraces (0 = off)',0,1,12,0],
+  ['top','Top size (0 = pyramid)',0,.05,1,.6],['point','Pointier when taller',0,.05,1,0],['lean','Tops follow the slope',-1,.05,1,.5],['twist','Twist (°)',-45,1,45,0]];
+const PALS={Studio:['#26415e','#3f7f8c','#86b8a6','#efe1bf','#d9601f','#a32f47'],Sunset:['#3d2c5e','#7b3f73','#c8507a','#f08a5d','#f9c74f','#fdf0d5'],Ocean:['#03256c','#1768ac','#06bee1','#7fdeff','#d6f3ff','#ffffff'],
+  Forest:['#1b3a2b','#2f5d3a','#5c8a4a','#a3b86c','#e3d9a5','#f4efe1'],Candy:['#7b61ff','#4cc9f0','#06d6a0','#ffd166','#ffa36c','#ff6b9a'],Mono:['#1f1f1f','#4a4a4a','#777777','#a3a3a3','#cfcfcf','#f2f2f2']};
+const COLOUR=[['mode','Colour by',['height','slope','radius','patches']],['n','Colour groups',1,1,6,5],['pal','Palette',Object.keys(PALS)]];
+const MASK=[['keep','Keep (1 = every block)',0,.01,1,1],['ang','Kept side (°)',0,5,360,0],['fray','Frayed edge',0,.05,1.5,.5],['patchy','Patchy',0,.05,1,.3],['patch','Patch size',.2,.05,3,1],['dir','Directed',0,.05,1,.8],['seed','Seed',0,1,999,7]];
+const SECS=[['board','Board','#2563eb','▦',BOARD],['space','Space','#7c3aed','✳',SPACE],['relief','Relief','#f97316','◆',RELIEF],['colour','Colour','#e11d48','●',COLOUR],['mask','Fill mask','#65a30d','◩',MASK]];
+const defs=spec=>Object.fromEntries(spec.map(s=>[s[0],Array.isArray(s[2])?s[2][0]:s[5]]));
+const layer=(type,w=1,blend='add',p={})=>({type,w,blend,on:true,p:{...defs(LT[type].p),...p}});
+const base=o=>({board:{...defs(BOARD),...o.board},space:{...defs(SPACE),...o.space},relief:{...defs(RELIEF),...o.relief},colour:{...defs(COLOUR),...o.colour},mask:{...defs(MASK),...o.mask},layers:o.layers});
+const STARTS={
+  'Kaleido bloom':base({board:{tile:'hex',cell:34},space:{sym:'kaleido',folds:6},relief:{lean:.6,top:.5},layers:[layer('rings',1,'add',{len:110}),layer('spiral',.7,'multiply',{arms:5,twist:1.5})]}),
+  'Crystal plates':base({board:{tile:'cairo',cell:40},relief:{terr:6,lean:0,top:.9},colour:{pal:'Ocean'},layers:[layer('cells',1,'add',{m:'plates',size:150}),layer('noise',.35,'add',{size:300})]}),
+  'Truchet river':base({board:{tile:'square',cell:30},relief:{top:.8,lean:.5,amp:35},colour:{pal:'Forest'},layers:[layer('truchet',1,'add',{size:120,wid:.2}),layer('noise',.3,'multiply',{size:260})]}),
+  'Moiré':base({board:{tile:'square',cell:30},relief:{amp:40,lean:.8},colour:{mode:'slope',pal:'Candy'},layers:[layer('interfere',1,'add',{n:3,spread:.45,len:100}),layer('checker',.5,'difference',{size:96,ang:45})]}),
+  'Dune drift':base({board:{tile:'hex',cell:32},space:{warp:60,wsize:240},relief:{lean:.9,top:.85,amp:40},colour:{pal:'Sunset'},layers:[layer('waves',1,'add',{len:160,ang:25}),layer('noise',.5,'add',{size:300})]}),
+  'Op-art pulse':base({board:{tile:'square',cell:34},relief:{amp:22,lean:-.9,top:.95},colour:{mode:'radius',pal:'Mono'},layers:[layer('dist',1,'add',{reach:1.2,fall:1.5}),layer('waves',.6,'multiply',{len:90,ang:0})]}),
+  'Pyramid storm':base({board:{tile:'tri',cell:46},relief:{top:0,amp:70,lean:0},layers:[layer('noise',1,'add',{size:200,oct:4})]}),
+  'Ziggurat cells':base({board:{tile:'square',cell:30},space:{sym:'quad'},relief:{terr:5,lean:0,top:.95,amp:45},colour:{pal:'Sunset'},layers:[layer('dist',1,'add',{m:'square',reach:1}),layer('cells',.4,'min',{m:'domes',size:120})]})};
+// ---- compile a recipe into a Paragami Generator script: every value becomes a slider line ----
+const fmt=v=>typeof v==='string'?JSON.stringify(v):String(+(+v).toFixed(4));
+const line=(name,v,s)=>`let ${name} = ${fmt(v)}; // [${Array.isArray(s[2])?s[2].join(','):`${s[2]}:${s[3]}:${s[4]}`}] ${s[1]}`;
+const VAR={board:{w:'width',h:'height',tile:'tile',cell:'cell',gap:'gap'},space:{sym:'sym',folds:'folds',warp:'warp',wsize:'wsize',seed:'seedN'},
+  relief:{base:'base',amp:'amp',curve:'curve',terr:'terraces',top:'top',point:'pointy',lean:'lean',twist:'twist'},mask:{keep:'keep',ang:'keepSide',fray:'fray',patchy:'patchy',patch:'patch',dir:'directed',seed:'maskSeed'}};
+const HELP=`const R = min(width, height) / 2;
+const hash = (i, j, s) => fract(sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453);
+const dmetric = (u, v, m) => m === "diamond" ? abs(u) + abs(v) : m === "square" ? max(abs(u), abs(v)) : m === "band" ? abs(v) : hypot(u, v);
+function interfere(x, y, n, s, len) { let t = 0; for (let k = 0; k < n; k++) { const a = k * TAU / n; t += cos(TAU * hypot(x - s * cos(a), y - s * sin(a)) / len) } return .5 + .5 * t / n }
+function vor(x, y, s, m) { const i = floor(x), j = floor(y); let f1 = 9, f2 = 9, id = 0;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const px = i + a + hash(i + a, j + b, s), py = j + b + hash(j + b, i + a, s + 17), d = hypot(px - x, py - y);
+    if (d < f1) { f2 = f1; f1 = d; id = hash(i + a, j + b, s + 31) } else if (d < f2) f2 = d }
+  return m === "plates" ? id : m === "ridges" ? 1 - clamp((f2 - f1) * 3) : clamp(1 - f1) }
+function truchet(x, y, w, s) { const i = floor(x), j = floor(y); let u = x - i, v = y - j; if (hash(i, j, s) < .5) u = 1 - u;
+  return clamp(1 - min(abs(hypot(u, v) - .5), abs(hypot(1 - u, 1 - v) - .5)) / w) }
+const checker = (x, y, s, a) => { const c = cos(a * PI / 180), z = sin(a * PI / 180); return (floor((x * c + y * z) / s) + floor((y * c - x * z) / s)) & 1 };
+function mix(a, b, w, m) { if (w < 0) { b = 1 - b; w = -w } const r = m === "multiply" ? a * b : m === "max" ? max(a, b) : m === "min" ? min(a, b) : m === "difference" ? abs(a - b) : m === "screen" ? 1 - (1 - a) * (1 - b) : a + b;
+  return m === "add" ? a + w * b : lerp(a, r, w) }`;
+function compile(r,name){const L=[`// ${name.replace(/[\r\n]/g,' ')}: made in Paragami 2 (pattern lab). Paste into the Paragami Generator's Script panel.`];
+  for(const[k,title,,,spec]of SECS){L.push(`/* [${title}] */`);
+    if(k==='colour'){L.push(line('colourBy',r.colour.mode,COLOUR[0]),line('colours',r.colour.n,COLOUR[1]));continue}
+    for(const s of spec)L.push(line(VAR[k][s[0]],r[k][s[0]],s))}
+  const act=r.layers.map((l,i)=>[l,i+1]).filter(([l])=>l.on);
+  for(const[l,i]of act){const T=LT[l.type];L.push(`/* [Layer ${i}: ${T.n}] */`,line(`L${i}_w`,l.w,['','Weight (− inverts)',-1,.05,1]),line(`L${i}_blend`,l.blend,['','Blend',BLENDS]));
+    for(const s of T.p)L.push(line(`L${i}_${s[0]}`,l.p[s[0]],s))}
+  L.push('',HELP,'',`function field(x, y) {`,
+    `  if (sym === "mirror") x = abs(x); else if (sym === "quad") { x = abs(x); y = abs(y) }`,
+    `  else if (sym === "kaleido") { const s = TAU / folds, r = hypot(x, y); let a = ((atan2(y, x) % s) + s) % s; a = abs(a - s / 2); x = r * cos(a); y = r * sin(a) }`,
+    `  if (warp > 0) { const dx = fbm(x / wsize + 5.2, y / wsize + 1.3, 3) - .5, dy = fbm(x / wsize - 7.1, y / wsize + 9.2, 3) - .5; x += 2 * warp * dx; y += 2 * warp * dy }`,
+    `  let v = 0;`,...act.map(([l,i],n)=>`  v = mix(v, ${LT[l.type].f.replace(/\$(\w+)/g,`L${i}_$1`)}, L${i}_w, ${n?`L${i}_blend`:'"add"'});`),`  return v`,`}`,'',
+`seed(seedN);
+const cells = grid(tile, width, height, cell), raw = cells.map(c => field(c.x, c.y));
+let lo = min(...raw), hi = max(...raw); if (hi - lo < 1e-9) hi = lo + 1;
+const shape = t => curve === "ease in" ? t * t : curve === "ease out" ? 1 - (1 - t) * (1 - t) : curve === "s-curve" ? t * t * (3 - 2 * t) : curve === "fold" ? .5 - .5 * cos(TAU * t) : t;
+const level = (x, y) => shape(clamp((field(x, y) - lo) / (hi - lo)));
+const ka = keepSide * PI / 180, kx = cos(ka), ky = sin(ka), reach = abs(kx) + abs(ky), pf = 4 / (patch * max(width, height));
+cells.forEach((c, i) => {
+  let t = shape(clamp((raw[i] - lo) / (hi - lo)));
+  const e = cell * .35, gx = (level(c.x + e, c.y) - level(c.x - e, c.y)) / (2 * e), gy = (level(c.x, c.y + e) - level(c.x, c.y - e)) / (2 * e);
+  if (terraces >= 2) t = round(t * (terraces - 1)) / (terraces - 1);
+  let h = base + amp * t, tilt = [lean * amp * gx, lean * amp * gy];
+  const group = colourBy === "slope" ? bands((atan2(gy, gx) + PI) / TAU, colours) : colourBy === "radius" ? bands(c.r, colours) : colourBy === "patches" ? bands(fbm(c.x / 180 + 11, c.y / 180 - 4, 3), colours) : bands(t, colours);
+  if (keep < 1) { // Fill Mask (after Book of Shapes): hidden blocks drop to the lowest height
+    const depth = .5 - (c.x / width * kx + c.y / height * ky) / reach, dice = hash(round(c.x * 10), round(c.y * 10), maskSeed);
+    const nz = clamp((noise(c.x * pf + maskSeed * 17.31, c.y * pf) - .5) * 1.5 + .5), d = lerp(dice, nz, patchy), dr = (depth + fray * d) / (1 + fray);
+    if (!(lerp(d, dr, directed) < keep)) { h = base; tilt = [0, 0] } }
+  block(c, { h, top: top * (1 - pointy * t), tilt, twist: twist * (t - .5) * 2, gap, group });
+});`,'',`// recipe: ${JSON.stringify({name,...r})}`);
+  return L.join('\n')}
+// ---- run a script in the shared engine (a worker from a blob); no numbers, previews only ----
+const SRC=c=>'const __NUM=0,__NSZ=5,__FX=null;\n'+ENGINE+'\n;try{(()=>{\n'+c+'\n})();__done()}catch(e){postMessage({error:String(e&&e.message||e)})}';
+function build(code,ms=10000){return new Promise(res=>{const url=URL.createObjectURL(new Blob([SRC(code)],{type:'text/javascript'})),w=new Worker(url);
+  const end=d=>{clearTimeout(k);w.terminate();URL.revokeObjectURL(url);res(d)},k=setTimeout(()=>end({error:'Stopped after 10 s'}),ms);
+  w.onmessage=e=>end(e.data);w.onerror=e=>{e.preventDefault();end({error:e.message||'Script error'})}})}
+// ---- state, undo, storage ----
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let rec=null,nm='',hist=[],fut=[],data=null,job=0,ht=0;
+const snap=()=>JSON.stringify({rec,nm}),ub=()=>{$('#undo').disabled=hist.length<2;$('#redo').disabled=!fut.length};
+function commit(){clearTimeout(ht);ht=setTimeout(()=>{const s=snap();if(hist.at(-1)!==s){hist.push(s);if(hist.length>80)hist.shift();fut=[]}store.set('p2-now',{rec,nm});ub()},350)}
+function setRec(r,n,kids=true){rec=structuredClone(r);if(n!=null){nm=n;$('#name').value=n}panel();go();commit();if(kids)litter()}
+const restore=s=>{const o=JSON.parse(s);rec=o.rec;nm=o.nm;$('#name').value=nm;panel();go();store.set('p2-now',{rec,nm});ub()};
+$('#undo').onclick=()=>{if(hist.length<2)return;fut.push(hist.pop());restore(hist.at(-1))};
+$('#redo').onclick=()=>{if(!fut.length)return;const s=fut.pop();hist.push(s);restore(s)};
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();(e.shiftKey?$('#redo'):$('#undo')).click()}});
+// ---- recipe panel ----
+const fill=r=>r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min||1)*100+'%');
+let uid=0;function row(obj,s,cb){const[k,label,a,st,b]=s,el=document.createElement('div'),id='c'+(++uid),lab=document.createElement('label');el.className='row';lab.htmlFor=id;lab.textContent=label;el.append(lab);
+  if(Array.isArray(a)){const se=document.createElement('select');se.id=id;for(const o of a)se.append(new Option(o,o));se.value=obj[k];se.onchange=()=>{obj[k]=se.value;cb()};el.append(se)}
+  else{const r=document.createElement('input'),nb=document.createElement('input');Object.assign(r,{type:'range',id,min:a,max:b,step:st,value:obj[k]});Object.assign(nb,{type:'number',min:a,max:b,step:st,value:obj[k]});nb.setAttribute('aria-label',label);fill(r);
+    r.oninput=()=>{fill(r);nb.value=r.value;obj[k]=+r.value;cb()};nb.onchange=()=>{if(nb.value!==''&&isFinite(+nb.value)){r.value=nb.value;fill(r);obj[k]=+nb.value;cb()}};el.append(nb,r)}
+  return el}
+const changed=()=>{go(150);commit()};
+const sec=(title,c,ic,open)=>{const d=document.createElement('details'),sm=document.createElement('summary'),i=document.createElement('i'),inn=document.createElement('div');d.className='sec';d.open=open;
+  i.style.setProperty('--c',c);i.textContent=ic;i.setAttribute('aria-hidden','true');sm.append(i,title);inn.className='in';d.append(sm,inn);return[d,inn]};
+function panel(){const box=$('#recipe'),open={};for(const d of box.querySelectorAll('details'))open[d.dataset.k]=d.open;box.textContent='';
+  const[ld,li]=sec('Field layers','#0f766e','≋',open.layers??true);ld.dataset.k='layers';
+  rec.layers.forEach((l,i)=>{const card=document.createElement('div'),h=document.createElement('div'),t=document.createElement('b');card.className='layer'+(l.on?'':' off');h.className='lh';t.textContent=`${i+1} · ${LT[l.type].n}`;
+    const b=(txt,lab,f,dis)=>{const x=document.createElement('button');x.type='button';x.className='btn';x.textContent=txt;x.title=lab;x.setAttribute('aria-label',lab);x.disabled=!!dis;x.onclick=()=>{f();panel();changed()};return x};
+    h.append(t,b(l.on?'◉':'○',l.on?'Mute layer':'Unmute layer',()=>l.on=!l.on),b('↑','Move up',()=>rec.layers.splice(i-1,0,...rec.layers.splice(i,1)),i===0),
+      b('↓','Move down',()=>rec.layers.splice(i+1,0,...rec.layers.splice(i,1)),i===rec.layers.length-1),b('×','Remove layer',()=>rec.layers.splice(i,1),rec.layers.length<2));
+    const sel=document.createElement('div'),ty=document.createElement('select'),bl=document.createElement('select');sel.className='lsel';ty.setAttribute('aria-label','Layer type');bl.setAttribute('aria-label','Blend with the layers above');
+    for(const[k,v]of Object.entries(LT))ty.append(new Option(v.n,k));ty.value=l.type;ty.onchange=()=>{rec.layers[i]={...layer(ty.value,l.w,l.blend),on:l.on};panel();changed()};
+    for(const m of BLENDS)bl.append(new Option(i?m:'first layer',m));bl.value=l.blend;bl.disabled=i===0;bl.onchange=()=>{l.blend=bl.value;changed()};sel.append(ty,bl);
+    card.append(h,sel,row(l,['w','Weight (− inverts)',-1,.05,1],changed));for(const s of LT[l.type].p)card.append(row(l.p,s,changed));li.append(card)});
+  const add=document.createElement('select');add.className='add';add.setAttribute('aria-label','Add a layer');add.append(new Option('+ Add a layer…',''));for(const[k,v]of Object.entries(LT))add.append(new Option(v.n,k));
+  add.onchange=()=>{if(add.value){rec.layers.push(layer(add.value,.6,'add'));panel();changed()}};li.append(add);box.append(ld);
+  for(const[k,title,c,ic,spec]of SECS){const[d,inn]=sec(title,c,ic,open[k]??(k!=='mask'));d.dataset.k=k;for(const s of spec)inn.append(row(rec[k],s,k==='colour'&&s[0]==='pal'?()=>{changed();litter(true)}:changed));box.append(d)}}
+// ---- grow the parent and draw it ----
+let gt=0;function go(ms=0){clearTimeout(gt);gt=setTimeout(async()=>{const my=++job,code=compile(rec,nm||'Untitled');$('#code').textContent=code;$('#status').textContent='Growing…';
+  const d=await build(code);if(my!==job)return;if($('#status').textContent==='Growing…')$('#status').textContent='';if(d.error){$('#verr').textContent=d.error;return}$('#verr').textContent='';data=d;draw3d()},ms)}
+// ---- 3D view (three.js), one mesh per colour group; faces are convex without numbers, so a fan triangulates them ----
+let R=null,fitR=0;const PAL=()=>PALS[rec.colour.pal]||PALS.Studio;
+function init3d(){if(R||!window.THREE)return;const T=THREE,cv=$('#cv'),ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(32,1,1,20000);cam.up.set(0,0,1);sc.add(new T.HemisphereLight(0xfff6ea,0x30404f,.55));
+  const sun=new T.DirectionalLight(0xffffff,1.05);sun.position.set(-1,1.3,1.6);sc.add(sun);const fl=new T.DirectionalLight(0xbfd3ff,.25);fl.position.set(1,-.6,.8);sc.add(fl);
+  const ctl=new T.OrbitControls(cam,cv),grp=new T.Group();sc.add(grp);const bd=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xe9e4d9,roughness:.9}));sc.add(bd);
+  const draw=()=>ren.render(sc,cam);ctl.addEventListener('change',draw);
+  const ro=new ResizeObserver(()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw()});ro.observe(cv);
+  R={T,cam,ctl,grp,bd,draw,top:false}}
+function draw3d(){init3d();$('#stats').textContent=summary();if(!R)return;const{T,grp}=R,P=PAL();grp.clear();const A=[[],[],[],[],[],[]];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,zm=0;
+  for(const b of data.blocks){const a=A[b.group-1],V=b.V;for(let i=0;i<V.length;i+=3){x0=Math.min(x0,V[i]);x1=Math.max(x1,V[i]);y0=Math.min(y0,V[i+1]);y1=Math.max(y1,V[i+1]);zm=Math.max(zm,V[i+2])}
+    for(const f of b.F)for(let i=1;i<f.length-1;i++)for(const j of[f[0],f[i],f[i+1]])a.push(V[3*j],V[3*j+1],V[3*j+2])}
+  A.forEach((a,g)=>{if(!a.length)return;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.computeVertexNormals();grp.add(new T.Mesh(geo,new T.MeshStandardMaterial({color:P[g],roughness:.72,flatShading:true})))});
+  const w=x1-x0+40,h=y1-y0+40;R.bd.scale.set(w,h,12);R.bd.position.set((x0+x1)/2,(y0+y1)/2,-6.05);const rad=Math.hypot(w,h)/2;
+  if(Math.abs(rad-fitR)/rad>.2){fitR=rad;R.fit={x:(x0+x1)/2,y:(y0+y1)/2,z:zm,d:rad/Math.sin(16*Math.PI/180)};aim()}else R.draw()}
+function aim(){if(!R||!R.fit)return;const{x,y,z,d}=R.fit,c=R.cam,asp=Math.min(1,c.aspect||1);if(R.top)c.position.set(x,y-1,d*1.05/asp);else c.position.set(x-d*.12/asp,y-d*.5/asp,d*.86/asp);
+  R.ctl.target.set(x,y,R.top?0:z/3);c.near=d/800;c.far=d*10;c.updateProjectionMatrix();R.ctl.update();R.draw()}
+const view=t=>{if(!R)return;R.top=t;$('#v3d').setAttribute('aria-pressed',!t);$('#vtop').setAttribute('aria-pressed',t);aim()};$('#v3d').onclick=()=>view(false);$('#vtop').onclick=()=>view(true);
+function summary(){const B=data.blocks,g=new Set(B.map(b=>b.group)).size;let z=0;for(const b of B)for(let i=2;i<b.V.length;i+=3)z=Math.max(z,b.V[i]);return`${B.length} blocks · ${g} colour${g>1?'s':''} · tallest ${Math.round(z)} mm`}
+// ---- offspring: mutate the recipe, grow each, draw it from above with light on the tops ----
+const rnd=Math.random,gauss=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd()),pick=a=>a[Math.floor(rnd()*a.length)];
+const nudge=(o,spec,s,skip=[])=>{for(const[k,,a,st,b]of spec){if(skip.includes(k))continue;if(Array.isArray(a)){if(rnd()<.12*s)o[k]=pick(a);continue}
+  if(rnd()<.3+.4*s){const v=Math.round(Math.min(b,Math.max(a,o[k]+gauss()*s*(b-a)*.22))/st)*st;o[k]=+v.toFixed(4)}}};
+function mutate(r,s){const c=structuredClone(r);
+  for(const l of c.layers){if(rnd()<.1*s){const t=pick(Object.keys(LT));Object.assign(l,{type:t,p:defs(LT[t].p)})}nudge(l.p,LT[l.type].p,s);if(rnd()<.3*s)l.w=+Math.max(-1,Math.min(1,l.w+gauss()*.35*s)).toFixed(2);if(rnd()<.12*s)l.blend=pick(BLENDS)}
+  if(rnd()<.18*s&&c.layers.length<4)c.layers.push(layer(pick(Object.keys(LT)),+(.3+.5*rnd()).toFixed(2),pick(BLENDS)));else if(rnd()<.1*s&&c.layers.length>1)c.layers.splice(Math.floor(rnd()*c.layers.length),1);
+  nudge(c.space,SPACE,s);nudge(c.relief,RELIEF,s*.7,['base']);if(rnd()<.1*s)c.board.tile=pick(BOARD[2][2]);if(rnd()<.15*s)c.colour.mode=pick(COLOUR[0][2]);if(c.mask.keep<1)nudge(c.mask,MASK,s);return c}
+function thumb(B,P){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,zm=1;for(const b of B)for(let i=0;i<b.V.length;i+=3){x0=Math.min(x0,b.V[i]);x1=Math.max(x1,b.V[i]);y0=Math.min(y0,b.V[i+1]);y1=Math.max(y1,b.V[i+1]);zm=Math.max(zm,b.V[i+2])}
+  const Lt=[-.45,.55,.7],rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),pd=(x1-x0)*.04;
+  return`<svg viewBox="${x0-pd} ${-y1-pd} ${x1-x0+2*pd} ${y1-y0+2*pd}" aria-hidden="true">`+B.map(b=>{const V=b.V,f=b.F[1]||b.F[0],p=j=>[V[3*j],V[3*j+1],V[3*j+2]],[a,c,d]=[p(f[0]),p(f[1]),p(f[2])];
+    const u=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],v=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(q=>q/l*Math.sign(n[2]||1));
+    let z=0;for(let i=2;i<V.length;i+=3)z=Math.max(z,V[i]);const k=(.5+.5*Math.max(0,n[0]*Lt[0]+n[1]*Lt[1]+n[2]*Lt[2]))*(.7+.3*z/zm),col=rgb(P[b.group-1]).map(q=>Math.min(255,Math.round(q*k+18)));
+    return`<polygon points="${b.F[0].map(j=>V[3*j].toFixed(1)+','+(-V[3*j+1]).toFixed(1)).join(' ')}" fill="rgb(${col})"/>`}).join('')+'</svg>'}
+let brood=[],lj=0;
+async function litter(recolour){const box=$('#kids'),my=++lj;
+  if(recolour){brood.forEach((k,i)=>{k.r.colour.pal=rec.colour.pal;if(k.B)box.children[i].firstChild.innerHTML=thumb(k.B,PAL())});return}
+  const s=+$('#mut').value;brood=Array.from({length:8},()=>({r:mutate(rec,s),B:null}));box.textContent='';
+  brood.forEach((k,i)=>{const b=document.createElement('button'),im=document.createElement('span');b.type='button';b.className='kid';im.className='im';b.append(im,`${i+1} · ${k.r.layers.filter(l=>l.on).map(l=>LT[l.type].n).join(' + ')}`);
+    b.title='Make this the parent';b.onclick=()=>setRec(k.r,null);box.append(b)});
+  for(let i=0;i<brood.length;i++){const d=await build(compile(brood[i].r,'offspring'),6000);if(my!==lj)return;const im=box.children[i].firstChild;
+    if(d.error||!d.blocks.length){im.textContent='did not grow';continue}brood[i].B=d.blocks;im.innerHTML=thumb(d.blocks,PALS[brood[i].r.colour.pal]||PALS.Studio)}}
+$('#litter').onclick=()=>litter();
+// ---- start-from, random, name, library, copy, import ----
+$('#start').append(new Option('Start from…',''),...Object.keys(STARTS).map(k=>new Option(k,k)));
+$('#start').onchange=()=>{const k=$('#start').value;if(k)setRec(STARTS[k],k);$('#start').value=''};
+$('#rand').onclick=()=>setRec(mutate(STARTS[pick(Object.keys(STARTS))],1),'Random '+Math.floor(100+rnd()*900));
+$('#name').oninput=()=>{nm=$('#name').value;commit()};
+const lib=()=>store.get('p2-lib',[]);
+function libDraw(){const ul=$('#lib');ul.textContent='';const L=lib();if(!L.length){const li=document.createElement('li');li.textContent='Nothing saved yet. Name a recipe and press Save.';ul.append(li);return}
+  L.forEach((g,i)=>{const li=document.createElement('li'),b=document.createElement('b'),ld=document.createElement('button'),rm=document.createElement('button');b.textContent=g.nm;ld.className=rm.className='btn';ld.type=rm.type='button';ld.textContent='Open';rm.textContent='Delete';
+    ld.onclick=()=>setRec(g.rec,g.nm);rm.onclick=()=>{const L2=lib();L2.splice(i,1);store.set('p2-lib',L2);libDraw()};li.append(b,ld,rm);ul.append(li)})}
+$('#save').onclick=()=>{const n=($('#name').value||'Untitled').trim(),L=lib().filter(g=>g.nm!==n);L.unshift({nm:n,rec});store.set('p2-lib',L);libDraw();$('#status').textContent=`Saved “${n}”`};
+const side=(on,tab)=>{$('#ws').classList.toggle('side',on);$('#side').setAttribute('aria-pressed',on);
+  if(tab)for(const b of document.querySelectorAll('.tabs [data-t]')){b.setAttribute('aria-selected',b.dataset.t===tab);$('#'+b.dataset.t).classList.toggle('on',b.dataset.t===tab)}requestAnimationFrame(()=>R&&R.draw())};
+async function copy(){try{await navigator.clipboard.writeText(compile(rec,nm||'Untitled'));$('#status').textContent='Generator script copied'}catch{side(true,'tscr');$('#status').textContent='Copy was blocked: select the script and copy it'}}
+$('#copy').onclick=copy;$('#copy2').onclick=copy;
+$('#impb').onclick=()=>{const t=$('#imp').value,m=t.match(/\/\/ recipe: (\{.*\})\s*$/m)||[0,t.trim()];
+  try{const o=JSON.parse(m[1]);if(!Array.isArray(o.layers)||!o.layers.length||!o.layers.every(l=>l&&LT[l.type]))throw 0;
+    const r=base({board:o.board,space:o.space,relief:o.relief,colour:o.colour,mask:o.mask,layers:o.layers.map(l=>({...layer(l.type,+l.w||0,BLENDS.includes(l.blend)?l.blend:'add',l.p),on:l.on!==false}))});
+    setRec(r,String(o.name||'Imported').slice(0,40));$('#imp').value='';$('#status').textContent='Imported'}catch{$('#status').textContent='That is not a Paragami 2 script or recipe'}};
+$('#side').onclick=()=>side(!$('#ws').classList.contains('side'));$('#sidex').onclick=()=>side(false);
+for(const b of document.querySelectorAll('.tabs [data-t]'))b.onclick=()=>side(true,b.dataset.t);
+$('#mut').oninput=()=>fill($('#mut'));fill($('#mut'));
+window.__p2={compile,mutate,build,get rec(){return rec},get data(){return data},setRec,STARTS,get brood(){return brood}};
+// ---- start: the last recipe in this browser, or Kaleido bloom ----
+const now=store.get('p2-now',null);libDraw();
+if(now&&now.rec&&Array.isArray(now.rec.layers)&&now.rec.layers.every(l=>LT[l.type]))setRec(now.rec,now.nm||'Untitled');else setRec(STARTS['Kaleido bloom'],'Kaleido bloom');
+}
+</script>
+</body>
+</html>
