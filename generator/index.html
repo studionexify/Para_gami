@@ -87,6 +87,11 @@ body.labm .ws,body.labm .bar>:not(.brand):not(#modes){display:none!important}
 .row input[type=range]{grid-column:1/-1;width:100%}
 .row input[type=number]{height:26px;border:2px solid var(--line);border-radius:8px;background:var(--pane2);text-align:right;padding:0 6px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .row input[type=text]{grid-column:1/-1;width:100%;height:30px;margin-top:2px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:0 8px;font-size:12px;box-sizing:border-box}
+.xm{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:300px;background:var(--pane);border:2px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.xm p{margin:6px 8px 2px;font-size:11px;font-weight:600;opacity:.65}
+.xm button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:8px;font-size:12px}
+.xm button:hover,.xm button:focus-visible{background:var(--pane2)}
+.xm b{display:inline-block;min-width:42px}
 .row select{grid-column:1/-1;width:100%;height:30px;margin-top:2px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:0 8px;font-size:12px}
 .pals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
 .pals button{padding:4px 4px 3px;border:2px solid var(--line);border-radius:10px;background:var(--card);font-size:11px;font-weight:500;display:flex;flex-direction:column;gap:3px;transition:transform .15s,border-color .15s}
@@ -178,9 +183,18 @@ th{font-weight:600}
     <button class="btn" id="guide" type="button" aria-pressed="false" aria-controls="guidep" aria-label="Print guide" title="Print guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5a2.5 2.5 0 0 0 0 5H20"/></svg><span class="bl">Print guide</span></button>
   </div>
   <span id="status" role="status"></span>
-  <div class="tg" role="group" aria-label="Export">
+  <div class="tg" role="group" aria-label="Export" style="position:relative">
     <button class="btn" id="dlsvg" type="button">Layout .svg</button>
-    <button class="btn go" id="dlzip" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export package</button>
+    <button class="btn go" id="dlzip" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export ▾</button>
+    <div class="xm" id="xm" role="menu" hidden>
+      <p>Pieces, numbered, with the SVG layout</p>
+      <button type="button" role="menuitem" data-x="3mf"><b>3MF</b> one object per colour, filaments set</button>
+      <button type="button" role="menuitem" data-x="stl"><b>STL</b> one file per colour</button>
+      <button type="button" role="menuitem" data-x="step"><b>STEP</b> exact curves, for CAD</button>
+      <p>Whole board on its base, no numbers</p>
+      <button type="button" role="menuitem" data-x="board-3mf"><b>3MF</b> base + colours as parts, tiled to the bed</button>
+      <button type="button" role="menuitem" data-x="board-stl"><b>STL</b> one file per part and tile</button>
+    </div>
   </div>
 </header>
 <div class="gal" id="gal" role="dialog" aria-label="Choose a design" hidden></div>
@@ -190,6 +204,10 @@ th{font-weight:600}
   <aside class="pane left" aria-label="Design controls">
     <div id="params"></div>
     <div id="fx" style="display:contents"></div>
+    <details class="sec" open><summary><i style="--c:#64748b">▭</i>Base &amp; printer</summary><div class="in">
+      <div class="row"><label for="bh">Base thickness (mm)</label><input type="number" id="bhn" min="1" max="20" step="0.5" aria-label="Base thickness (mm)"><input type="range" id="bh" min="1" max="20" step="0.5"></div>
+      <div class="row"><label for="bed">Printer bed (mm)</label><input type="number" id="bedn" min="120" max="500" step="1" aria-label="Printer bed (mm)"><input type="range" id="bed" min="120" max="500" step="1"></div>
+      <p class="note">The base is used by the whole-board export and drawn in the preview; boards larger than the bed are cut into tiles along the gaps.</p></div></details>
     <details class="sec" open><summary><i style="--c:#7c3aed">◐</i>Palette</summary><div class="in"><div class="pals" id="pals"></div><div class="pal" id="pal"></div></div></details>
     <details class="sec" open><summary><i style="--c:#0f766e">∑</i>Model</summary><div class="in"><dl class="st" id="stats"></dl></div></details>
   </aside>
@@ -199,6 +217,7 @@ th{font-weight:600}
       <button type="button" id="t3d" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7zM12 12l8.7-5M12 12v10M12 12 3.3 7"/></svg>3D relief</button>
       <button type="button" id="tund" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h18M7 13h10"/><path d="M12 16v6m-3-3 3 3 3-3"/></svg>Underside</button>
       <button type="button" id="tlay" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>Assembly layout</button>
+      <button type="button" id="tdim" aria-pressed="true" title="Show board dimensions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17h18M3 14v6M21 14v6M7 4l-3 3 3 3M17 4l3 3-3 3M4 7h16"/></svg>Dimensions</button>
       <button type="button" id="tdrw" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3-6 6 2 9-4s5-5 9-2"/><circle cx="6" cy="7" r="2"/></svg>Draw</button>
     </div>
     <span id="busy"></span>
@@ -278,9 +297,9 @@ th{font-weight:600}
       </ul>
       <h3>Slicer workflow (Bambu, Orca, Prusa)</h3>
       <ol>
-        <li>Import all <code>STEP/COLOUR_0n.step</code> files together (one per colour used); they sit in board position and form the whole relief. Answer <b>Yes</b> to one object with parts.</li>
-        <li>For the smoothest curves, lower the STEP import deviation (linear about 0.01 mm, angular about 0.5°).</li>
-        <li>Assign filaments, Split → to objects, Lay on face.</li>
+        <li>For slicing, use <b>Export → 3MF</b>: it opens quickly and every colour already has its filament. Pieces come as one object per colour (<b>Split → To objects</b> for single pieces); if they need more than one bed, press <b>Arrange</b>.</li>
+        <li><b>Whole board 3MF</b>: one object per tile, the base and each colour as parts. Press <b>Arrange</b> to put each tile on its own plate; the tiles fit together along the gaps.</li>
+        <li>STEP is for CAD. Slicers turn its exact curves into millions of triangles, so imports are slow and can report open edges: use 3MF or STL to print.</li>
         <li>One plate per colour; tallest blocks on their own plate.</li>
       </ol>
       <h3>Layout and assembly</h3>
@@ -292,7 +311,7 @@ th{font-weight:600}
       </ol>
       <h3>Files</h3>
       <ul>
-        <li><b>STEP AP214</b> only, one file per colour group: every piece a closed B-rep solid named <code>Bnnn_Cg</code>, in mm and in board position. Blocks are exact flat faces; sculpted pieces, fins, terraces and ribbons are exact B-spline surfaces, not triangles, so they print as smooth as your slicer's import precision. Numbers are real recesses in the base.</li>
+        <li><b>3MF</b> and <b>STL</b>: closed triangle meshes in mm, numbered pieces packed on the bed, or the whole board on its base without numbers. <b>STEP AP214</b>, one file per colour group: every piece a closed B-rep solid named <code>Bnnn_Cg</code>, in mm and in board position. Blocks are exact flat faces; sculpted pieces, fins, terraces and ribbons are exact B-spline surfaces, not triangles, so they print as smooth as your slicer's import precision. Numbers are real recesses in the base.</li>
       </ul>
       <p class="foot">An independent tool, not affiliated with or endorsed by Paragami. The presets are original maths patterns; selling prints of Paragami's own designs needs their commercial licence.</p>
     </div></div>
@@ -380,11 +399,11 @@ function __keep(q){const hw=__W/2,hh=__H/2;if(!__BS)return q.every(([x,y])=>abs(
   return inBoard({poly:q})?q:null}
 // the stretches of 0…1 (n samples) where f(s) lies inside the board, each at least minLen of n long
 function __spans(f,n,minLen){const S=[];let a=-1;for(let i=0;i<=n;i++){const q=f(i/n),ins=inBoard(q[0],q[1]);if(ins&&a<0)a=i;if((!ins||i===n)&&a>=0){const b=ins?i:i-1;if(b-a>=minLen)S.push([a/n,b/n]);a=-1}}return S}
-// the outline as closed loops in mm (outer loops counter-clockwise, holes clockwise): marching squares on inBoard, each crossing found by bisection
-function __outline(){const hw=__W/2,hh=__H/2,st=max(1.5,max(__W,__H)/240),nx=ceil(__W/st)+2,ny=ceil(__H/st)+2,Y=j=>-hh-st+j*(__H+2*st)/ny;
-  const In=[];for(let i=0;i<=nx;i++){In.push([]);for(let j=0;j<=ny;j++)In[i].push(inBoard(-hw-st+i*(__W+2*st)/nx,Y(j)))}
-  const xa=i=>-hw-st+i*(__W+2*st)/nx,C=new Map(),pt=(k,a,b)=>{if(C.has(k))return C.get(k);let p=a,q=b;const pin=inBoard(a[0],a[1]);
-    for(let it=0;it<16;it++){const m=[(p[0]+q[0])/2,(p[1]+q[1])/2];inBoard(m[0],m[1])===pin?p=m:q=m}const r=[(p[0]+q[0])/2,(p[1]+q[1])/2];C.set(k,r);return r};
+// the outline (or any region f(x, y) inside the board) as closed loops in mm (outer loops counter-clockwise, holes clockwise): marching squares on inBoard, each crossing found by bisection
+function __outline(f=inBoard){const hw=__W/2,hh=__H/2,st=max(1.5,max(__W,__H)/240),nx=ceil(__W/st)+2,ny=ceil(__H/st)+2,Y=j=>-hh-st+j*(__H+2*st)/ny;
+  const In=[];for(let i=0;i<=nx;i++){In.push([]);for(let j=0;j<=ny;j++)In[i].push(f(-hw-st+i*(__W+2*st)/nx,Y(j)))}
+  const xa=i=>-hw-st+i*(__W+2*st)/nx,C=new Map(),pt=(k,a,b)=>{if(C.has(k))return C.get(k);let p=a,q=b;const pin=f(a[0],a[1]);
+    for(let it=0;it<16;it++){const m=[(p[0]+q[0])/2,(p[1]+q[1])/2];f(m[0],m[1])===pin?p=m:q=m}const r=[(p[0]+q[0])/2,(p[1]+q[1])/2];C.set(k,r);return r};
   const nxt=new Map();
   for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],E=[["h"+i+","+j],["v"+(i+1)+","+j],["h"+i+","+(j+1)],["v"+i+","+j]],X=[];
     for(let e=0;e<4;e++){const a=c[e],b=c[(e+1)%4],ia=In[a[0]][a[1]],ib=In[b[0]][b[1]];if(ia!==ib)X.push([e,ib,E[e][0],[xa(a[0]),Y(a[1])],[xa(b[0]),Y(b[1])]])}
@@ -396,6 +415,30 @@ function __outline(){const hw=__W/2,hh=__H/2,st=max(1.5,max(__W,__H)/240),nx=cei
       if(l>1e-9&&L.slice(s+1,i).some(b=>abs((c[0]-a[0])*(b[1]-a[1])-(c[1]-a[1])*(b[0]-a[0]))/l>.05)){q.push(L[i-1]);s=i-1}}
     if(q.length>=3&&abs(__area(q))>4)loops.push(q)}
   return loops}
+// base tiles for the whole-board export: the board outline cut into tiles that fit a bed of bed mm (2 mm spare each side). Each piece goes with the tile
+// its centre is in, and every point of the base with its nearest piece, so the seams run through the gaps and every piece stands wholly on its own tile
+function __tiles(bed){const hw=__W/2,hh=__H/2,use=bed-4,all=__out.map((_,i)=>i);
+  const size=L=>{let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const l of L)for(const[x,y]of l){x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}return[x1-x0,y1-y0]};
+  const whole=__outline(),s0=size(whole);if(s0[0]<=use&&s0[1]<=use)return{tiles:[{loops:whole,pcs:all}],fits:true};
+  // footprints: the faces lying flat on the board
+  const P=__out.map(b=>{const V=b.V,polys=b.F.filter(f=>f.every(i=>abs(V[3*i+2])<1e-6)).map(f=>f.map(i=>[V[3*i],V[3*i+1]]));let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0,cx=0,cy=0,n=0;
+    for(const p of polys)for(const[x,y]of p){x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y);cx+=x;cy+=y;n++}return{polys,bb:[x0,y0,x1,y1],c:n?[cx/n,cy/n]:[0,0]}});
+  const cs=25,G=new Map(),gk=(i,j)=>i+","+j;
+  P.forEach((p,k)=>{if(p.polys.length)for(let i=floor(p.bb[0]/cs);i<=floor(p.bb[2]/cs);i++)for(let j=floor(p.bb[1]/cs);j<=floor(p.bb[3]/cs);j++){const q=gk(i,j);G.has(q)?G.get(q).push(k):G.set(q,[k])}});
+  const seg=(x,y,a,b)=>{const ex=b[0]-a[0],ey=b[1]-a[1],u=clamp(((x-a[0])*ex+(y-a[1])*ey)/(ex*ex+ey*ey||1));return hypot(a[0]+u*ex-x,a[1]+u*ey-y)};
+  const dist=(k,x,y)=>{let d=1/0;for(const p of P[k].polys){if(__pip(p,x,y))return 0;for(let i=0;i<p.length;i++)d=min(d,seg(x,y,p[i],p[(i+1)%p.length]))}return d};
+  const M=new Map(),near=(x,y)=>{const key=x+","+y;if(M.has(key))return M.get(key);const i0=floor(x/cs),j0=floor(y/cs);let best=0,bd=1/0;
+    for(let r=0;r<120&&!((r-1)*cs>bd);r++)for(let i=i0-r;i<=i0+r;i++)for(let j=j0-r;j<=j0+r;j++){if(max(abs(i-i0),abs(j-j0))!==r)continue;for(const k of G.get(gk(i,j))||[]){const d=dist(k,x,y);if(d<bd){bd=d;best=k}}}
+    if(M.size<5e5)M.set(key,best);return best};
+  const B=new Map(),ib=(x,y)=>{const k=x+","+y;let v=B.get(k);if(v===undefined){v=inBoard(x,y);if(B.size<5e5)B.set(k,v)}return v};
+  // a piece longer than the bed can never fit a tile: cut the plain grid and say so
+  const big=P.some(p=>p.bb[2]-p.bb[0]>use||p.bb[3]-p.bb[1]>use);
+  let nx=ceil(s0[0]/use),ny=ceil(s0[1]/use),tiles=[];
+  for(let it=0;it<12;it++){const T=P.map(p=>min(ny-1,max(0,floor((hh-p.c[1])/__H*ny)))*nx+min(nx-1,max(0,floor((p.c[0]+hw)/__W*nx))));let wide=false,tall=false;tiles=[];
+    for(let t=0;t<nx*ny;t++){const pcs=all.filter(i=>T[i]===t);if(!pcs.length)continue;const loops=__outline((x,y)=>ib(x,y)&&T[near(x,y)]===t),s=size(loops);
+      if(s[0]>use)wide=true;if(s[1]>use)tall=true;tiles.push({loops,pcs})}
+    if(!wide&&!tall)return{tiles,fits:true};if(big)break;if(wide)nx++;if(tall)ny++}
+  return{tiles,fits:false}}
 function __area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1]}return a/2}
 function __centroid(p){let A=0,x=0,y=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length],c=q[0]*r[1]-r[0]*q[1];A+=c;x+=(q[0]+r[0])*c;y+=(q[1]+r[1])*c}return[x/(3*A),y/(3*A)]}
 function __cell(poly){if(__area(poly)<0)poly=poly.slice().reverse();const[x,y]=__centroid(poly);return{poly,x,y,u:x/(__W/2),v:y/(__H/2),r:hypot(x,y)/(min(__W,__H)/2),a:atan2(y,x)}}
@@ -812,7 +855,7 @@ function __fx0(Q){const X=__FX;
 // blocks are built at once; after surface() flow, effects change their recorded options (__Bk) and rebuild each block in place
 function __fx(Q){if(!__FX||!Q.length)return;for(const q of Q){q.o=Object.assign({},q.o);const s=q.c&&(q.c.poly||q.c);q.p=__clean(s.map(v=>[+v[0],+v[1]]));if(__area(q.p)<0)q.p.reverse()}
   __fx0(Q);for(const q of Q)block(q.c,q.o,q.i)}
-function __done(){__flow();__fx(__Bk);const eased=__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,outline:__BS&&__BS.shape!=="rectangle"?__outline():null})}
+function __done(){__flow();__fx(__Bk);const eased=__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,outline:__BS&&__BS.shape!=="rectangle"?__outline():null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed):null})}
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/earcut@2.2.4/dist/earcut.min.js"></script>
@@ -1960,7 +2003,7 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
 function queue(ms){clearTimeout(timer);timer=setTimeout(run,ms)}
 // the first line holds the constants, so a script line is the reported line - ENGINE_LINES - 2
 let IMG=null;try{IMG=JSON.parse(localStorage.getItem('paragami-photo')||'null')}catch{IMG=null}
-const SRC=(c,depth,f=null)=>'const __NUM='+depth+',__NSZ='+(+nsz.value||5)+',__IMG='+JSON.stringify(IMG)+',__FX='+JSON.stringify(f)+';\n'+ENGINE+'\n;try{(()=>{\n'+c+'\n})();__done()}catch(e){postMessage({error:String(e&&e.message||e),stack:String(e&&e.stack||"")})}';
+const SRC=(c,depth,f=null,base=null)=>'const __BASE='+JSON.stringify(base)+',__NUM='+depth+',__NSZ='+(+nsz.value||5)+',__IMG='+JSON.stringify(IMG)+',__FX='+JSON.stringify(f)+';\n'+ENGINE+'\n;try{(()=>{\n'+c+'\n})();__done()}catch(e){postMessage({error:String(e&&e.message||e),stack:String(e&&e.stack||"")})}';
 function run(){controls();save();if(worker)worker.terminate();
   const src=SRC(code.value,num.checked&&window.earcut?0.4:0,payload());
   const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=worker=new Worker(url);$('#busy').textContent='Building…';
@@ -2043,11 +2086,26 @@ function draw3d(){init3d();if(!R){$('#hint').textContent='3D preview could not l
   if(data.outline){const sh=[],ho=[],ar=l=>l.reduce((s,p,i)=>{const q=l[(i+1)%l.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2,ins=(l,x,y)=>{let c=false;for(let i=0,j=l.length-1;i<l.length;j=i++){const a=l[i],b=l[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
     for(const l of data.outline){const pth=l.map(([x,y])=>new T.Vector2(x,y));(ar(l)>0?sh:ho).push([l,pth])}
     const S=sh.map(([l,p])=>[l,new T.Shape(p)]);for(const[l,p]of ho){const o=S.find(([L])=>ins(L,l[0][0],l[0][1]));if(o)o[1].holes.push(new T.Path(p))}
-    bd.geometry=new T.ExtrudeGeometry(S.map(s=>s[1]),{depth:12,bevelEnabled:false,curveSegments:1});bd.scale.set(1,1,1);bd.position.set(0,0,-12.05)}
-  else{bd.geometry=R.box;bd.scale.set(w,h,12);bd.position.set((m.x0+m.x1)/2,(m.y0+m.y1)/2,-6.05)}
+    bd.geometry=new T.ExtrudeGeometry(S.map(s=>s[1]),{depth:BASE.h,bevelEnabled:false,curveSegments:1});bd.scale.set(1,1,1);bd.position.set(0,0,-BASE.h-.05)}
+  else{bd.geometry=R.box;bd.scale.set(data.W,data.H,BASE.h);bd.position.set(0,0,-BASE.h/2-.05)}
+  dims3d();
   const rad=Math.hypot(w,h)/2;if(Math.abs(rad-camFit)/rad>.25){camFit=rad;const cv=$('#cv'),asp=cv.clientWidth/(cv.clientHeight||1)||1;
     R.fit={x:(m.x0+m.x1)/2,y:(m.y0+m.y1)/2,z:m.zmax,d:rad/Math.sin(16*Math.PI/180)*1.02/Math.min(1,asp)};aim(under);return}
   R.draw()}
+// dimension lines: board width and depth, base thickness, tallest piece
+function dims3d(){const{T,sc}=R,m=data.m;if(R.dims){sc.remove(R.dims);R.dims.traverse(o=>{if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}if(o.geometry)o.geometry.dispose()})}
+  const G=R.dims=new T.Group();G.visible=BASE.dims;sc.add(G);let x0=-data.W/2,x1=data.W/2,y0=-data.H/2,y1=data.H/2;
+  if(data.outline){x0=y0=1e9;x1=y1=-1e9;for(const l of data.outline)for(const[x,y]of l){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}
+  const S=Math.max(x1-x0,y1-y0),off=S*.07,tk=S*.015,h=BASE.h,mat=new T.LineBasicMaterial({color:0x334155,depthTest:false,transparent:true});
+  const line=(...p)=>{const l=new T.LineSegments(new T.BufferGeometry().setFromPoints(p.map(q=>new T.Vector3(...q))),mat);l.renderOrder=10;G.add(l)};
+  const label=(s,p)=>{const c=document.createElement('canvas');let x=c.getContext('2d');const F='600 54px Poppins,Helvetica,Arial,sans-serif';x.font=F;const w=Math.ceil(x.measureText(s).width+44);
+    c.width=w+8;c.height=112;x=c.getContext('2d');x.font=F;x.fillStyle='rgba(255,255,255,.93)';x.beginPath();x.roundRect?x.roundRect(4,10,w,92,22):x.rect(4,10,w,92);x.fill();x.fillStyle='#1b1f24';x.textAlign='center';x.textBaseline='middle';x.fillText(s,c.width/2,57);
+    const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(S*.34*c.width/640,S*.34*112/640,1);sp.position.set(...p);sp.renderOrder=11;G.add(sp)};
+  const yw=y0-off,xd=x1+off,xb=x1+off*.5,yb=y0-off*.5,xt=x0-off*.5;
+  line([x0,yw,0],[x1,yw,0],[x0,yw-tk,0],[x0,yw+tk,0],[x1,yw-tk,0],[x1,yw+tk,0]);label(`width ${f1(x1-x0)} mm`,[(x0+x1)/2,yw-off*.7,0]);
+  line([xd,y0,0],[xd,y1,0],[xd-tk,y0,0],[xd+tk,y0,0],[xd-tk,y1,0],[xd+tk,y1,0]);label(`depth ${f1(y1-y0)} mm`,[xd+off*.4,(y0+y1)/2,off*.5]);
+  line([xb,yb,-h],[xb,yb,0],[xb-tk,yb,-h],[xb+tk,yb,-h],[xb-tk,yb,0],[xb+tk,yb,0]);label(`base ${f1(h)} mm`,[xb+off*.9,yb-off*.5,-h/2]);
+  line([xt,y1,0],[xt,y1,m.zmax],[xt-tk,y1,0],[xt+tk,y1,0],[xt-tk,y1,m.zmax],[xt+tk,y1,m.zmax]);label(`tallest ${f1(m.zmax)} mm · total ${f1(m.zmax+h)} mm`,[xt,y1,m.zmax+off*.6])}
 // from below, +y stays up on screen and x mirrors, so the mirrored numbers read the right way round
 function aim(lo){if(!R||!R.fit)return;const{x,y,z,d}=R.fit,c=R.cam;
   if(lo)c.position.set(x,y+d*.3,-d*.92);else c.position.set(x-d*.12,y-d*.5,d*.86);
@@ -2176,7 +2234,98 @@ let dl=null;(async()=>{try{dl=window.claude?.use?await window.claude.use('downlo
 async function give(file,blob){const st=$('#status');
   if(dl){try{await dl.save({filename:file,data:blob});st.textContent='Saved '+file}catch(e){st.textContent=e&&e.code==='declined'?'Download cancelled.':'Could not save: '+(e&&(e.message||e.code))}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;document.body.append(a);a.click();a.remove();st.textContent='Saved '+file}}
-$('#dlzip').onclick=()=>{if(!data)return;$('#status').textContent='Packing…';const{blob,t}=pack();give(t+'.zip',blob)};
+// ---- mesh exports: 3MF and STL. Pieces: numbered, packed on the bed, one object per colour. Whole board: on its base, no numbers, cut into bed-sized tiles ----
+const BASE=(()=>{const d={h:3,bed:256,dims:true};try{return Object.assign(d,JSON.parse(localStorage.getItem('paragami-base')||'{}'))}catch{return d}})();
+const saveBase=()=>{try{localStorage.setItem('paragami-base',JSON.stringify(BASE))}catch{}};
+function build(depth,base){return new Promise((res,rej)=>{const url=URL.createObjectURL(new Blob([SRC(code.value,depth,payload(),base)],{type:'text/javascript'})),w=new Worker(url),end=()=>{w.terminate();URL.revokeObjectURL(url)};
+  w.onmessage=e=>{end();e.data.error?rej(new Error(e.data.error)):res(e.data)};w.onerror=e=>{e.preventDefault();end();rej(new Error(e.message||'Script error'))}})}
+// pieces as one mesh, each moved by shift(b)
+function meshOf(bs,shift=()=>[0,0,0]){const P=[],T=[];for(const b of bs){const o=P.length/3,[dx,dy,dz]=shift(b);
+  for(let i=0;i<b.V.length;i+=3)P.push(b.V[i]+dx,b.V[i+1]+dy,b.V[i+2]+dz);for(const[i,j,k]of tris(b))T.push(o+i,o+j,o+k)}return{P,T}}
+// outer loops counter-clockwise with their holes (clockwise) inside them
+const ringArea=l=>l.reduce((s,p,i)=>{const q=l[(i+1)%l.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2;
+const inRing=(l,x,y)=>{let c=false;for(let i=0,j=l.length-1;i<l.length;j=i++){const a=l[i],b=l[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+function nest(loops){const out=loops.filter(l=>ringArea(l)>0).map(l=>[l]);for(const h of loops.filter(l=>ringArea(l)<0)){const o=out.find(([L])=>inRing(L,h[0][0],h[0][1]));if(o)o.push(h)}return out}
+// the base: the outline extruded from z 0 down to -h, closed (caps and walls share their corner points)
+function baseMesh(loops,h){const P=[],T=[];
+  for(const poly of nest(loops)){const top=[],bot=[],flat=[],holes=[];
+    for(const l of poly){if(top.length)holes.push(top.length);const t0=top.length;for(const[x,y]of l){top.push(P.length/3);P.push(x,y,0);bot.push(P.length/3);P.push(x,y,-h);flat.push(x,y)}
+      for(let i=0;i<l.length;i++){const a=t0+i,b=t0+(i+1)%l.length;T.push(bot[a],bot[b],top[b],bot[a],top[b],top[a])}}
+    const E=earcut(flat,holes);for(let i=0;i<E.length;i+=3){let[a,b,c]=[E[i],E[i+1],E[i+2]];
+      if((flat[2*b]-flat[2*a])*(flat[2*c+1]-flat[2*a+1])-(flat[2*b+1]-flat[2*a+1])*(flat[2*c]-flat[2*a])<0)[b,c]=[c,b];T.push(top[a],top[b],top[c],bot[a],bot[c],bot[b])}}
+  return{P,T}}
+const moved=(m,[dx,dy,dz])=>({P:m.P.map((v,i)=>v+(i%3===0?dx:i%3===1?dy:dz)),T:m.T});
+function bbox(P){let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(let i=0;i<P.length;i+=3){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1])}return{x0,x1,y0,y1}}
+// pieces packed in rows, 4 mm apart, as they stand: all colours together on one bed when they fit, else each colour on a bed of its own, side by side
+// (Arrange then gives each colour its own plate); a colour too big for one bed runs on past its edge
+function shelf(bs,bed,ox){const it=bs.map(b=>({b,...bbox(b.V)})).sort((p,q)=>(q.y1-q.y0)-(p.y1-p.y0)),S=new Map(),g=4;let x=g,y=g,row=0,over=0;
+  for(const p of it){const w=p.x1-p.x0,d=p.y1-p.y0;if(x+w>bed-g&&x>g){x=g;y+=row+g;row=0}if(y+d>bed-g)over++;S.set(p.b,[ox+x-p.x0,y-p.y0,0]);x+=w+g;row=Math.max(row,d)}return{S,over}}
+function packed(bs,bed){const all=shelf(bs,bed,0);if(!all.over)return{at:b=>all.S.get(b),over:0,shared:true};
+  const S=new Map();let over=0;[...new Set(bs.map(b=>b.group))].sort().forEach((g,i)=>{const r=shelf(bs.filter(b=>b.group===g),bed,i*(bed+20));r.S.forEach((v,k)=>S.set(k,v));over+=r.over});
+  return{at:b=>S.get(b),over,shared:false}}
+const esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+const nm=v=>String(Math.round(v*1e4)/1e4);
+// 3MF: objs [{name, at:[x,y,z], parts:[{name, mesh, ext}]}]; colours[ext-1] is filament ext's colour. Parts are components, and
+// Metadata/model_settings.config gives each object and part its filament, the way Bambu Studio / Orca read it
+function tmf(objs,colours,title){const R=[`<basematerials id="1">${colours.map((c,i)=>`<base name="Filament ${i+1}" displaycolor="${c.toUpperCase()}FF"/>`).join('')}</basematerials>`],C=[],I=[];let id=2;
+  for(const o of objs){const ids=[],pc=[];
+    for(const p of o.parts){const m=p.mesh,v=[],t=[];for(let i=0;i<m.P.length;i+=3)v.push(`<vertex x="${nm(m.P[i])}" y="${nm(m.P[i+1])}" z="${nm(m.P[i+2])}"/>`);
+      for(let i=0;i<m.T.length;i+=3)t.push(`<triangle v1="${m.T[i]}" v2="${m.T[i+1]}" v3="${m.T[i+2]}"/>`);
+      R.push(`<object id="${id}" type="model" name="${esc(p.name)}" pid="1" pindex="${p.ext-1}"><mesh><vertices>${v.join('')}</vertices><triangles>${t.join('')}</triangles></mesh></object>`);
+      pc.push(`    <part id="${id}" subtype="normal_part">\n      <metadata key="name" value="${esc(p.name)}"/>\n      <metadata key="extruder" value="${p.ext}"/>\n    </part>`);ids.push(id++)}
+    R.push(`<object id="${id}" type="model" name="${esc(o.name)}"><components>${ids.map(i=>`<component objectid="${i}"/>`).join('')}</components></object>`);
+    C.push(`  <object id="${id}">\n    <metadata key="name" value="${esc(o.name)}"/>\n    <metadata key="extruder" value="${o.parts[0].ext}"/>\n${pc.join('\n')}\n  </object>`);
+    I.push(`<item objectid="${id}" transform="1 0 0 0 1 0 0 0 1 ${o.at.map(nm).join(' ')}"/>`);id++}
+  return[{name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="text/xml"/></Types>'},
+    {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'},
+    {name:'3D/3dmodel.model',data:`<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">${esc(title)}</metadata><metadata name="Application">Paragami Generator</metadata><resources>${R.join('\n')}</resources><build>${I.join('')}</build></model>`},
+    {name:'Metadata/model_settings.config',data:`<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${C.join('\n')}\n</config>\n`}]}
+function stlOf(m){const n=m.T.length/3,buf=new ArrayBuffer(84+50*n),dv=new DataView(buf);new TextEncoder().encodeInto('Paragami Generator STL, units mm',new Uint8Array(buf,0,80));dv.setUint32(80,n,true);let o=84;
+  for(let t=0;t<m.T.length;t+=3){const v=[0,1,2].map(k=>{const i=3*m.T[t+k];return[m.P[i],m.P[i+1],m.P[i+2]]}),N=nrm(crs(sub(v[1],v[0]),sub(v[2],v[0])));
+    for(const q of[N,...v])for(const x of q){dv.setFloat32(o,x,true);o+=4}o+=2}return new Uint8Array(buf)}
+// deflate where the browser can (3MF and STL shrink 3-5×), stored otherwise
+async function zipz(files){if(typeof CompressionStream!=='function')return zip(files);const en=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const d=typeof f.data==='string'?en.encode(f.data):f.data,nmb=en.encode(f.name),c=crc(d),z=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,8,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,c,true);h.setUint32(18,z.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nmb.length,true);parts.push(h,nmb,z);
+    const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x0800,true);e.setUint16(10,8,true);e.setUint16(14,0x21,true);
+    e.setUint32(16,c,true);e.setUint32(20,z.length,true);e.setUint32(24,d.length,true);e.setUint16(28,nmb.length,true);e.setUint32(42,off,true);cen.push(e,nmb);off+=30+nmb.length+z.length}
+  const cs=cen.reduce((s,x)=>s+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'application/zip'})}
+const slug=()=>name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+// numbered pieces, packed on the bed: one object per colour, so Split to objects gives the single pieces
+async function piecesExport(kind){const t=slug(),bs=data.blocks,gs=[...new Set(bs.map(b=>b.group))].sort(),pk=packed(bs,BASE.bed),cols=gs.map(g=>pal[g-1]);
+  const per=gs.map((g,i)=>({g,ext:i+1,mesh:meshOf(bs.filter(b=>b.group===g),pk.at)})),F=[];
+  if(kind==='3mf')F.push({name:`${t}/${t}-pieces.3mf`,data:await zipz(tmf(per.map(p=>({name:`Colour 0${p.g}`,at:[0,0,0],parts:[{name:`Colour 0${p.g}`,mesh:p.mesh,ext:p.ext}]})),cols,name)).then(b=>b.arrayBuffer()).then(a=>new Uint8Array(a))});
+  else for(const p of per)F.push({name:`${t}/STL/COLOUR_0${p.g}.stl`,data:stlOf(p.mesh)});
+  F.push({name:`${t}/LAYOUT/layout.svg`,data:svg(false)},{name:`${t}/README.txt`,data:`${name}: ${bs.length} numbered pieces in ${gs.length} colours, packed on a ${BASE.bed} mm bed, units mm.
+Filaments: ${per.map(p=>`${p.ext} = colour 0${p.g} ${pal[p.g-1]}`).join(', ')}.
+${kind==='3mf'?`${t}-pieces.3mf  one object per colour, filament already assigned. Right-click an object > Split > To objects for single pieces.`:`STL/  one file per colour, all in one shared bed layout: import them together and they do not overlap.`}
+${pk.shared?'All colours share one plate.':`They do not all fit one ${BASE.bed} mm bed, so each colour is packed on a bed-sized area of its own: press Arrange (A) to give each its own plate.`}
+${pk.over?`${pk.over} pieces of a colour still run past its bed: Split > To objects on that colour, then Arrange.\n`:''}Numbers are debossed under each piece. LAYOUT/layout.svg is the 1:1 numbered map for gluing them onto the board.
+`});return{blob:await zipz(F),file:t+(kind==='3mf'?'-pieces-3mf.zip':'-pieces-stl.zip')}}
+// the whole board on its base, no numbers: built again without them, the base cut into bed-sized tiles along the gaps
+async function boardExport(kind){const t=slug(),d=await build(0,{bed:BASE.bed}),h=BASE.h,bs=d.blocks,gs=[...new Set(bs.map(b=>b.group))].sort(),ext=g=>gs.indexOf(g)+1,bx=gs.length+1;
+  const objs=[];let x=10;
+  for(const[k,tl]of d.base.tiles.entries()){const base=baseMesh(tl.loops,h),b=bbox(base.P),one=d.base.tiles.length===1;
+    const at=one?[BASE.bed/2-(b.x0+b.x1)/2,BASE.bed/2-(b.y0+b.y1)/2,h]:[x-b.x0,10-b.y0,h];x+=b.x1-b.x0+20;
+    const pcs=tl.pcs.map(i=>bs[i]),nmT=one?'Board':`Tile ${k+1}`;
+    objs.push({name:nmT,at,parts:[{name:'Base',mesh:base,ext:bx},...gs.filter(g=>pcs.some(b=>b.group===g)).map(g=>({name:`Colour 0${g}`,mesh:meshOf(pcs.filter(b=>b.group===g)),ext:ext(g)}))]})}
+  const note=`${name}: whole board on a ${h} mm base, ${objs.length===1?'one piece':objs.length+' tiles cut along the gaps to fit a '+BASE.bed+' mm bed'}${d.base.fits?'':' (some tiles are still larger than the bed: lower the board size or raise the bed size)'}.
+Filaments: ${gs.map(g=>`${ext(g)} = colour 0${g} ${pal[g-1]}`).join(', ')}, ${bx} = base ${board}. No numbers.`;
+  if(kind==='3mf'){const f=tmf(objs,[...gs.map(g=>pal[g-1]),board],name);f.push({name:'Metadata/README.txt',data:note});return{blob:await zipz(f),file:t+'-board.3mf'}}
+  const F=[];for(const o of objs)for(const p of o.parts)F.push({name:`${t}/${o.name.replace(' ','_').toUpperCase()}/${p.name.replace(' ','_').toLowerCase()}.stl`,data:stlOf(moved(p.mesh,o.at))});
+  F.push({name:`${t}/README.txt`,data:note+`\nEach folder is one ${objs.length===1?'board':'tile'}: import its STLs together as one object with parts, then give each part its filament.\n`});return{blob:await zipz(F),file:t+'-board-stl.zip'}}
+async function exportAs(k){if(!data)return;const st=$('#status');st.textContent='Exporting…';
+  try{let r;if(k==='step'){const p=pack();r={blob:p.blob,file:p.t+'-step.zip'}}else if(k.startsWith('board'))r=await boardExport(k.slice(6));else r=await piecesExport(k);await give(r.file,r.blob)}
+  catch(e){st.textContent='Export failed: '+(e&&e.message||e)}}
+const xm=$('#xm'),xmShow=on=>{xm.hidden=!on;$('#dlzip').setAttribute('aria-expanded',on)};$('#dlzip').setAttribute('aria-haspopup','menu');
+$('#dlzip').onclick=e=>{e.stopPropagation();xmShow(xm.hidden);if(!xm.hidden)xm.querySelector('button').focus()};
+for(const b of xm.querySelectorAll('button'))b.onclick=()=>{xmShow(false);exportAs(b.dataset.x)};
+document.addEventListener('click',e=>{if(!xm.hidden&&!xm.contains(e.target))xmShow(false)});xm.addEventListener('keydown',e=>{if(e.key==='Escape'){xmShow(false);$('#dlzip').focus()}});
+for(const[k,id,lo,hi]of[['h','bh',1,20],['bed','bed',120,500]]){const r=$('#'+id),nb=$('#'+id+'n'),set=v=>{v=Math.min(hi,Math.max(lo,+v));if(!isFinite(v))return;BASE[k]=v;r.value=nb.value=v;fill(r);saveBase();if(data&&R&&k==='h')draw3d()};
+  r.value=nb.value=BASE[k];fill(r);r.oninput=()=>set(r.value);nb.onchange=()=>set(nb.value)}
+$('#tdim').setAttribute('aria-pressed',BASE.dims);$('#tdim').onclick=()=>{BASE.dims=!BASE.dims;saveBase();$('#tdim').setAttribute('aria-pressed',BASE.dims);if(R&&R.dims){R.dims.visible=BASE.dims;R.draw()}};
 $('#dlsvg').onclick=()=>{if(data)give(name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-layout.svg',new Blob([svg(false)],{type:'image/svg+xml'}))};
 // ---- Pattern lab tab: the lab page in a frame, loaded on first visit; it hands designs back through openLab ----
 const mode=lab=>{document.body.classList.toggle('labm',lab);$('#mgen').setAttribute('aria-pressed',!lab);$('#mlab').setAttribute('aria-pressed',lab);
@@ -2184,7 +2333,7 @@ const mode=lab=>{document.body.classList.toggle('labm',lab);$('#mgen').setAttrib
 $('#mgen').onclick=()=>mode(false);$('#mlab').onclick=()=>mode(true);
 function openLab(n,c){if(n in PRESETS&&!String(PRESETS[n]).includes('made in Paragami 2'))n+=' (lab)';PRESETS[n]=c;try{localStorage.setItem('paragami-lab',JSON.stringify({name:n,code:c}))}catch{}mode(false);load(n)}
 addEventListener('message',e=>{const o=e.data&&e.data.p2open;if(e.source===$('#labf').contentWindow&&o&&typeof o.name==='string'&&typeof o.code==='string')openLab(o.name.slice(0,60),o.code)});
-window.__paragami={openLab,mode,pack,step,stl,dxf,svg,get data(){return data},run,code,load:k=>load(k),presets:()=>Object.keys(PRESETS),get fx(){return fx},picLoad,sample,tab:v=>tab(v),fxPanel};
+window.__paragami={openLab,mode,pack,step,stl,dxf,svg,tmf,exportAs,piecesExport,boardExport,build,baseMesh,BASE,get data(){return data},run,code,load:k=>load(k),presets:()=>Object.keys(PRESETS),get fx(){return fx},picLoad,sample,tab:v=>tab(v),fxPanel};
 
 // ---- tabs, presets, start ----
 const tab=v=>{view=v;const on3d=v==='3d'||v==='under';for(const[b,w]of[['#t3d','3d'],['#tund','under'],['#tlay','lay'],['#tdrw','draw']])$(b).setAttribute('aria-pressed',v===w);
