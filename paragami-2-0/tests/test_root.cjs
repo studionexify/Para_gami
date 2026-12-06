@@ -1,6 +1,6 @@
 // Generator export with the cut-through perf() primitive: build a script, run every export kind, expect non-empty downloads.
 const { open } = require('./pw_helper.cjs'); const path = require('path'), os = require('os'), fs = require('fs');
-const INDEX = path.resolve(__dirname, '../index.html'), OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pgexp-'));
+const INDEX = require('./pw_helper.cjs').APP, OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pgexp-'));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) { fails++; process.exitCode = 1; } };
 const script = `let width = 300;
 let height = 300;

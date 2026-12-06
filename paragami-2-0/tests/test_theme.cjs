@@ -1,6 +1,6 @@
 // Theme toggle: Blender dark default, light toggle, persistence, tab tooltips.
 const { open } = require('./pw_helper.cjs'); const path = require('path'), os = require('os'), fs = require('fs');
-const INDEX = path.resolve(__dirname, '../index.html'), SHOTS = process.env.PG_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'pgshots-'));
+const INDEX = require('./pw_helper.cjs').APP, SHOTS = process.env.PG_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'pgshots-'));
 const MN = async (page, m, i) => { await page.click('#menus .mn:nth-child(' + m + ') .mb'); await page.click('#menus .mn:nth-child(' + m + ') .mp button:has-text("' + i + '")'); };
 let fails = 0; const ok = (c, n) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) { fails++; process.exitCode = 1; } };
 (async () => {

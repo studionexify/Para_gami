@@ -165,7 +165,17 @@ def main():
     s = swap(s, "const CAT={'Parts & flows':[", "const CAT={Pattern:['Pattern'],'Parts & flows':[", 'picker groups')
 
     # ---- 7. scripts after the page script: host bridge, column width, menus, panel, mount ----
-    for sid, body in (('pg-host', rd('generator/host.js')), ('pg-lw', rd('generator/lw.js')), ('pg-menus', rd('generator/menus.js')),
+    # host.js goes inside the page script's own block (its let/const bindings are not global), just before the block closes
+    PS = "<script>\n{\nconst $=s=>document.querySelector(s);"
+    a = once(s, PS, 'page script start')
+    e = s.index('\n}\n</script>', a)
+    H0, H1 = '\n/*PG:begin-host*/\n', '\n/*PG:end-host*/'
+    if H0 in s[a:e]:
+        i = s.index(H0, a)
+        s = s[:i] + H0 + rd('generator/host.js').rstrip('\n') + H1 + s[s.index(H1, i) + len(H1):]
+    else:
+        s = s[:e] + H0 + rd('generator/host.js').rstrip('\n') + H1 + s[e:]
+    for sid, body in (('pg-lw', rd('generator/lw.js')), ('pg-menus', rd('generator/menus.js')),
                       ('pg-panel', rd('pattern/panel.js')), ('pg-mount', rd('pattern/mount.js'))):
         s = put(s, '<script id="%s">' % sid, '</script>\n', body.rstrip('\n') + '\n', '</body>', 'body end')
 

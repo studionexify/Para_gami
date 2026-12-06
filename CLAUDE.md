@@ -14,3 +14,8 @@ After any edit run `node build.mjs` (writes `dist/`).
 5. **Show the real overhang angle.** The app reports the measured overhang (from vertical, from the real mesh) per piece and overall against a user limit, so bending, leaning or twisting can be tuned to avoid supports.
 
 Also: every wall, ribbon, groove rib or line is at least 0.8 mm wide; the controls run Part → Board → Flow (the Part tab shapes one element with `part()`, the Board tab sizes the board and its pattern scale, the Flow tab lays parts out); overhang past the limit is flagged, never blocking; parts keep 0.8 mm clearance above the base; tops follow one wave; everything is numbered; patterns are original; default board 300 × 300 mm.
+
+## Pattern design (right column)
+
+- A *Pattern design* is a normal script: a `// @pattern {json}` line plus a loop over `PG.cellsFor`; it uses `block()`/`perf()` and so keeps every rule above. Source: `paragami-2-0/src/` (engine, panel, host); `paragami-2-0/src/patch_generator.py` is the only way it enters `generator/index.html`. Run it after editing the sources, then `node build.mjs`.
+- Rule 1 holds for every board shape, present and future: the Boundary only decides where the marks go; cells outside it stay as plain base blocks, so the whole board outline is always covered.

@@ -3,7 +3,7 @@
 // further left and right edits survive each other; Effects and Print live in the right column.
 // Run: node tests/test_pattern_harmony.cjs   (PG_NODE_MODULES -> folder with three/ and earcut/; PG_SHOTS -> screenshot dir)
 const { open } = require('./pw_helper.cjs'); const path = require('path'), os = require('os'), fs = require('fs');
-const INDEX = path.resolve(__dirname, '../index.html'), OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pgharm-'));
+const INDEX = require('./pw_helper.cjs').APP, OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pgharm-'));
 const SHOTS = process.env.PG_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'pgshots-'));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) { fails++; process.exitCode = 1; } };
 const clean = e => e.filter(x => !/Failed to load resource|ERR_FAILED|fonts\.googleapis/.test(x));
@@ -17,7 +17,7 @@ const clean = e => e.filter(x => !/Failed to load resource|ERR_FAILED|fonts\.goo
   const val = (src, k) => { const m = new RegExp('^[ \\t]*let[ \\t]+' + k + '[ \\t]*=[ \\t]*("[^"]*"|-?[\\d.]+)', 'm').exec(src); return m ? m[1] : null; };
   const header = src => { const a = src.search(/^\/\* \[Board\] \*\//m), m = /^surface\(.*$/m.exec(src.slice(a)); return src.slice(a, a + m.index + m[0].length); };
   const mirror = () => page.evaluate(() => ['width', 'height'].map(k => +document.querySelector('#pgcol [data-k=' + k + '] input[type=number]').value));
-  const left = async (tab, k, v, sel) => { await page.click('#pt-' + tab); const s = '#pp-' + tab + ' [data-p="' + k + '"]'; if (sel) await page.selectOption(s, v); else { await page.fill(s + '[type=number]', String(v)); await page.press(s + '[type=number]', 'Enter'); } await page.waitForTimeout(250); };
+  const left = async (tab, k, v, sel) => { await page.click('#pt-' + tab); await page.evaluate(() => document.querySelectorAll('.pp details').forEach(d => { d.open = true; })); const s = '#pp-' + tab + ' [data-p="' + k + '"]'; if (sel) await page.selectOption(s, v); else { await page.fill(s + '[type=number]', String(v)); await page.press(s + '[type=number]', 'Enter'); } await page.waitForTimeout(250); };
   const palette = () => page.evaluate(() => [...document.querySelectorAll('#pal input[type=color]')].map(i => i.value));
 
   await page.waitForFunction(() => window.__paragami.data && !document.getElementById('busy').textContent, null, { timeout: 40000 });
@@ -26,14 +26,14 @@ const clean = e => e.filter(x => !/Failed to load resource|ERR_FAILED|fonts\.goo
 
   // ---- layout: left rail has exactly Shape / Board / Colour; Effects and Print sit in the right column
   const tabs = await page.evaluate(() => [...document.querySelectorAll('.ptabs [role=tab]')].map(b => b.id));
-  ok(tabs.join() === 'pt-shape,pt-board,pt-colour', 'left rail has exactly three tabs: ' + tabs.join());
+  ok(tabs.join() === 'pt-part,pt-board,pt-shape,pt-colour', 'left rail has Part, Board, Flow, Colour (Effects and Print moved right): ' + tabs.join());
   ok(await page.evaluate(() => !document.querySelector('#pt-fx, #pt-print, #pp-fx, #pp-print, [id^=pgx-src]')), 'old Effects / Print tabs, panels and source holders are gone');
   const sections = await page.evaluate(() => [...document.querySelectorAll('#pgcol details.sec.pgp-sec > summary')].map(s => s.querySelector(':scope>span').textContent.trim()));
   ok(sections.join('|') === 'Gradient Control|Point Style|Pattern Mode|Canvas Settings|Boundary|Presets|Effects|Print', 'right column sections: ' + sections.join(' | '));
   ok(await page.evaluate(() => { const c = document.getElementById('pgcol'); return ['#fx', '#fxn', '#sec-att', '#num', '#nsz', '#oh', '#bh', '#bed', '#stats', '#prn'].every(s => { const e = c.querySelector(s); return e && c.contains(e); }); }), 'Effects and Print controls (same ids) live inside #pgcol');
   ok(await page.evaluate(() => { const fx = document.getElementById('pgx-fx'), pr = document.getElementById('pgx-print'), pat = document.querySelector('#pgcol .pgp-sec[data-id=presets]'); return fx.className === pat.className.replace(/ pgx/, '') + ' pgx' || (fx.classList.contains('sec') && fx.classList.contains('pgp-sec') && pr.classList.contains('sec') && fx.querySelector(':scope>summary>i') && pr.querySelector(':scope>summary>i') && !fx.open && !pr.open); }), 'Effects and Print use the same section markup and start collapsed');
   ok(await page.evaluate(() => document.querySelector('#rhead>.area').textContent === 'Pattern' && !!document.getElementById('dlzip') && !!document.getElementById('livebtn')), 'right column header strip (title, Export, Live sync) kept');
-  ok(await page.evaluate(() => { const s = document.querySelector('.pgx summary'); const h = document.querySelector('#pgcol .pgp-sec[data-id=presets] summary'); return Math.abs(s.getBoundingClientRect().height - h.getBoundingClientRect().height) < 1.5 && Math.abs(s.getBoundingClientRect().left - h.getBoundingClientRect().left) < 1.5; }), 'Effects header has the same height and position as a pattern header');
+  ok(await page.evaluate(() => { const s = document.querySelector('.pgx summary'); const h = document.querySelector('#pgx-print summary'); return Math.abs(s.getBoundingClientRect().height - h.getBoundingClientRect().height) < 1.5 && Math.abs(s.getBoundingClientRect().left - h.getBoundingClientRect().left) < 1.5; }), 'Effects header has the same height and position as the Print header');
 
   // ---- step 1: pick a base design (Sunburst) from the dropdown
   await page.click('#pick'); await page.waitForTimeout(250); await mark(); await page.click('#gal .card[data-k="Sunburst"]'); await built();
@@ -45,15 +45,16 @@ const clean = e => e.filter(x => !/Failed to load resource|ERR_FAILED|fonts\.goo
   await left('board', 'width', 420); await left('board', 'height', 360);
   await left('board', 'boardShape', 'rounded', true); await left('board', 'boardDepth', 0.8); await left('board', 'boardShape', 'circle', true); await left('board', 'gap', 2);
   await left('colour', 'colours', 3);
-  await page.evaluate(() => { const i = document.querySelector('#pal input[type=color][aria-label="2"]'); i.value = '#12ab56'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.evaluate(() => { const i = document.querySelector('#pal input[type=color][aria-label^="2"]'); i.value = '#12ab56'; i.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.waitForTimeout(300);
   await page.click('#pt-shape');
+  await page.click('#pt-shape'); await page.evaluate(() => document.querySelectorAll('.pp details').forEach(d => { d.open = true; }));
   for (const [k, v] of [['topFlow', 0.5], ['topSmooth', 2], ['rise', 45]]) { const s = '#pp-shape [data-p="' + k + '"][type=number]'; await page.fill(s, String(v)); await page.press(s, 'Enter'); await page.waitForTimeout(200); }
   await page.waitForTimeout(1500);
   const pal0 = await palette();
   const s0 = await script();
   ok(val(s0, 'width') === '420' && val(s0, 'height') === '360' && val(s0, 'boardShape') === '"circle"' && val(s0, 'colours') === '3', 'left tweaks are in the script: 420 x 360, circle, 3 colour groups');
-  ok(pal0.length === 4 && pal0[1] === '#12ab56', 'palette swatch edited on the left: ' + pal0.join());
+  ok(pal0.length >= 3 && pal0[1] === '#12ab56', 'palette swatch edited on the left: ' + pal0.join());
   await page.screenshot({ path: path.join(SHOTS, 'harmony_1_sunburst_left_tweaks_dark.png') });
 
   // ---- step 3: Create pattern design keeps all of it

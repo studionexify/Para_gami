@@ -1060,7 +1060,9 @@ function script(spec, base) {
     : 'block(c, { h: base + rise * s.h, top, gap, tilt: s.tilt, group: bands(s.h, colours) });';
   const tail = 'const pspec = Object.assign(' + js + ', { seed: pseed });\n' +
     'const pfield = PG.sample(pspec, width, height);\n' +
-    'for (const c of PG.cellsFor(pspec, width, height)) {\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
+    '// Rule 1 (fill the board): the Boundary only decides where the marks go; cells outside it stay as plain base blocks, so the whole board outline is covered.\n' +
+    'const pin = PG.inBoundary(pspec, width, height);\n' +
+    'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n  if (!pin(c.x, c.y)) { block(c, { h: base, top, gap, group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
   // Regenerating from an existing pattern script: keep every slider line (and any edits above the loop), rewrite only the stored design and the loop.
   if (typeof base === 'string' && /^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(base) && /^const pspec = /m.test(base)) {
     const head = base.slice(0, base.search(/^const pspec = /m))
@@ -1092,6 +1094,8 @@ function parse(text) {
 
 return {
   version: 1, MAXCELLS: MAXC, MODES, defaults, points, cells, field, gradient, sample, stats, script, parse,
+  inBoundary: (spec, W, H) => { const wo = windowOf(norm(spec), W, H); return (x, y) => wo.none || (wo.custom ? pointInPoly(wo.custom, x, y) : outsideDist(wo.win, x, y) <= 0); },
+  fillSpec: spec => Object.assign({}, norm(spec), { boundary: { type: 'none', method: 'center', scale: 1, offset: 0, offx: 0, offy: 0 } }), // same cells, no window: they always fill the canvas
   cellsFor: (spec, W, H) => cells(spec, W, H), // the integrator replaces this inside the Generator (wraps each poly with __cell)
   util: { norm, noise: (x, y, s) => vnoise(x, y, s), fbm, mulberry32, crPoly, voronoi }
 };

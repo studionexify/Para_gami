@@ -15,9 +15,9 @@ The Paragami Generator with a Blender-style three-column layout. The original Pa
 +----------------+-------------------------------+---------------------+
 ```
 
-Flow: pick a base design (drop-down on top) > basic edits on the left (**Shape**, **Board** size and outline, **Colour**) > advanced edits on the right (pattern, **Effects**, **Print**) on the same board in the centre. The left rail keeps exactly Shape, Board and Colour (a future "Part shape" tab is one more `.ptabs` button plus one `.pp` panel, see the comment in `index.html`); everything advanced lives in the right column.
+Flow: pick a base design (drop-down on top) > basic edits on the left (**Shape**, **Board** size and outline, **Colour**) > advanced edits on the right (pattern, **Effects**, **Print**) on the same board in the centre. The left rail is main's own Part, Board, Flow and Colour tabs; everything advanced lives in the right column.
 
-- `index.html`: the whole Generator, one self-contained file; the repo file is the source of truth (the old `src/patch_*.py` build scripts are gone).
+- The app is the repo's `generator/index.html` (one self-contained file, main's script-driven block engine). It is the source of truth; `paragami-2-0/index.html` no longer exists. The Pattern module, host bridge, menus, left-column handle and Blender layout are spliced in by `python3 src/patch_generator.py` (idempotent, anchored, `--check`), never by hand.
 - Column widths are draggable (left handle `--lw`, right splitter `--sw`, `--pgh` when stacked; View > Reset layout). Below 1100 px the columns stack.
 - Theme: Blender dark by default, light via View > Switch theme (`window.pgTheme(t)`).
 
@@ -52,17 +52,17 @@ The right column is a SolidVents-style pattern panel and the centre has a 2D pat
 
 ### Source of truth and how it is spliced
 
-`src/pattern/` holds `engine.js` (pure, one IIFE exposing `PG`), `panel.js`, `panel.css` and `mount.js` (host wiring onto `__paragami`). `python3 src/patch_pattern.py` inlines them into `index.html` (idempotent, fails loudly when an anchor is missing, `--check` reports whether the page is up to date): engine.js goes twice (Worker engine text, plus `PG.cellsFor` using `__cell` / `__keep`; and a page script for the 2D editor), panel.css into a `<style>`, panel.js and mount.js into `<script>`s, and it registers the `Pattern` design. After editing anything in `src/pattern/` run the script and commit `index.html`. See [docs/pattern-contract.md](docs/pattern-contract.md) for the `PG` API, spec schema and host object, and `docs/solidvents-behavior.md` for the behaviour reference.
+`src/pattern/` holds `engine.js` (pure, one IIFE exposing `PG`), `panel.js`, `panel.css` and `mount.js` (host wiring onto `__paragami`). `python3 src/patch_generator.py` inlines them into `generator/index.html` (host bridge `src/generator/host.js`, menus, `lw.js`, `layout.css`) (idempotent, fails loudly when an anchor is missing, `--check` reports whether the page is up to date): engine.js goes twice (Worker engine text, plus `PG.cellsFor` using `__cell` / `__keep`; and a page script for the 2D editor), panel.css into a `<style>`, panel.js and mount.js into `<script>`s, and it registers the `Pattern` design. After editing anything in `src/pattern/` run the script and commit `index.html`. See [docs/pattern-contract.md](docs/pattern-contract.md) for the `PG` API, spec schema and host object, and `docs/solidvents-behavior.md` for the behaviour reference.
 
 ## Other files
 
-- `src/perf_src.js`: the `perf()` cut-through engine primitive (already inside the engine text in `index.html`).
-- `src/blender.css`, `src/skin.css`, `src/fonts/`: the Blender theme, the compact skin and Inter 11 px, already inlined in `index.html` (reference copies).
+- `src/perf_src.js`: the `perf()` cut-through engine primitive (already inside the engine text in `generator/index.html`).
+- `src/blender.css`, `src/skin.css`, `src/fonts/`: the Blender theme, the compact skin and Inter 11 px, reference copies (the live layout is `src/generator/layout.css`).
 - `docs/`: contract and behaviour notes.
 
 ## Tests (`tests/`)
 
-Playwright (Chromium, launched with `--no-sandbox`), against `index.html` via `file://`. three.js and earcut are served from a local `node_modules`: `PG_NODE_MODULES=/path/to/node_modules`. Set `PG_SHOTS` to keep screenshots.
+Playwright (Chromium, launched with `--no-sandbox`), against `generator/index.html` via `file://` (set `PG_APP=/path/to/dist/generator/index.html` to test the minified build). three.js and earcut are served from a local `node_modules`: `PG_NODE_MODULES=/path/to/node_modules`. Set `PG_SHOTS` to keep screenshots.
 
 - `test_resp.cjs`: layout, menus, column drags, responsive stacking, 3D/2D toggle, script/live hooks.
 - `test_theme.cjs`: dark/light toggle and persistence.

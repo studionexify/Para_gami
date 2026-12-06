@@ -3,7 +3,7 @@ const path = require('path');
 // earcut ships with three.js tooling; point PG_NODE_MODULES at a node_modules folder that has it.
 const earcut = require((process.env.PG_NODE_MODULES || '/tmp/claude-0/s/332193745801/scratchpad/work/node/node_modules') + '/earcut');
 // the Generator's engine text, straight from the page
-const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+const html = fs.readFileSync(require('./pw_helper.cjs').APP, 'utf8');
 const eng = html.match(/<script type="text\/plain" id="engine">([\s\S]*?)<\/script>/)[1];
 function tris(p, fi) {   // same logic as the Generator's _e()
   const f = p.F[fi], out = [];

@@ -12,7 +12,7 @@ async function open(file, opts = {}) {
   const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1500, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message + (process.env.PG_STACK ? ' @ ' + (e.stack || '').split('\n').slice(1, 4).join(' | ') : '')));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await page.route('**/*', route => {
     const u = route.request().url();
@@ -23,4 +23,6 @@ async function open(file, opts = {}) {
   await page.goto('file://' + file + (opts.query || ''));
   return { browser, page, errors };
 }
-module.exports = { open };
+// the Generator under test: the repo's generator/index.html (the pattern module is spliced in by src/patch_generator.py)
+const APP = process.env.PG_APP || path.resolve(__dirname, '../../generator/index.html');
+module.exports = { open, APP };

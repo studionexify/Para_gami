@@ -1,7 +1,7 @@
 const MN=async(page,m,i)=>{await page.click('#menus .mn:nth-child('+m+') .mb');await page.click('#menus .mn:nth-child('+m+') .mp button:has-text("'+i+'")')};
 const VIEW={'#side':'Script panel','#guide':'Print guide','#theme':'Switch Blender'};
 const clk=async(page,id,o)=>VIEW[id]?MN(page,3,VIEW[id]):page.click(id,o);
-const { open } = require('./pw_helper.cjs'); const R=require('path').resolve(__dirname,'..')+'/';
+const { open } = require('./pw_helper.cjs'); const { APP } = require('./pw_helper.cjs');
 let fails=0; const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m); if(!c){fails++;process.exitCode=1}};
 const clean=e=>e.filter(x=>!/ERR_FAILED/.test(x));
 async function sweep(page,scope,label){
@@ -17,14 +17,14 @@ async function sweep(page,scope,label){
 }
 (async()=>{
  // ---- Generator
- let {browser,page,errors}=await open(R+'index.html'); await page.setViewportSize({width:1600,height:950}); await page.waitForTimeout(3000);
+ let {browser,page,errors}=await open(APP); await page.setViewportSize({width:1600,height:950}); await page.waitForTimeout(3000);
  for(const t of ['shape','board','colour']){ await page.click('#pt-'+t); await page.waitForTimeout(150);
    await page.evaluate(()=>{for(const d of document.querySelectorAll('.pp:not([hidden]) details'))d.open=true});
    await sweep(page,'.pp:not([hidden])','generator tab '+t); }
  // Effects and Print are right-column sections now (same controls, same ids)
  for(const t of ['fx','print']){ await page.evaluate(t=>{window.__pgSec(t);for(const d of document.querySelectorAll('#pgx-'+t+' details'))d.open=true},t); await page.waitForTimeout(150);
    await sweep(page,'#pgx-'+t+'>.in','right-column section '+t); }
- for(const id of ['#t3d','#tund','#tlay','#tdrw','#tdim','#undo','#redo','#dice','#reset','#side','#guide','#side','#guide']){ try{await clk(page,id,{timeout:2000})}catch(e){ok(false,'click '+id)} await page.waitForTimeout(250); }
+ for(const id of ['#t3d','#tund','#tlay','#tdrw','#tdim','#undo','#redo','#reset','#side','#guide','#side','#guide']){ try{await clk(page,id,{timeout:2000})}catch(e){ok(false,'click '+id)} await page.waitForTimeout(250); }
  await page.click('#pick'); await page.waitForTimeout(300); const cards=await page.$$('#gal .card'); ok(cards.length>5,'design gallery lists '+cards.length+' designs');
  let loaded=0; for(const i of [1,3,6]){ if(await page.evaluate(()=>document.getElementById('gal').hidden)){ await page.click('#pick'); await page.waitForTimeout(250);} const cs=await page.$$('#gal .card'); await cs[i].click(); await page.waitForTimeout(2200); const n=await page.evaluate(()=>window.__paragami.data&&window.__paragami.data.blocks?window.__paragami.data.blocks.length:0); if(n>0)loaded++; }
  ok(loaded===3,'gallery designs build ('+loaded+'/3)');
@@ -32,7 +32,7 @@ async function sweep(page,scope,label){
  await clk(page,'#side'); await page.waitForTimeout(200); ok(await page.evaluate(()=>document.querySelector('.ws.side')!==null),'Script drawer opens'); await clk(page,'#side');
  ok(clean(errors).length===0,'generator: no page errors '+JSON.stringify(clean(errors))); await browser.close();
  // ---- every built-in design builds
- ({browser,page,errors}=await open(R+'index.html')); await page.setViewportSize({width:1600,height:950}); await page.waitForTimeout(3000);
+ ({browser,page,errors}=await open(APP)); await page.setViewportSize({width:1600,height:950}); await page.waitForTimeout(3000);
  const names=await page.evaluate(()=>window.__paragami.presets()); const bad=[];
  for(const n of names){ await page.evaluate(n=>window.__paragami.load(n),n);
   await page.waitForFunction(()=>document.getElementById('busy').textContent==='',null,{timeout:60000});

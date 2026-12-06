@@ -1,7 +1,7 @@
 // Layout: tools left | viewport centre | Pattern column right; menus, column drags, responsive stacking, 3D/2D toggle.
 // Run: node tests/test_resp.cjs   (PG_NODE_MODULES -> folder with three/ and earcut/; PG_SHOTS -> screenshot dir)
 const { open } = require('./pw_helper.cjs'); const path = require('path'), os = require('os'), fs = require('fs');
-const INDEX = path.resolve(__dirname, '../index.html'), SHOTS = process.env.PG_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'pgshots-'));
+const INDEX = require('./pw_helper.cjs').APP, SHOTS = process.env.PG_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'pgshots-'));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) { fails++; process.exitCode = 1; } };
 (async () => {
   const { browser, page } = await open(INDEX); const errs = [];
@@ -15,7 +15,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(g.exp.x >= g.pg.x && g.exp.y < g.pg.y && g.live.x >= g.pg.x && g.live.y < g.pg.y, 'Export and Live sync sit above the Pattern column');
   ok(await page.evaluate(() => document.querySelector('#rhead>.area').textContent === 'Pattern' && document.querySelector('.left>.area').textContent === 'Generator tools'), 'column titles');
   ok(await page.evaluate(() => !document.querySelector('iframe') && !window.__paragami.mode && !window.__paragami.setFx), 'no lab iframe or lab bridge left');
-  ok(await page.evaluate(() => !document.getElementById('pgcol').textContent.includes('Pattern panel loading') && document.querySelectorAll('#pgcol .pgp-sec').length === 8 && document.querySelectorAll('.ptabs [role=tab]').length === 3), 'pattern panel mounted in #pgcol (six pattern sections + Effects + Print); left rail has three tabs');
+  ok(await page.evaluate(() => !document.getElementById('pgcol').textContent.includes('Pattern panel loading') && document.querySelectorAll('#pgcol .pgp-sec').length === 8 && document.querySelectorAll('.ptabs [role=tab]').length === 4), 'pattern panel mounted in #pgcol (six pattern sections + Effects + Print); left rail has four tabs (Part, Board, Flow, Colour)');
   ok(await page.evaluate(() => [...document.querySelectorAll('#menus .mb')].map(b => b.textContent).join()) === 'File,Edit,View,Help', 'menu bar File/Edit/View/Help');
   // 3D / 2D toggle
   ok(await page.evaluate(() => window.__view() === '3d' && document.getElementById('pg2d').hidden && document.getElementById('vw3d').getAttribute('aria-pressed') === 'true'), 'default view is 3D');
@@ -30,7 +30,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await page.click('#menus .mn:nth-child(1) .mb'); ok(await page.evaluate(() => !document.querySelector('#menus .mn:nth-child(1) .mp').hidden), 'File menu opens');
   await page.hover('#menus .mn:nth-child(2) .mb'); ok(await page.evaluate(() => document.querySelector('#menus .mn:nth-child(1) .mp').hidden && !document.querySelector('#menus .mn:nth-child(2) .mp').hidden), 'hover switches menu');
   await page.keyboard.press('Escape'); ok(await page.evaluate(() => [...document.querySelectorAll('.mp')].every(p => p.hidden)), 'Escape closes menus');
-  await page.click('#menus .mn:nth-child(2) .mb'); await page.click('#menus .mn:nth-child(2) .mp button:has-text("Surprise me")'); await page.waitForTimeout(800);
+  await page.click('#menus .mn:nth-child(2) .mb'); await page.click('#menus .mn:nth-child(2) .mp button:has-text("Redo")'); await page.waitForTimeout(800);
   ok(await page.evaluate(() => document.querySelectorAll('.mp:not([hidden])').length === 0), 'menu closes after choosing');
   await page.click('#menus .mn:nth-child(3) .mb'); await page.click('#menus .mn:nth-child(3) .mp button:has-text("Script panel")'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !!document.querySelector('.ws.side')), 'View > Script panel opens the drawer');

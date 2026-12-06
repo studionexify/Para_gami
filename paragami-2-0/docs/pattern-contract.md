@@ -6,7 +6,7 @@ Clean-room rebuild of a SolidVents-style parametric pattern editor, wired into t
 
 - `src/pattern/engine.js`: ONE pure JS module, no DOM, no globals except `Math`. Defines `const PG = (...)` with the API below. It is inlined twice by the integrator: inside the Generator's engine text (so scripts can call it) and in the page (so the 2D canvas calls the exact same code). Two implementations are forbidden.
 - `src/pattern/panel.js` + `src/pattern/panel.css`: right-column UI and the centre 2D editor. Talks to `PG` and to the host through the `host` object (below).
-- `src/patch_pattern.py`: the integrator's only edit path into `index.html`. Idempotent. Agents never hand-edit `index.html`.
+- `src/patch_generator.py`: the only edit path into `generator/index.html`. Idempotent. Agents never hand-edit the spliced regions.
 
 ## Coordinates and units
 

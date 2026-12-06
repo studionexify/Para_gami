@@ -1,7 +1,7 @@
 // Pattern module inside the real Generator page: panel <-> script <-> 3D mesh, both ways.
 // Run: node tests/test_pattern_integration.cjs   (PG_NODE_MODULES -> folder with three/ and earcut/; PG_SHOTS -> screenshot dir)
 const { open } = require('./pw_helper.cjs'); const path = require('path'), os = require('os'), fs = require('fs'), cp = require('child_process');
-const SRC = path.resolve(__dirname, '..'), INDEX = path.join(SRC, 'index.html');
+const SRC = path.resolve(__dirname, '..'), INDEX = require('./pw_helper.cjs').APP;
 const SHOTS = process.env.PG_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'pgshots-'));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) { fails++; process.exitCode = 1; } };
 const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.test(x));
@@ -14,12 +14,12 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
   ok(grab(t0, '/*PG:begin-engine*/\n', '\n/*PG:end-engine*/') === eng, 'Worker engine text carries engine.js byte for byte');
   ok(grab(html.indexOf('<script id="pg-engine">'), '/*PG:begin-engine*/\n', '\n/*PG:end-engine*/') === eng, 'page script carries engine.js byte for byte');
   ok(html.includes('<script id="pg-panel">' + fs.readFileSync(path.join(SRC, 'src/pattern/panel.js'), 'utf8')) && html.includes('<style id="pg-panel-css">' + fs.readFileSync(path.join(SRC, 'src/pattern/panel.css'), 'utf8') + '</style>'), 'panel.js and panel.css inlined unchanged');
-  ok(cp.spawnSync('python3', [path.join(SRC, 'src/patch_pattern.py'), '--check']).status === 0, 'patch_pattern.py --check: index.html is up to date (re-running changes nothing)');
+  ok(cp.spawnSync('python3', [path.join(SRC, 'src/patch_generator.py'), '--check']).status === 0, 'patch_generator.py --check: generator/index.html is up to date (re-running changes nothing)');
 
   const { browser, page, errors } = await open(INDEX);
   await page.setViewportSize({ width: 1500, height: 900 });
   const zmax = () => page.evaluate(() => window.__paragami.data && window.__paragami.data.m.zmax);
-  const stat = () => page.evaluate(() => { const d = window.__paragami.data; return { n: d.blocks.length, z: d.m.zmax, v: d.blocks.reduce((a, b) => a + b.V.length, 0), sz: d.blocks.reduce((a, b) => { for (let i = 2; i < b.V.length; i += 3) a += b.V[i]; return a; }, 0), holes: d.blocks.filter(b => b.hole).length, err: document.getElementById('err').textContent }; });
+  const stat = () => page.evaluate(() => { const d = window.__paragami.data; return { n: d.blocks.length, z: d.m.zmax, v: d.blocks.reduce((a, b) => a + b.V.length, 0), sz: d.blocks.reduce((a, b) => { for (let i = 2; i < b.V.length; i += 3) a += b.V[i]; return a; }, 0), tl: d.blocks.reduce((a, b) => { let lo = 1e9, hi = -1e9; for (let i = 2; i < b.V.length; i += 3) if (b.V[i] > 0.5) { lo = Math.min(lo, b.V[i]); hi = Math.max(hi, b.V[i]); } return a + (hi > lo ? hi - lo : 0); }, 0), holes: d.blocks.filter(b => b.hole).length, err: document.getElementById('err').textContent }; });
   const mark = () => page.evaluate(() => { window.__prev = window.__paragami.data; });
   const built = async () => { await page.waitForFunction(() => window.__paragami.data !== window.__prev && !document.getElementById('busy').textContent, null, { timeout: 25000 }); await page.waitForTimeout(150); return stat(); };
   const script = () => page.evaluate(() => window.__paragami.code.value);
@@ -30,9 +30,10 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
 
   await page.waitForFunction(() => window.__paragami.data && !document.getElementById('busy').textContent, null, { timeout: 25000 });
   await page.waitForTimeout(500);
-  // ---- load, panel, first run
+  // ---- load, panel (the merged Generator starts on its own design; the Pattern design is the first one in the picker)
   ok(clean(errors).length === 0, 'page loads with no errors ' + JSON.stringify(clean(errors)));
-  ok(await page.evaluate(() => document.getElementById('pname').textContent) === 'Pattern', 'first run starts on the Pattern design');
+  await mark(); await page.evaluate(() => window.__paragami.load('Pattern')); await built();
+  ok(await page.evaluate(() => document.getElementById('pname').textContent) === 'Pattern', 'the Pattern design loads from the picker');
   const titles = await page.evaluate(() => [...document.querySelectorAll('#pgcol .pgp-sec>summary')].map(s => s.querySelector('span:not(.pgp-ic)').textContent.trim()));
   ok(titles.length === 8 && titles.slice(6).join() === 'Effects,Print' && /Gradient/.test(titles[0]) && titles.some(t => /Pattern Mode/.test(t)) && titles.some(t => /Canvas/.test(t)) && titles.some(t => /Boundary/.test(t)) && titles.some(t => /Presets/.test(t)), 'right column shows the panel sections: ' + titles.join(' | '));
   ok(/@pattern \{/.test(await script()) && /PG\.cellsFor/.test(await script()), 'the Pattern design script carries @pattern and calls PG');
@@ -84,7 +85,7 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
   // Angle target changes the tilt of the tops (bounding box grows without touching Height)
   await page.click('#pgcol [data-tab=angle]'); await page.click('#pgcol [data-tool=point]'); const pa = await scr(-70, -50); await page.mouse.click(pa.x, pa.y); await page.keyboard.press('Escape');
   await mark(); const sAng = await built();
-  ok(Math.abs(sAng.sz - sMax.sz) > 50 && !sAng.err && /"angle":\{"on":true/.test(await script()), 'Angle controller tilts tops (sum z ' + Math.round(sMax.sz) + ' -> ' + Math.round(sAng.sz) + ')');
+  ok(Math.abs(sAng.tl - sMax.tl) > 5 && !sAng.err && /"angle":\{"on":true/.test(await script()), 'Angle controller tilts tops (top spread ' + Math.round(sMax.tl) + ' -> ' + Math.round(sAng.tl) + ')');
   // underside through-holes use perf()
   await page.click('#pgcol [data-tab=height]');
   await mark(); await page.click('#pgcol [data-k=holes] .knob'); const sHole = await built();
@@ -188,6 +189,15 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
     await page.click('#vw2d'); await page.waitForTimeout(500);
     ok(await page.evaluate(() => { const c = document.querySelector('#pg2d .pgp-cv').getBoundingClientRect(); return c.width > 200 && c.height > 100; }), '2D canvas sized at ' + w);
     await page.click('#vw3d');
+  }
+  // Rule 1 (fill the board): a Boundary window never removes cells, the board stays fully covered
+  await page.setViewportSize({ width: 1500, height: 900 }); await page.evaluate(() => window.__paragami.load('Pattern'));
+  await page.waitForFunction(() => window.__paragami.data && !document.getElementById('busy').textContent, null, { timeout: 90000 }); await page.waitForTimeout(500);
+  const nFull = await page.evaluate(() => window.__paragami.data.blocks.length);
+  for (const bt of ['circle', 'rrect']) {
+    await page.evaluate(t => { window.__prev = window.__paragami.data; const P = window.__paragami; P.setScript(P.code.value.replace('"boundary":{"type":"none"', '"boundary":{"type":"' + t + '"').replace(/"scale":1,/, '"scale":0.5,')); }, bt);
+    await page.waitForFunction(() => window.__paragami.data !== window.__prev && !document.getElementById('busy').textContent, null, { timeout: 90000 }); await page.waitForTimeout(300);
+    ok(await page.evaluate(n => window.__paragami.data.blocks.length === n, nFull), 'Boundary ' + bt + ' at half scale keeps all ' + nFull + ' cells (board stays filled)');
   }
   console.log('screenshots: ' + SHOTS); console.log(fails ? 'FAILURES: ' + fails : 'ALL OK');
   await browser.close();

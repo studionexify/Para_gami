@@ -2785,7 +2785,9 @@ function script(spec, base) {
     : 'block(c, { h: base + rise * s.h, top, gap, tilt: s.tilt, group: bands(s.h, colours) });';
   const tail = 'const pspec = Object.assign(' + js + ', { seed: pseed });\n' +
     'const pfield = PG.sample(pspec, width, height);\n' +
-    'for (const c of PG.cellsFor(pspec, width, height)) {\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
+    '// Rule 1 (fill the board): the Boundary only decides where the marks go; cells outside it stay as plain base blocks, so the whole board outline is covered.\n' +
+    'const pin = PG.inBoundary(pspec, width, height);\n' +
+    'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n  if (!pin(c.x, c.y)) { block(c, { h: base, top, gap, group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
   // Regenerating from an existing pattern script: keep every slider line (and any edits above the loop), rewrite only the stored design and the loop.
   if (typeof base === 'string' && /^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(base) && /^const pspec = /m.test(base)) {
     const head = base.slice(0, base.search(/^const pspec = /m))
@@ -2817,6 +2819,8 @@ function parse(text) {
 
 return {
   version: 1, MAXCELLS: MAXC, MODES, defaults, points, cells, field, gradient, sample, stats, script, parse,
+  inBoundary: (spec, W, H) => { const wo = windowOf(norm(spec), W, H); return (x, y) => wo.none || (wo.custom ? pointInPoly(wo.custom, x, y) : outsideDist(wo.win, x, y) <= 0); },
+  fillSpec: spec => Object.assign({}, norm(spec), { boundary: { type: 'none', method: 'center', scale: 1, offset: 0, offx: 0, offy: 0 } }), // same cells, no window: they always fill the canvas
   cellsFor: (spec, W, H) => cells(spec, W, H), // the integrator replaces this inside the Generator (wraps each poly with __cell)
   util: { norm, noise: (x, y, s) => vnoise(x, y, s), fbm, mulberry32, crPoly, voronoi }
 };
@@ -3887,7 +3891,9 @@ function script(spec, base) {
     : 'block(c, { h: base + rise * s.h, top, gap, tilt: s.tilt, group: bands(s.h, colours) });';
   const tail = 'const pspec = Object.assign(' + js + ', { seed: pseed });\n' +
     'const pfield = PG.sample(pspec, width, height);\n' +
-    'for (const c of PG.cellsFor(pspec, width, height)) {\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
+    '// Rule 1 (fill the board): the Boundary only decides where the marks go; cells outside it stay as plain base blocks, so the whole board outline is covered.\n' +
+    'const pin = PG.inBoundary(pspec, width, height);\n' +
+    'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n  if (!pin(c.x, c.y)) { block(c, { h: base, top, gap, group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
   // Regenerating from an existing pattern script: keep every slider line (and any edits above the loop), rewrite only the stored design and the loop.
   if (typeof base === 'string' && /^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(base) && /^const pspec = /m.test(base)) {
     const head = base.slice(0, base.search(/^const pspec = /m))
@@ -3919,6 +3925,8 @@ function parse(text) {
 
 return {
   version: 1, MAXCELLS: MAXC, MODES, defaults, points, cells, field, gradient, sample, stats, script, parse,
+  inBoundary: (spec, W, H) => { const wo = windowOf(norm(spec), W, H); return (x, y) => wo.none || (wo.custom ? pointInPoly(wo.custom, x, y) : outsideDist(wo.win, x, y) <= 0); },
+  fillSpec: spec => Object.assign({}, norm(spec), { boundary: { type: 'none', method: 'center', scale: 1, offset: 0, offx: 0, offy: 0 } }), // same cells, no window: they always fill the canvas
   cellsFor: (spec, W, H) => cells(spec, W, H), // the integrator replaces this inside the Generator (wraps each poly with __cell)
   util: { norm, noise: (x, y, s) => vnoise(x, y, s), fbm, mulberry32, crPoly, voronoi }
 };
@@ -5032,9 +5040,8 @@ fxPanel();try{const ps=localStorage.getItem('paragami-pic');if(ps)picLoad(ps,fal
 // a saved design whose menu entry was retired keeps working: its own script stands in for the preset
 if(s0&&typeof s0.name==='string'&&typeof s0.code==='string'&&!(s0.name in PRESETS))PRESETS[s0.name]=s0.code;
 if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').textContent=name;code.value=s0.code;if(Array.isArray(s0.pal)&&s0.pal.length&&s0.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c)))pal=s0.pal;if(typeof s0.board==='string')board=s0.board;if(s0.num===false)num.checked=false;run()}else load('Part designer');
-}
-</script>
-<script id="pg-host">/* Host bridge for the pattern module on the Generator page (spliced by src/patch_generator.py after the page script).
+/*PG:begin-host*/
+/* Host bridge for the pattern module on the Generator page (spliced by src/patch_generator.py after the page script).
    Gives window.__paragami what mount.js and the panel need: setScript, on(script|live|view|theme), live, __view, __pgSec,
    plus the 3D / 2D toggle, Live sync button, column splitter and theme switch. Uses the page's own let/const bindings
    (code, name, PRESETS, sig, camFit, run, R) the way the page script itself does. */
@@ -5053,7 +5060,7 @@ if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').tex
   const setScript = (text, nm) => {
     const n = nm ? String(nm).slice(0, 60) : name;
     if (nm) PRESETS[n] = text;
-    name = n; $('#pname').textContent = n; code.value = text; sig = ''; camFit = 0; run(true);
+    name = n; $('#pname').textContent = n; code.value = text; sig = ''; camFit = 0; run(true); save();
   };
 
   let view = '3d';
@@ -5100,6 +5107,8 @@ if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').tex
   Object.defineProperty(P, 'live', { get: () => $('#livebtn').getAttribute('aria-pressed') === 'true' });
   P.code = code;
 })();
+/*PG:end-host*/
+}
 </script>
 <script id="pg-lw">/* Draggable width of the left column (stored in localStorage as pg-lw-gen). Spliced by src/patch_generator.py. */
 (()=>{const K="pg-lw-gen",L=document.querySelector(".ws>.left");if(!L)return;const h=document.createElement("div"),R=document.documentElement,fit=()=>requestAnimationFrame(()=>dispatchEvent(new Event("resize"))),mx=()=>Math.max(200,L.parentElement.getBoundingClientRect().width-260),set=w=>{w=Math.round(Math.min(mx(),Math.max(200,w)));R.style.setProperty("--lw",w+"px");try{localStorage.setItem(K,w)}catch(e){}fit()};h.className="cres";h.tabIndex=0;h.setAttribute("role","separator");h.setAttribute("aria-orientation","vertical");h.setAttribute("aria-label","Resize controls column (arrow keys, double-click resets)");L.appendChild(h);try{const v=+localStorage.getItem(K);v&&R.style.setProperty("--lw",Math.min(mx(),Math.max(200,v))+"px")}catch(e){}h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);h.classList.add("on")};h.onpointermove=e=>{h.classList.contains("on")&&set(e.clientX-L.getBoundingClientRect().left)};h.onpointerup=()=>h.classList.remove("on");h.ondblclick=()=>{R.style.removeProperty("--lw");try{localStorage.removeItem(K)}catch(e){}fit()};h.onkeydown=e=>{const k=e.key==="ArrowLeft"?-16:e.key==="ArrowRight"?16:0;k&&(e.preventDefault(),set(L.getBoundingClientRect().width+k))}})()

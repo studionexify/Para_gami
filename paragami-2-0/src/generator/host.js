@@ -17,7 +17,7 @@
   const setScript = (text, nm) => {
     const n = nm ? String(nm).slice(0, 60) : name;
     if (nm) PRESETS[n] = text;
-    name = n; $('#pname').textContent = n; code.value = text; sig = ''; camFit = 0; run(true);
+    name = n; $('#pname').textContent = n; code.value = text; sig = ''; camFit = 0; run(true); save();
   };
 
   let view = '3d';
