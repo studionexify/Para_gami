@@ -117,6 +117,10 @@ body.labm .bar{position:absolute;top:0;left:0;z-index:30;border-bottom:0;backgro
 .xm button:hover,.xm button:focus-visible{background:var(--pane2)}
 .xm b{display:inline-block;min-width:42px}
 .xm .ps{display:flex;align-items:center;gap:6px;margin:2px 8px 4px;font-size:12px}.xm .ps select,.xm .ps input{font:inherit;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:var(--pane)}.xm .ps input{width:44px}
+.psel{grid-column:1/-1;display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin-top:2px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:3px 8px 3px 4px;font-size:12px;font-weight:600;text-align:left}
+.psel .pth{width:44px;height:34px;flex:none;border-radius:6px;background:var(--card);overflow:hidden;display:grid;place-items:center}.psel .pth svg,.pgal .th svg{width:100%;height:100%}
+.psel span{flex:1}.psel::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.pgal{width:min(600px,calc(100vw - 24px))}.pgal .cards{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.pgal .card{font-size:12px}
 .row select{grid-column:1/-1;width:100%;height:30px;margin-top:2px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:0 8px;font-size:12px}
 .pals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
 .pals button{padding:4px 4px 3px;border:2px solid var(--line);border-radius:10px;background:var(--card);font-size:12px;font-weight:500;display:flex;flex-direction:column;gap:3px;transition:transform .15s,border-color .15s}
@@ -227,6 +231,7 @@ th{font-weight:600}
   </div>
 </header>
 <div class="gal" id="gal" role="dialog" aria-label="Choose a design" hidden></div>
+<div class="gal pgal" id="pgal" role="dialog" aria-label="Choose a starting part" hidden></div>
 
 <iframe class="lab" id="labf" title="Pattern lab"></iframe>
 <div class="ws">
@@ -3203,7 +3208,7 @@ const TABOF=g=>g==='Board'?'board':g==='Colour'?'colour':/^(Part|Walls|Carve)$/.
 const BSH={boardDepth:'rounded squircle star cross ring crescent leaf drop flower cloud gear wavy blob pebble coast photo',boardLobes:'star flower cloud gear wavy',boardSeed:'blob pebble coast',boardOutline:'custom'};
 const relevant=(n,v)=>{if(PREL[n]&&v.partType!=null)return PREL[n](v);const sh=v.boardShape;if(sh==null)return true;if(n in BSH)return BSH[n].split(' ').includes(sh);if(n==='boardTurn')return!['rectangle','circle','rounded','stadium','squircle'].includes(sh);return true};
 function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(p.opts||'')).join('|');
-  if(s===sig){for(const p of P){for(const el of document.querySelectorAll(`[data-p="${p.name}"]`))if(el!==document.activeElement){el.value=p.val;if(el.type==='range')fill(el)}}tidy(P);return}
+  if(s===sig){for(const p of P){for(const el of document.querySelectorAll(`[data-p="${p.name}"]`)){if(el.classList.contains('psel')){const sp=el.querySelector('span');if(sp.textContent!==p.val){sp.textContent=p.val;el.firstChild.textContent='';pthumb(p.val).then(B=>{if(B&&sp.textContent===p.val)el.firstChild.innerHTML=isoSvg(B)})}}else if(el!==document.activeElement){el.value=p.val;if(el.type==='range')fill(el)}}}tidy(P);return}
   sig=s;for(const t of['part','shape','board','colour'])$('#g-'+t).textContent=''; // below, a design's main group (Relief in lab designs) comes first and opens
   if(!P.length){$('#g-shape').innerHTML='<p class="note">No slider lines in the script.</p>';tidy(P);return}
   if(!P.some(p=>TABOF(p.grp)==='part'))$('#g-part').innerHTML='<p class="note">This design builds its own pieces. Pick a design from <b>Part designer</b>, <b>Infinite tiles</b> or <b>Contours</b> in the design menu to shape a single part here, then choose the board and the flow.</p>';
@@ -3226,6 +3231,9 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
       row.append(nb,r)}
     else if(p.opts.length===1&&p.opts[0]==='text'){const tx=document.createElement('input');Object.assign(tx,{type:'text',id,value:p.val,spellcheck:false});tx.dataset.p=p.name;
       tx.onchange=()=>setParam(params().find(q=>q.name===p.name),tx.value);row.append(tx)}
+    else if(p.name==='partType'){const b=document.createElement('button');b.type='button';b.id=id;b.className='psel';b.dataset.p=p.name;b.setAttribute('aria-haspopup','dialog');
+      b.innerHTML='<i class="pth"></i><span></span>';b.querySelector('span').textContent=p.val;pthumb(p.val).then(B=>{if(B&&b.querySelector('span').textContent===p.val)b.firstChild.innerHTML=isoSvg(B)});
+      b.onclick=()=>openPgal(b);row.classList.add('sel');row.append(b,rs)}
     else{const se=document.createElement('select');se.id=id;se.dataset.p=p.name;row.classList.add('sel');
       for(const o of p.opts){const op=document.createElement('option');op.textContent=o;se.append(op)}se.value=p.val;
       se.onchange=()=>setParam(params().find(q=>q.name===p.name),se.value);row.append(se,rs)}
@@ -3769,6 +3777,44 @@ async function openGal(){gal.textContent='';
       b.onclick=()=>{showGal(false);$('#pick').focus();load(k)};b.dataset.k=k;c.append(b)}}
   gal.querySelector('[aria-current]')?.focus();
   for(const b of gal.querySelectorAll('.card')){const B=await thumb(b.dataset.k);if(B&&!gal.hidden)b.firstChild.innerHTML=thumbSvg(B)}}
+// ---- starting-part picker: every part drawn in 3D, grouped like the design menu ----
+const PGRP={Points:['Pyramid 3','Pyramid 4','Pyramid 5','Pyramid 6','Cone','Faceted cone','Shard','Needle','Hooked spike','Flame','Twisted pyramid','Star pyramid','Split pyramid'],
+  Blocks:['Prism','Tilted cube','Ziggurat','Chamfered block','Pillow','Dome','Wedge','Saw-tooth','Louvre'],
+  Hollow:['Cup','Tube','Open box','Funnel','Bell','Crater','Ring','Stepped well','Bubble cell','Closed shell','Pebble shell'],
+  Blades:['Fin','Feather','Scale','Onion scale','Petal','Creased petal','Leaf','Curved blade','Ribbon'],
+  'Carved tiles':['Arc groove tile','Circle dish tile','Triangle dish tile','Pillow cross tile','Ripple tile','Ridge tile','Wave groove tile','Drip ridge tile','Dimple tile','Fish-scale tile','Contour tile'],
+  Organic:['Blob','Pebble','Droplet','Polyp','Coral tube']};
+console.assert(Object.values(PGRP).flat().sort().join()===Object.keys(STARTERS).filter(k=>k!=='Custom').sort().join(),'every starting part sits in one picker group');
+const PTH={};let pq=Promise.resolve();
+// one part on a 60 mm cell, built in its own worker (one at a time); Custom draws the part as it is set now
+function pthumb(k){if(k==='Custom'){const v=Object.fromEntries(params().filter(q=>q.name in PBASE).map(q=>[q.name,isNaN(+q.val)?q.val:+q.val]));return pbuild(PARTH('Custom',v))}
+  return PTH[k]||(PTH[k]=pbuild(PARTH(k)))}
+function pbuild(head){const c=head+`part({poly:[[-30,-30],[30,-30],[30,30],[-30,30]]}, { ...PART, gap: 0, h: partHeight * 34, lean: partLean, dir: 35, slant: partSlant, carveSize: partCarveSize * 0.6 });`;
+  return pq=pq.then(()=>new Promise(res=>{const url=URL.createObjectURL(new Blob([SRC(c,0,null,null,1)],{type:'text/javascript'})),w=new Worker(url);
+    const done=d=>{w.terminate();URL.revokeObjectURL(url);res(d)};setTimeout(()=>done(null),8000);w.onerror=e=>{e.preventDefault();done(null)};w.onmessage=e=>done(e.data.blocks&&e.data.blocks[0]||null)}))}
+// a three-quarter view, flat shaded, far faces first
+function isoSvg(b){const V=b.V,a=-35*Math.PI/180,e=32*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),ce=Math.cos(e),se=Math.sin(e),P=[];
+  for(let i=0;i<V.length;i+=3){const x=V[i]*ca-V[i+1]*sa,y=V[i]*sa+V[i+1]*ca,z=V[i+2];P.push([x,-(z*ce+y*se),y*ce-z*se,x,y,z])}
+  const L=[-.45,-.55,.7],ll=Math.hypot(...L),T=[];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const f of b.F)for(let i=1;i<f.length-1;i++){const A=P[f[0]],B=P[f[i]],C=P[f[i+1]],u=[B[3]-A[3],B[4]-A[4],B[5]-A[5]],w=[C[3]-A[3],C[4]-A[4],C[5]-A[5]],
+    n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],nl=Math.hypot(...n);if(nl<1e-9)continue;n[0]/=nl;n[1]/=nl;n[2]/=nl;
+    if(-n[1]*ce+n[2]*se<=0)continue; // faces turned away from the camera
+    const k=Math.max(0,(n[0]*L[0]+n[1]*L[1]+n[2]*L[2])/ll),l=Math.round(28+52*k);T.push([(A[2]+B[2]+C[2])/3,[A,B,C],l]);
+    for(const q of[A,B,C]){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}}
+  T.sort((p,q)=>q[0]-p[0]);const pd=Math.max(x1-x0,y1-y0)*.08;
+  return`<svg viewBox="${(x0-pd).toFixed(1)} ${(y0-pd).toFixed(1)} ${(x1-x0+2*pd).toFixed(1)} ${(y1-y0+2*pd).toFixed(1)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">`+
+    T.map(([,t,l])=>`<polygon points="${t.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="hsl(174 55% ${l}%)" stroke="hsl(174 55% ${l}%)" stroke-width=".3" stroke-linejoin="round"/>`).join('')+'</svg>'}
+const pgal=$('#pgal');let pgalFrom=null;
+function openPgal(btn){if(!pgal.hidden&&pgalFrom===btn){closePgal();return}pgalFrom=btn;pgal.textContent='';const cur=btn.querySelector('span').textContent,r=btn.getBoundingClientRect();
+  pgal.style.top=Math.min(r.bottom+6,innerHeight-200)+'px';pgal.style.left=Math.max(12,Math.min(r.left,innerWidth-Math.min(600,innerWidth-24)-12))+'px';pgal.style.maxHeight=`calc(100vh - ${Math.min(r.bottom+6,innerHeight-200)+12}px)`;
+  const cards=[];for(const[g,ks]of[...Object.entries(PGRP),['Your own',['Custom']]]){const h=document.createElement('h3'),c=document.createElement('div');h.textContent=g;c.className='cards';pgal.append(h,c);
+    for(const k of ks){const b=document.createElement('button'),th=document.createElement('span');b.type='button';b.className='card';th.className='th';b.append(th,k==='Custom'?'Custom (as set now)':k);if(k===cur)b.setAttribute('aria-current','true');
+      b.onclick=()=>{closePgal();const p=params().find(q=>q.name==='partType');if(p)setParam(p,k);btn.focus()};c.append(b);cards.push([k,th])}}
+  pgal.hidden=false;btn.setAttribute('aria-expanded','true');(pgal.querySelector('[aria-current]')||pgal.querySelector('.card')).focus();
+  for(const[k,th]of cards)pthumb(k).then(B=>{if(B)th.innerHTML=isoSvg(B)})}
+function closePgal(){pgal.hidden=true;if(pgalFrom)pgalFrom.setAttribute('aria-expanded','false')}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!pgal.hidden){closePgal();pgalFrom&&pgalFrom.focus()}});
+addEventListener('pointerdown',e=>{if(!pgal.hidden&&!pgal.contains(e.target)&&!(pgalFrom&&pgalFrom.contains(e.target)))closePgal()});
 function showGal(on){gal.hidden=!on;$('#pick').setAttribute('aria-expanded',on);if(on)openGal()}
 $('#pick').onclick=()=>showGal(gal.hidden);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!gal.hidden){showGal(false);$('#pick').focus()}});
@@ -3784,7 +3830,7 @@ const s0=store.get();if(s0&&s0.nsz>=3&&s0.nsz<=8)nsz.value=s0.nsz;nszo();
 try{fxSet(JSON.parse(localStorage.getItem('paragami-fx')||'null'))}catch{}
 fxPanel();try{const ps=localStorage.getItem('paragami-pic');if(ps)picLoad(ps,false)}catch{}
 let lab=null;try{lab=JSON.parse(localStorage.getItem('paragami-lab')||'null')}catch{}if(lab&&typeof lab.name==='string'&&typeof lab.code==='string'){if(lab.name in PRESETS)lab.name+=' (lab)';PRESETS[lab.name]=lab.code}else lab=null;
-if(lab&&sessionStorage.getItem('p2go')){sessionStorage.removeItem('p2go');load(lab.name)}else if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').textContent=name;code.value=s0.code;if(Array.isArray(s0.pal)&&s0.pal.length&&s0.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c)))pal=s0.pal;if(typeof s0.board==='string')board=s0.board;if(s0.num===false)num.checked=false;run()}else load('Ripple');
+if(lab&&sessionStorage.getItem('p2go')){sessionStorage.removeItem('p2go');load(lab.name)}else if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').textContent=name;code.value=s0.code;if(Array.isArray(s0.pal)&&s0.pal.length&&s0.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c)))pal=s0.pal;if(typeof s0.board==='string')board=s0.board;if(s0.num===false)num.checked=false;run()}else load('Part designer');
 }
 </script>
 </body>
