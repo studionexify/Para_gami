@@ -1,7 +1,7 @@
 # Paragami: rules every change must keep
 
-Apps: `generator/index.html` (engine + app, single file), `paragami2/index.html` (lab; engine copied by `paragami2/sync_engine.py`).
-After any engine edit run `python3 paragami2/sync_engine.py`, then `node build.mjs` (writes `dist/`).
+App: `generator/index.html` (engine + app, single file).
+After any edit run `node build.mjs` (writes `dist/`).
 
 ## Standing design rules (never break)
 

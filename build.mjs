@@ -1,7 +1,7 @@
-// Minify the two apps into dist/ (sources stay readable).  Usage: node build.mjs   (needs: npm i esbuild)
+// Minify the app into dist/ (sources stay readable).  Usage: node build.mjs   (needs: npm i esbuild)
 import {transformSync} from 'esbuild';
 import {readFileSync,writeFileSync,mkdirSync} from 'fs';
-for (const d of ['generator','paragami2']) {
+for (const d of ['generator']) {
   let h = readFileSync(`${d}/index.html`, 'utf8');
   h = h.replace(/<style>([\s\S]*?)<\/style>/g, (_, c) => `<style>${transformSync(c, {loader:'css', minify:true}).code.trim()}</style>`);
   // the engine is shipped to a worker as text: its top-level names must stay (user scripts call them); the app script is wrapped so its own names can shrink
