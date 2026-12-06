@@ -2,7 +2,7 @@ const { open } = require('./pw_helper.cjs'); const W='/tmp/claude-0/s/3321937458
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m); if(!c) process.exitCode=1};
 (async()=>{
  const {browser,page,errors}=await open('/home/user/Para_gami/paragami-2-0/index.html'); await page.setViewportSize({width:1920,height:1080}); await page.waitForTimeout(3000);
- await page.click('#msplit'); await page.waitForTimeout(4500);
+ await page.waitForTimeout(4500);
  const lab=page.frames().find(f=>/paragami2/.test(f.url())); ok(!!lab,'lab iframe present in split view');
  await lab.waitForFunction(()=>window.__p2&&window.__p2.data,null,{timeout:30000});
  const code=()=>page.evaluate(()=>window.__paragami.code.value);
@@ -29,8 +29,8 @@ const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m); if(!c) process.exitCode=1};
  const sp=await page.$('#splitter'); const b=await sp.boundingBox(); await page.mouse.move(b.x+2,b.y+200); await page.mouse.down(); await page.mouse.move(b.x-250,b.y+200,{steps:6}); await page.mouse.up();
  const w=await page.evaluate(()=>document.getElementById('labf').getBoundingClientRect().width); ok(w<700,'splitter resizes the lab pane: '+Math.round(w)+'px');
  await page.screenshot({path:W+'shots/split2.png'});
- await page.click('#mgen'); await page.waitForTimeout(500); ok(await page.evaluate(()=>!document.body.classList.contains('splitm')),'Generator button leaves split view');
- await page.click('#mlab'); await page.waitForTimeout(800); await page.screenshot({path:W+'shots/labmode.png'}); await page.click('#mgen');
+ ok(await page.evaluate(()=>document.body.classList.contains('splitm')&&['mgen','mlab','msplit'].every(i=>getComputedStyle(document.getElementById(i)).display==='none')),'single window: split view always on, mode tabs hidden');
+
  console.log('errors',errors.filter(e=>!/ERR_FAILED/.test(e)));
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

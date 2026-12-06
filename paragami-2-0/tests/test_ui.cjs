@@ -55,9 +55,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   ok(p1 !== p0, 'play advances phase ' + p0 + ' -> ' + p1);
   // drawn pad
   await page.evaluate(() => { const r = structuredClone(window.__p2.rec); r.layers = [{ type: 'ctrl', w: 1, blend: 'add', on: true, p: { base: 0 }, els: [] }]; r.space.sym = 'none'; r.cut.mode = 'blocks'; r.finish.mode = 'none'; window.__p2.setRec(r, 'pad'); }); await page.waitForTimeout(800);
-  const cv = await page.$('#pp-layers canvas'); const box = await cv.boundingBox();
+  const cv = await page.$('#pp-layers canvas'); await cv.scrollIntoViewIfNeeded(); const box = await cv.boundingBox(); console.log('padbox',JSON.stringify(box));
   await page.mouse.click(box.x + box.width * .3, box.y + box.height * .3); await page.waitForTimeout(300);
-  await page.click('.padbar button:nth-child(2)'); await page.mouse.move(box.x + 30, box.y + 200); await page.mouse.down(); await page.mouse.move(box.x + 200, box.y + 60, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(300);
+  await page.click('.padbar button:nth-child(2)'); await page.mouse.move(box.x + box.width*.15, box.y + box.height*.8); await page.mouse.down(); await page.mouse.move(box.x + box.width*.85, box.y + box.height*.3, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(300);
   const els = await page.evaluate(() => window.__p2.rec.layers[0].els.map(e => e.k)); ok(els.join() === 'point,line', 'pad: point and line drawn: ' + els.join());
   await page.waitForTimeout(2500);
   console.log(await page.evaluate(() => JSON.stringify(window.__p2.rec.layers[0].els)));
