@@ -1433,127 +1433,112 @@ for (const c of grid(tile, width, height, s / patternScale)) {
 }`;
 const PRESETS={
 'Part designer':PFLOW('Part designer','pick a part (Part tab), then the board, then how the parts flow across it (Flow tab). Every flow, tiling and part combines, so one design makes thousands.','Pyramid',{flow:'vortex',cell:34}),
-'CAD panel':PFLOW('CAD panel','machined parts in exact rows, heights stepping with a gentle wave. Change the outline (gear, square…), the profile graph and the bore to make bosses, gears and sockets.','Hex nut',{flow:'wave',tile:'hex',cell:34,base:12,amp:10,size:400,angle:0,follow:0,colours:3}),
 'Infinite tiles':PTILE('Infinite tiles','one tile repeated so boards join edge to edge into an endless wall. Pick the carve in the Part tab: arcs, dishes, ripples, ridges, drips, dimples, scales or contours.','Carved tile',{across:5}),
 'Field trumpets':PTRUMP('Field trumpets','hollow trumpets whose mouths open into their own cells; one flow (noise, chladni, turing, attractor, hilbert and more) sets each height and lean.',{}),
-'Contour ribbons':`// Contour ribbons: standing ribbons trace the level lines of one rolling landscape, like a topographic map stood on edge.
+'Ribbons':`// Ribbons: thin standing ribbons on foot rails. They can trace the level lines of a landscape, swing side by side like line art, or nest as open rings that curl outwards like a rose.
 ${HEAD}/* [Flow] */
+let path   = "contours"; // [contours,parallel,rings] Ribbons follow
 let levels = 10;   // [2:1:30] Contour lines
 let scale  = 260;  // [60:10:900] Landscape size (mm)
 let detail = 3;    // [1:1:6] Landscape detail
-let thick  = 1.2;  // [0.8:0.1:4] Ribbon thickness (mm)
-let rail   = 6;    // [0.8:0.2:20] Foot rail width (mm)
-let base   = 6;    // [3:1:40] Lowest ribbon (mm)
-let rise   = 3;    // [0:0.5:12] Rise per contour (mm)
+let step   = 3;    // [0:0.5:12] Rise per contour (mm)
 let shortest = 40; // [20:5:200] Shortest ribbon kept (mm)
 let lseed  = 5;    // [1:1:99] Seed
-/* [Colour] */
-let colours = 6;   // [1:1:24] Colour groups
-
-artboard(width, height);
-seed(lseed);
-const f = (x, y) => fbm(x / scale + 9.1, y / scale - 3.7, detail);
-// spread the levels over the values the landscape really takes
-let lo = 1, hi = 0;
-for (let i = 0; i <= 40; i++) for (let j = 0; j <= 40; j++) { const v = f((i / 40 - 0.5) * width, (j / 40 - 0.5) * height); lo = min(lo, v); hi = max(hi, v); }
-const L = []; for (let k = 0; k < levels; k++) L.push(lerp(lo, hi, (k + 0.5) / levels));
-for (const l of contours(f, L, 3)) {
-  const len = pathLength(l.pts, l.closed);
-  if (len < shortest) continue;
-  const p = pathOf(l.pts, l.closed), e = l.closed ? 1 - 2 / len : 1; // a closed loop keeps a 2 mm joint
-  ribbon({ path: s => p(s * e), t: thick, rail, h: base + rise * l.index, steps: max(8, round(len / 4)), group: bands((l.index + 0.5) / levels, colours) });
-}`,
-'Moire ribbons':`// Moire ribbons: parallel standing ribbons swing sideways together and rise in a wave, like line art turned into relief.
-${HEAD}/* [Flow] */
 let lines  = 28;   // [4:1:80] Ribbons
 let margin = 20;   // [5:1:80] Margin (mm)
 let swing  = 30;   // [0:1:120] Sideways swing (mm)
 let wave   = 240;  // [40:10:900] Swing wavelength (mm)
 let drift  = 0.3;  // [0:0.05:1] Swing changes across the board
-let base   = 8;    // [3:1:60] Lowest point (mm)
 let amp    = 30;   // [0:1:120] Height wave (mm)
-let thick  = 1;    // [0.8:0.1:4] Ribbon thickness (mm)
-let rail   = 4;    // [0.8:0.2:20] Foot rail width (mm)
-/* [Colour] */
-let colours = 6;   // [1:1:24] Colour groups
-
-artboard(width, height);
-// every ribbon follows one swing, slowly drifting, so neighbours stay at least rail + 0.8 mm apart
-const W = width - 2 * margin, Hh = height - 2 * margin, n = max(2, min(lines, floor(W / (rail + 1)) + 1)), pitch = W / (n - 1);
-for (let i = 0; i < n; i++) {
-  const x0 = -W / 2 + i * pitch, ph = drift * i / n * PI;
-  ribbon({ path: s => { const y = -Hh / 2 + s * Hh; return [x0 + swing * sin(y / wave * TAU + ph), y]; },
-           h: s => base + amp * (0.5 + 0.5 * sin(s * TAU * 1.5 + i * 0.25)), t: thick, rail, steps: 120, group: bands(i / (n - 1), colours) });
-}`,
-'Rose ribbons':`// Rose ribbons: open rings of ribbon nest round the centre and curl outwards at the top, like petals of a rose.
-${HEAD}/* [Shape] */
+let base   = 6;    // [3:1:60] Lowest point (mm)
+let thick  = 1.2;  // [0.8:0.1:4] Ribbon thickness (mm)
+let rail   = 6;    // [0.8:0.2:20] Foot rail width (mm)
 let inner  = 40;   // [25:1:150] First ring radius (mm)
 let rings  = 6;    // [1:1:16] Rings
 let tall   = 70;   // [20:1:150] Tallest ribbon (mm)
 let fall   = 0.5;  // [0:0.05:0.8] Height lost towards the rim
 let curl   = 12;   // [0:1:40] Outward curl (mm)
 let opening = 50;  // [20:5:120] Opening in each ring (degrees)
-let thick  = 2.4;  // [1.2:0.2:5] Sheet thickness (mm)
-let rail   = 14;   // [10:1:24] Foot rail width (mm)
+let sheet  = 2.4;  // [1.2:0.2:5] Sheet thickness (mm)
+let ringRail = 14; // [10:1:24] Foot rail width (mm)
 /* [Colour] */
 let colours = 6;   // [1:1:24] Colour groups
 
 artboard(width, height);
-// rings share one curl profile, so neighbours stay parallel; space them for the rail, or for the sheet plus its curl, with 1.5 mm to spare
-const dr = max(rail, thick + curl) + 1.5, gapA = opening * PI / 180;
-for (let i = 0; i < rings; i++) {
-  const r = max(inner, rail * 1.5) + i * dr, o = i * 2.4;
-  if (r + curl + rail > min(width, height) / 2) break;
-  const h = tall * (1 - fall * i / max(rings - 1, 1));
-  ribbon({ path: s => [r * cos(o + gapA / 2 + s * (TAU - gapA)), r * sin(o + gapA / 2 + s * (TAU - gapA))], steps: 120,
-           h: s => h * (0.85 + 0.15 * sin(s * PI)), curl: -curl, t: thick, rail, group: bands(1 - i / rings, colours) });
+if (path === "contours") {
+  seed(lseed);
+  const f = (x, y) => fbm(x / scale + 9.1, y / scale - 3.7, detail);
+  // spread the levels over the values the landscape really takes
+  let lo = 1, hi = 0;
+  for (let i = 0; i <= 40; i++) for (let j = 0; j <= 40; j++) { const v = f((i / 40 - 0.5) * width, (j / 40 - 0.5) * height); lo = min(lo, v); hi = max(hi, v); }
+  const L = []; for (let k = 0; k < levels; k++) L.push(lerp(lo, hi, (k + 0.5) / levels));
+  for (const l of contours(f, L, 3)) {
+    const len = pathLength(l.pts, l.closed);
+    if (len < shortest) continue;
+    const p = pathOf(l.pts, l.closed), e = l.closed ? 1 - 2 / len : 1; // a closed loop keeps a 2 mm joint
+    ribbon({ path: s => p(s * e), t: thick, rail, h: base + step * l.index, steps: max(8, round(len / 4)), group: bands((l.index + 0.5) / levels, colours) });
+  }
+} else if (path === "parallel") {
+  // every ribbon follows one swing, slowly drifting, so neighbours stay at least rail + 0.8 mm apart
+  const W = width - 2 * margin, Hh = height - 2 * margin, n = max(2, min(lines, floor(W / (rail + 1)) + 1)), pitch = W / (n - 1);
+  for (let i = 0; i < n; i++) {
+    const x0 = -W / 2 + i * pitch, ph = drift * i / n * PI;
+    ribbon({ path: s => { const y = -Hh / 2 + s * Hh; return [x0 + swing * sin(y / wave * TAU + ph), y]; },
+             h: s => base + amp * (0.5 + 0.5 * sin(s * TAU * 1.5 + i * 0.25)), t: thick, rail, steps: 120, group: bands(i / (n - 1), colours) });
+  }
+} else {
+  // rings share one curl profile, so neighbours stay parallel; space them for the rail, or for the sheet plus its curl, with 1.5 mm to spare
+  const dr = max(ringRail, sheet + curl) + 1.5, gapA = opening * PI / 180;
+  for (let i = 0; i < rings; i++) {
+    const r = max(inner, ringRail * 1.5) + i * dr, o = i * 2.4;
+    if (r + curl + ringRail > min(width, height) / 2) break;
+    const h = tall * (1 - fall * i / max(rings - 1, 1));
+    ribbon({ path: s => [r * cos(o + gapA / 2 + s * (TAU - gapA)), r * sin(o + gapA / 2 + s * (TAU - gapA))], steps: 120,
+             h: s => h * (0.85 + 0.15 * sin(s * PI)), curl: -curl, t: sheet, rail: ringRail, group: bands(1 - i / rings, colours) });
+  }
 }`,
-'Contour slices':`// Contour slices: parallel fins whose top edges trace one rolling surface, so together they read as a solid wave.
+'Fins':`// Fins: thin upright fins, in parallel rows whose top edges trace one rolling wave, or turned round a ring whose heights swell so it seems to twist.
 ${HEAD}/* [Shape] */
+let layout = "rows"; // [rows,ring] Fins stand in
 let pitch  = 8;    // [4:0.5:30] Fin spacing (mm)
-let thick  = 2.4;  // [1.6:0.2:5] Fin thickness (mm)
 let margin = 10;   // [0:1:60] Margin (mm)
-let base   = 12;   // [10:1:40] Lowest point (mm)
 let amp    = 50;   // [0:1:150] Wave height (mm)
 let wave   = 300;  // [80:10:900] Wavelength (mm)
 let angle  = 30;   // [0:15:345] Wave direction (degrees)
 let warp   = 1.5;  // [0:0.1:5] Wave meander
 let steps  = 40;   // [12:2:120] Top detail
 let surf   = 5;    // [1:1:99] Seed
+let inner  = 55;   // [30:5:400] Inner radius (mm)
+let depth  = 85;   // [20:5:300] Ring width (mm)
+let space  = 2;    // [1.2:0.2:8] Air between fins at the inside (mm)
+let turn   = 25;   // [0:1:50] Fin turn (degrees)
+let rise   = 40;   // [0:1:150] Swell (mm)
+let lobes  = 3;    // [1:1:12] Swells round the ring
+let arch   = 0.6;  // [0:0.05:1] Arch along each fin
+let thick  = 2.4;  // [1.6:0.2:5] Fin thickness (mm)
+let base   = 12;   // [10:1:60] Lowest point (mm)
 /* [Colour] */
 let colours = 5;   // [1:1:24] Colour groups
 
 artboard(width, height);
-seed(surf);
-const d = angle * PI / 180, p = max(pitch, thick + 1.2), L = height - 2 * margin;
-const f = (x, y) => 0.5 + 0.5 * sin((x * cos(d) + y * sin(d)) / wave * TAU + warp * fbm(x / 300, y / 300, 3));
-const n = floor((width - 2 * margin - thick) / p) + 1;
-for (let i = 0; i < n; i++) {
-  const x = -width / 2 + margin + thick / 2 + i * p;
-  slab({ x, y: 0, deg: 90, len: L, t: thick, steps, top: u => base + amp * f(x, -L / 2 + u * L), group: bands(f(x, 0), colours) });
-}`,
-'Fin ring':`// Fin ring: hundreds of thin fins stand in a circle; each is turned a little and their heights swell round the ring, so the ring seems to twist.
-${HEAD}/* [Shape] */
-let inner  = 55;   // [30:5:400] Inner radius (mm)
-let depth  = 85;   // [20:5:300] Ring width (mm)
-let thick  = 2.4;  // [1.6:0.2:5] Fin thickness (mm)
-let space  = 2;    // [1.2:0.2:8] Air between fins at the inside (mm)
-let turn   = 25;   // [0:1:50] Fin turn (degrees)
-let base   = 14;   // [10:1:60] Lowest fin (mm)
-let rise   = 40;   // [0:1:150] Swell (mm)
-let lobes  = 3;    // [1:1:12] Swells round the ring
-let arch   = 0.6;  // [0:0.05:1] Arch along each fin
-/* [Colour] */
-let colours = 6;   // [1:1:24] Colour groups
-
-artboard(width, height);
-const R = min(inner + depth, min(width, height) / 2 - 5), r0 = min(inner, R - 20), L = R - r0, rc = (r0 + R) / 2;
-// a turned fin comes closest to its neighbour at its inner end; keep that end at least half the inner radius out, and space the fins for it
-const tw = min(turn * PI / 180, acos((L / 2 + r0 / 2) / rc)), n = floor(TAU * (rc * cos(tw) - L / 2) / (thick + space));
-for (let k = 0; k < n; k++) {
-  const a = k / n * TAU, t = 0.5 + 0.5 * cos(a * lobes);
-  slab({ x: rc * cos(a), y: rc * sin(a), deg: (a + tw) * 180 / PI, len: L, t: thick,
-         top: u => base + rise * t * (1 - arch + arch * sin(u * PI)), group: bands(t, colours) });
+if (layout === "rows") {
+  seed(surf);
+  const d = angle * PI / 180, p = max(pitch, thick + 1.2), L = height - 2 * margin;
+  const f = (x, y) => 0.5 + 0.5 * sin((x * cos(d) + y * sin(d)) / wave * TAU + warp * fbm(x / 300, y / 300, 3));
+  const n = floor((width - 2 * margin - thick) / p) + 1;
+  for (let i = 0; i < n; i++) {
+    const x = -width / 2 + margin + thick / 2 + i * p;
+    slab({ x, y: 0, deg: 90, len: L, t: thick, steps, top: u => base + amp * f(x, -L / 2 + u * L), group: bands(f(x, 0), colours) });
+  }
+} else {
+  const R = min(inner + depth, min(width, height) / 2 - 5), r0 = min(inner, R - 20), L = R - r0, rc = (r0 + R) / 2;
+  // a turned fin comes closest to its neighbour at its inner end; keep that end at least half the inner radius out, and space the fins for it
+  const tw = min(turn * PI / 180, acos((L / 2 + r0 / 2) / rc)), n = floor(TAU * (rc * cos(tw) - L / 2) / (thick + space));
+  for (let k = 0; k < n; k++) {
+    const a = k / n * TAU, t = 0.5 + 0.5 * cos(a * lobes);
+    slab({ x: rc * cos(a), y: rc * sin(a), deg: (a + tw) * 180 / PI, len: L, t: thick,
+           top: u => base + rise * t * (1 - arch + arch * sin(u * PI)), group: bands(t, colours) });
+  }
 }`,
 'Topo islands':`// Topo islands: stepped islands like stacked contour plates; every coastline wobbles and shrinks towards the summit.
 ${HEAD}let tile   = "voronoi"; // [voronoi,hex,square,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
@@ -1575,62 +1560,29 @@ for (const c of grid(tile, width, height, cell, jitter)) {
   terrace(c, { gap, step, levels: lv, group: bands(lv / levels, colours),
                r: (a, k, R) => R * (1 - 0.9 * k / lv) * (1 - wobble * fbm((c.x + cos(a) * R) / scale, (c.y + sin(a) * R) / scale + k * 0.4, 3)) });
 }`,
-'Opening bloom':`// Opening bloom: cups on stems lean away from the centre and open wider towards the rim, like a flower unfolding.
-${HEAD}let tile   = "hex"; // [hex,square,polar] Tiling
-let cell   = 36;   // [26:1:90] Spacing (mm)
-let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
-let footing = "morph"; // [morph,plate,round] Base shape
-let plate  = 3;    // [2:0.5:10] Plate thickness (mm)
-/* [Shape] */
-let base   = 20;   // [6:1:60] Rim height (mm)
-let rise   = 50;   // [0:1:140] Centre height (mm)
-let lean   = 0.5;  // [0:0.05:1] Outward lean (share of height)
-let foot   = 0.5;  // [0.3:0.05:0.9] Foot size (share of cell)
-let open   = 1.8;  // [1:0.05:2.4] Opening at the rim (share of foot)
-let petals = 5;    // [0:1:12] Petal ripples
-let cup    = 8;    // [0:1:30] Cup depth (mm)
-/* [Colour] */
-let colours = 5;   // [1:1:24] Colour groups
-
-for (const c of grid(tile, width, height, cell)) {
-  const r = clamp(c.r), f = 0.5 + 0.5 * cos(petals * c.a), h = base + rise * (1 - r) * (0.75 + 0.25 * f), l = lean * h * r;
-  loft(c, { h, footing, plate, r: foot * cell / 2, lean: [l * cos(c.a), l * sin(c.a)], curve: 1.6, waist: 0.5, rim: 1 + (open - 1) * (0.3 + 0.7 * r), face: [cos(c.a) * lean * r, sin(c.a) * lean * r],
-            cup, gap, group: bands(r * 0.8 + 0.2 * f, colours) });
-}`,
-'Photo mosaic':`// Photo mosaic: block heights follow a photo, so the picture shows in relief and shadow. Load your own photo with the picture button in the toolbar.
+'Photo relief':`// Photo relief: a photo shown by blocks, either as heights (light is tall) or as tops tilted towards or away from the light. Load your own photo with the picture button in the toolbar.
 ${HEAD}let tile   = "square"; // [square,hex,tri,voronoi,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
 let cell   = 16;   // [8:1:60] Pixel size (mm)
 let gap    = 0.6;  // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
+let show   = "height"; // [height,tilt] Photo shows as
 let base   = 4;    // [2:1:40] Darkest block (mm)
 let rise   = 24;   // [0:1:100] Extra height for light (mm)
-let contrast = 1.4; // [0.5:0.1:3] Contrast
 let invert = 0;    // [0,1] Dark is tall
 let top    = 1;    // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
-/* [Colour] */
-let colours = 5;   // [1:1:24] Colour groups
-
-for (const c of grid(tile, width, height, cell)) {
-  let t = clamp(0.5 + (photo(c.x, c.y) - 0.5) * contrast);
-  if (invert) t = 1 - t;
-  block(c, { h: base + rise * t, top, gap, group: bands(t, colours) });
-}`,
-'Tilted cubes':`// Tilted cubes: equal blocks whose tops turn towards or away from the light, so a photo appears in light and shadow alone.
-${HEAD}let tile   = "square"; // [square,hex,tri,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
-let cell   = 20;   // [10:1:60] Block size (mm)
-let gap    = 0.8;  // [0:0.1:4] Gap between blocks (mm)
-/* [Shape] */
 let h      = 14;   // [6:1:40] Block height (mm)
 let tilt   = 0.6;  // [0:0.05:1.2] Steepest tilt
 let light  = 135;  // [0:15:345] Light direction (degrees)
 let contrast = 1.4; // [0.5:0.1:3] Contrast
 /* [Colour] */
-let colours = 4;   // [1:1:24] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 const L = light * PI / 180;
 for (const c of grid(tile, width, height, cell)) {
-  const t = clamp(0.5 + (photo(c.x, c.y) - 0.5) * contrast), s = (t - 0.5) * 2 * tilt;
-  block(c, { h, top: 1, gap, tilt: [s * cos(L), s * sin(L)], group: bands(t, colours) });
+  let t = clamp(0.5 + (photo(c.x, c.y) - 0.5) * contrast);
+  if (show === "tilt") { const s = (t - 0.5) * 2 * tilt; block(c, { h, top: 1, gap, tilt: [s * cos(L), s * sin(L)], group: bands(t, colours) }); continue; }
+  if (invert) t = 1 - t;
+  block(c, { h: base + rise * t, top, gap, group: bands(t, colours) });
 }`,
 'Own shapes':`// Own shapes: an octagon-and-square tiling made with ngon(). Shapes share whole edges, so every gap is even.
 // Edit it, or pass {poly:[[x,y],…]} to block() for any convex footprint.
@@ -1669,8 +1621,7 @@ const fold=new Map(),more=new Set(); // groups the user opened or folded; groups
 const store={get(){try{const v=JSON.parse(localStorage.getItem('paragami-gen')||'null');if(v&&typeof v.code==='string')v.code=addParts(v.code).replace(/(let partProfile[^\n]*\n)(?![^]*let partCurve\b)/,'$1let partCurve      = "1,0 0.9,0.35 0.6,0.75 0.3,1"; // [text] Profile points (scale,height)\nlet partCurveMode  = "curve"; // [curve,straight] Profile points join\n').replace(/const PART = \{ shape: partOutline, profile: partProfile, top:/,'const PART = { shape: partOutline, profile: partProfile, curve: partCurve, curveMode: partCurveMode, top:').replace(/(let partProfile\s*=\s*"[^"]*"; \/\/ \[)([^\]]*?)(?<!custom)\]/,'$1$2,custom]').replace(/(let boardEdge[^\n]*\n)(?![^]*let boardMin)/,'$1let boardMin   = 60;  // [50:1:100] Smallest piece (% of regular size)\nlet boardBorder = 0;  // [0:0.5:40] Edge border (mm kept clear)\n').replace(/edge: boardEdge,(?! minsize)/,'edge: boardEdge, minsize: boardMin, border: boardBorder,').replace(/boardEdge(\s*=\s*)"(?:inside|centre)"/g,'boardEdge$1"trim"').replace(/(let height\s*=[^\n]*\n)(?![^]*let patternScale)/,'$1let patternScale = 1; // [0.25:0.05:3] Pattern scale (smaller fits more parts)\n').replace(/points: boardOutline(?!, scale)/,'points: boardOutline, scale: patternScale').replace(/\[trim,inside,centre\]/g,'[trim]').replace(/(let partHollow[^\n]*\n)(?![^]*let partBore\b)/,'$1let partBore       = "match"; // [match,round] Cavity shape (round = a bore)\n').replace(/hollow: partHollow,(?! bore)/,'hollow: partHollow, bore: partBore,').replace(/(let partType\s*=\s*)"([^"]*)"(; \/\/ \[)([^\]]*)\]/,(m,a,val,c,opts)=>{const own=opts.startsWith("Design's own"),L=(own?["Design's own"]:[]).concat(Object.keys(STARTERS));return a+JSON.stringify(L.includes(val)?val:'Custom')+c+L.join(',')+']'}); return v}catch{return null}},
   set(v){try{localStorage.setItem('paragami-gen',JSON.stringify(v))}catch{}}};
 const save=()=>{store.set({name,code:code.value,pal,board,num:num.checked,nsz:+nsz.value});remember()};
-const CAT={'Parts & flows':['Part designer','CAD panel','Field trumpets','Opening bloom'],Tiles:['Infinite tiles'],
-  'Contours & ribbons':['Contour ribbons','Moire ribbons','Rose ribbons','Contour slices','Fin ring','Topo islands'],'Photo & script':['Photo mosaic','Tilted cubes','Own shapes']};
+const CAT={'Parts & flows':['Part designer','Field trumpets'],Tiles:['Infinite tiles'],'Ribbons & fins':['Ribbons','Fins','Topo islands'],'Photo & script':['Photo relief','Own shapes']};
 console.assert(Object.values(CAT).flat().sort().join()===Object.keys(PRESETS).sort().join(),'every preset sits in one menu group');
 
 // ---- slider lines ----
@@ -1749,6 +1700,10 @@ const FDET=/^(chladni|strange attractor|moire|hilbert|gosper|complex map|gielis)
 const VREL={jitter:v=>v.tile==null||/^(voronoi|quad)$/.test(v.tile),opt:v=>v.tile==null||/^(voronoi|quad)$/.test(v.tile),topPattern:v=>+v.topRipple>0,topWave:v=>+v.topRipple>0,topSmooth:v=>+v.topFlow>0,
   detail:v=>v.flow==null||FDET.test(v.flow),size:v=>v.flow==null||!FSIZE.test(v.flow),angle:v=>v.flow==null||(v.follow!=null&&+v.follow<1)||/^(flat|wave|dunes|noise)$/.test(v.flow),
   plate:v=>v.footing==null||v.footing==='plate',lobes:v=>v.opening==null||v.opening==='super'};
+// merged designs: each mode's own settings show only in that mode (mode setting, value, names)
+for(const[k,m,ns]of[['path','contours','levels scale detail step shortest lseed'],['path','parallel','lines swing wave drift amp margin'],['path','rings','inner rings tall fall curl opening sheet ringRail'],['path','contours|parallel','base thick rail'],
+  ['layout','rows','pitch margin amp wave angle warp steps surf'],['layout','ring','inner depth space turn rise lobes arch'],['show','height','base rise invert top'],['show','tilt','h tilt light']])
+  for(const n of ns.split(' ')){const f=VREL[n],re=new RegExp('^('+m+')$');VREL[n]=v=>(!f||f(v))&&(v[k]==null||re.test(v[k]))}
 const relevant=(n,v)=>{if(VREL[n]&&!VREL[n](v))return false;if(v.partType==="Design's own"&&n.startsWith('part')&&n!=='partType')return false;if(PREL[n]&&v.partType!=null)return PREL[n](v);const sh=v.boardShape;if(sh==null)return true;if(n in BSH)return BSH[n].split(' ').includes(sh);if(n==='boardTurn')return!['rectangle','circle','rounded','stadium','squircle'].includes(sh);return true};
 function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(p.opts||'')).join('|');
   if(s===sig){for(const p of P){for(const el of document.querySelectorAll(`[data-p="${p.name}"]`)){if(el.classList.contains('psel')){const sp=el.querySelector('span');if(sp.textContent!==p.val){el.setAttribute('aria-label','Starting part: '+p.val);sp.textContent=p.val;el.firstChild.textContent='';pthumb(p.val).then(B=>{if(B&&sp.textContent===p.val)el.firstChild.innerHTML=isoSvg(B)})}}else if(el.type==='checkbox')el.checked=p.val==='1';else if(el!==document.activeElement){el.value=p.val;if(el.type==='range')fill(el)}}}tidy(P);return}
