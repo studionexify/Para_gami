@@ -51,6 +51,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   if (arr) { await arr.click(); await page.waitForSelector('.pgp-pop'); const o = await page.$$('.pgp-pop .pgp-card'); ok(o.length >= 2, 'arrangement picker has options'); await page.keyboard.press('Escape'); }
 
   // 3. Point controller by click; centre click -> ~[0,0]
+  // The engine's default spec ships one Height point controller (so a fresh design is not flat): clear it first, the checks below count from 0.
+  ok((await spec()).targets.height.ctl.length === 1, 'default spec has one height controller');
+  await page.click('[data-act=clear]');
+  ok(await ctlLen() === 0, 'Clear empties the default controller');
   await page.click('[data-tool=point]');
   await clickW(0, 0);
   let s = await spec();

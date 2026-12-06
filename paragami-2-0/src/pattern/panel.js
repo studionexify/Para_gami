@@ -11,6 +11,7 @@ var PGPanel = (function () {
   var BTYPES = [['none', 'None'], ['circle', 'Circle'], ['rrect', 'Rounded Rect'], ['custom', 'Custom']];
   var RAMP = [[20, 24, 48], [38, 64, 110], [37, 110, 130], [60, 160, 140], [120, 200, 130]];
   var LS = 'pg-pattern-presets';
+  var FLIP = { gridOffsetZ: 1, gridAngle: 1, rotation: 1, crossRowSpin: 1 };
   var IC = {
     sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
     height: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
@@ -148,7 +149,9 @@ var PGPanel = (function () {
     function emit() {
       if (!alive || !spec) return;
       tmr = 0;
-      lastTxt = PG.script(spec);
+      // keep the user's sliders: regenerate on top of the current script when it is already a pattern design
+      var cur0 = host.getScript(), b = board();
+      lastTxt = PG.script(spec, typeof cur0 === 'string' && PG.parse(cur0) ? cur0 : { width: b.w, height: b.h });
       var ep = PG.parse(lastTxt); lastEcho = ep ? JSON.stringify(norm(ep)) : ''; // what the host will hand back to load()
       var m = modeInfo(spec.mode);
       host.setScript(lastTxt, 'Pattern: ' + (m ? m.label : spec.mode));
@@ -361,7 +364,7 @@ var PGPanel = (function () {
       var nl = h('div', 'pgp-line');
       nl.appendChild(row('noise', 'Noise (%)', 0, 100, 1, Math.round((T.noise || 0) * 100), function (v) { mutate(function () { T.noise = v / 100; }, 'noise' + cur); }));
       var dice = btn('', 'dice', { 'aria-label': 'Randomize seed', title: 'Randomize seed (also reshuffles random layouts)', 'data-act': 'seed' });
-      dice.onclick = function () { mutate(function () { spec.seed = 1 + Math.floor(Math.random() * 9999); }); renderMode(); };
+      dice.onclick = function () { mutate(function () { spec.seed = 1 + Math.floor(Math.random() * 999); }); renderMode(); };
       nl.appendChild(dice); b.appendChild(nl);
       b.appendChild(h('div', 'pgp-lbl', 'Controls'));
       var seg = h('div', 'pgp-seg', null, { role: 'group', 'aria-label': 'Controller tools' });
@@ -468,9 +471,11 @@ var PGPanel = (function () {
           } else b.appendChild(selRow('p-' + q.k, q.label, os, v, function (x) { mutate(function () { spec.p[q.k] = x; }); }));
           return;
         }
-        b.appendChild(row('p-' + q.k, lab, q.min, q.max, q.step || 1, v, function (x) { mutate(function () { spec.p[q.k] = x; }, 'p' + q.k); }));
+        // SolidVents labels, contract storage: SolidVents has +Z down and clockwise angles, the engine +y up and CCW, so these four are shown negated
+        var fl = FLIP[q.k] && spec.mode === 'array' ? -1 : 1;
+        b.appendChild(row('p-' + q.k, lab, fl < 0 ? -q.max : q.min, fl < 0 ? -q.min : q.max, q.step || 1, fl * v, function (x) { mutate(function () { spec.p[q.k] = fl * x; }, 'p' + q.k); }));
       });
-      b.appendChild(row('seed', 'Seed', 1, 9999, 1, spec.seed, function (v) { mutate(function () { spec.seed = v; }, 'seed'); }));
+      b.appendChild(row('seed', 'Seed', 1, 999, 1, spec.seed, function (v) { mutate(function () { spec.seed = v; }, 'seed'); }));
     }
 
     function renderBoard() {
@@ -780,7 +785,7 @@ var PGPanel = (function () {
       var sk = k + JSON.stringify([spec.style, spec.underside]);
       if (sk !== lay.sk) {
         lay.sk = sk; lay.st = PG.stats(spec, b.w, b.h) || {};
-        var hr = lay.st.holeRatio || 0; if (hr <= 1) hr *= 100;
+        var hr = lay.st.holeRatio || 0; // percent, 0..100 (contract)
         readout.textContent = '';
         readout.appendChild(document.createTextNode('Points: '));
         readout.appendChild(h('b', null, String(lay.st.points != null ? lay.st.points : lay.pts.length)));
@@ -791,7 +796,7 @@ var PGPanel = (function () {
       if (fk !== fld.key) {
         fld.key = fk;
         var v = new Float32Array(lay.cells.length);
-        for (var i = 0; i < v.length; i++) v[i] = PG.field(spec, cur, lay.cells[i].x, lay.cells[i].y);
+        for (var i = 0; i < v.length; i++) v[i] = PG.field(spec, cur, lay.cells[i].x, lay.cells[i].y, b.w, b.h);
         fld.vals = v;
       }
     }

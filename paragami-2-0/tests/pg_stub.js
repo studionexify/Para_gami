@@ -64,7 +64,7 @@ const PG = (function () {
   }
   function stats(spec, W, H) {
     const n = points(spec, W, H).length;
-    return { points: n, holeRatio: Math.min(1, n * Math.PI * Math.pow(spec.style.size / 2, 2) / (W * H)) };
+    return { points: n, holeRatio: Math.round(Math.min(1, n * Math.PI * Math.pow(spec.style.size / 2, 2) / (W * H)) * 1000) / 10 };
   }
   function script(spec) { return '// @pattern ' + JSON.stringify(spec) + '\n// stub block loop\n'; }
   function parse(txt) {
