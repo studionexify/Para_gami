@@ -15,7 +15,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(g.exp.x >= g.pg.x && g.exp.y < g.pg.y && g.live.x >= g.pg.x && g.live.y < g.pg.y, 'Export and Live sync sit above the Pattern column');
   ok(await page.evaluate(() => document.querySelector('#rhead>.area').textContent === 'Pattern' && document.querySelector('.left>.area').textContent === 'Generator tools'), 'column titles');
   ok(await page.evaluate(() => !document.querySelector('iframe') && !window.__paragami.mode && !window.__paragami.setFx), 'no lab iframe or lab bridge left');
-  ok(await page.evaluate(() => !document.getElementById('pgcol').textContent.includes('Pattern panel loading') && document.querySelectorAll('#pgcol .pgp-sec').length === 6), 'pattern panel mounted in #pgcol (six sections)');
+  ok(await page.evaluate(() => !document.getElementById('pgcol').textContent.includes('Pattern panel loading') && document.querySelectorAll('#pgcol .pgp-sec').length === 8 && document.querySelectorAll('.ptabs [role=tab]').length === 3), 'pattern panel mounted in #pgcol (six pattern sections + Effects + Print); left rail has three tabs');
   ok(await page.evaluate(() => [...document.querySelectorAll('#menus .mb')].map(b => b.textContent).join()) === 'File,Edit,View,Help', 'menu bar File/Edit/View/Help');
   // 3D / 2D toggle
   ok(await page.evaluate(() => window.__view() === '3d' && document.getElementById('pg2d').hidden && document.getElementById('vw3d').getAttribute('aria-pressed') === 'true'), 'default view is 3D');

@@ -18,9 +18,12 @@ async function sweep(page,scope,label){
 (async()=>{
  // ---- Generator
  let {browser,page,errors}=await open(R+'index.html'); await page.setViewportSize({width:1600,height:950}); await page.waitForTimeout(3000);
- for(const t of ['shape','board','colour','fx','print']){ await page.click('#pt-'+t); await page.waitForTimeout(150);
+ for(const t of ['shape','board','colour']){ await page.click('#pt-'+t); await page.waitForTimeout(150);
    await page.evaluate(()=>{for(const d of document.querySelectorAll('.pp:not([hidden]) details'))d.open=true});
    await sweep(page,'.pp:not([hidden])','generator tab '+t); }
+ // Effects and Print are right-column sections now (same controls, same ids)
+ for(const t of ['fx','print']){ await page.evaluate(t=>{window.__pgSec(t);for(const d of document.querySelectorAll('#pgx-'+t+' details'))d.open=true},t); await page.waitForTimeout(150);
+   await sweep(page,'#pgx-'+t,'right-column section '+t); }
  for(const id of ['#t3d','#tund','#tlay','#tdrw','#tdim','#undo','#redo','#dice','#reset','#side','#guide','#side','#guide']){ try{await clk(page,id,{timeout:2000})}catch(e){ok(false,'click '+id)} await page.waitForTimeout(250); }
  await page.click('#pick'); await page.waitForTimeout(300); const cards=await page.$$('#gal .card'); ok(cards.length>5,'design gallery lists '+cards.length+' designs');
  let loaded=0; for(const i of [1,3,6]){ if(await page.evaluate(()=>document.getElementById('gal').hidden)){ await page.click('#pick'); await page.waitForTimeout(250);} const cs=await page.$$('#gal .card'); await cs[i].click(); await page.waitForTimeout(2200); const n=await page.evaluate(()=>window.__paragami.data&&window.__paragami.data.blocks?window.__paragami.data.blocks.length:0); if(n>0)loaded++; }

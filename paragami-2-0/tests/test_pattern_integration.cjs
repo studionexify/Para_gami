@@ -33,8 +33,8 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
   // ---- load, panel, first run
   ok(clean(errors).length === 0, 'page loads with no errors ' + JSON.stringify(clean(errors)));
   ok(await page.evaluate(() => document.getElementById('pname').textContent) === 'Pattern', 'first run starts on the Pattern design');
-  const titles = await page.evaluate(() => [...document.querySelectorAll('#pgcol .pgp-sec>summary')].map(s => s.textContent.trim()));
-  ok(titles.length === 6 && /Gradient/.test(titles[0]) && titles.some(t => /Pattern Mode/.test(t)) && titles.some(t => /Canvas/.test(t)) && titles.some(t => /Boundary/.test(t)) && titles.some(t => /Presets/.test(t)), 'right column shows the panel sections: ' + titles.join(' | '));
+  const titles = await page.evaluate(() => [...document.querySelectorAll('#pgcol .pgp-sec>summary')].map(s => s.querySelector('span:not(.pgp-ic)').textContent.trim()));
+  ok(titles.length === 8 && titles.slice(6).join() === 'Effects,Print' && /Gradient/.test(titles[0]) && titles.some(t => /Pattern Mode/.test(t)) && titles.some(t => /Canvas/.test(t)) && titles.some(t => /Boundary/.test(t)) && titles.some(t => /Presets/.test(t)), 'right column shows the panel sections: ' + titles.join(' | '));
   ok(/@pattern \{/.test(await script()) && /PG\.cellsFor/.test(await script()), 'the Pattern design script carries @pattern and calls PG');
   let s0 = await stat();
   ok(s0.n > 50 && !s0.err && s0.z > 40, 'Pattern design builds real blocks: ' + JSON.stringify(s0));
@@ -157,13 +157,13 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
   // ---- another design: empty state; back to Pattern restores
   await page.evaluate(() => window.__paragami.load('Ripple')); await page.waitForTimeout(1200);
   ok(await page.evaluate(() => { const e = document.querySelector('#pgcol .pgp-empty'); return !!e && !e.hidden && /No pattern in this design/.test(e.textContent) && !!e.querySelector('[data-act=create]'); }), 'a design without @pattern shows the empty state with Create pattern design');
-  ok(await page.evaluate(() => [...document.querySelectorAll('#pgcol .pgp-sec')].every(s => s.offsetParent === null)), 'panel sections hidden in the empty state');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#pgcol .pgp-sec:not(.pgx)')].every(s => s.offsetParent === null) && [...document.querySelectorAll('#pgcol .pgx')].every(s => s.offsetParent !== null)), 'pattern sections hidden in the empty state; Effects and Print stay');
   await page.screenshot({ path: path.join(SHOTS, 'int_empty_dark.png') });
   await page.click('#pgcol [data-act=create]'); await page.waitForTimeout(1500);
   ok(/@pattern \{/.test(await script()) && /^Pattern/.test(await page.evaluate(() => document.getElementById('pname').textContent)), 'Create pattern design turns the design into a pattern (name starts with Pattern)');
   await page.evaluate(() => window.__paragami.load('Ripple')); await page.waitForTimeout(1000);
   await page.evaluate(() => window.__paragami.load('Pattern')); await page.waitForTimeout(1200);
-  ok(await page.evaluate(() => !!window.__pgpanel.getSpec() && document.querySelectorAll('#pgcol .pgp-sec').length === 6 && [...document.querySelectorAll('#pgcol .pgp-sec')].some(s => s.offsetParent !== null)), 'switching back to Pattern restores the panel');
+  ok(await page.evaluate(() => !!window.__pgpanel.getSpec() && document.querySelectorAll('#pgcol .pgp-sec').length === 8 && [...document.querySelectorAll('#pgcol .pgp-sec')].some(s => s.offsetParent !== null)), 'switching back to Pattern restores the panel');
 
   // ---- reload persists
   await mark(); await setMode('poisson'); await built(); await page.waitForTimeout(1200);
@@ -183,7 +183,7 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
   for (const [w, h] of [[1000, 800], [700, 900]]) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(900);
     const g = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const v = r('#view'), p = r('#pgcol'); return { vy: v.bottom, py: p.top, pw: p.width, sw: document.documentElement.scrollWidth, secs: [...document.querySelectorAll('#pgcol .pgp-sec')].filter(s => s.getBoundingClientRect().width > 100).length }; });
-    ok(g.py >= g.vy - 2 && g.pw >= w - 4 && g.sw <= w + 1 && g.secs === 6, 'stacked at ' + w + ': panel below the viewport, full width, six sections, no overflow ' + JSON.stringify(g));
+    ok(g.py >= g.vy - 2 && g.pw >= w - 4 && g.sw <= w + 1 && g.secs === 8, 'stacked at ' + w + ': panel below the viewport, full width, eight sections (six pattern + Effects + Print), no overflow ' + JSON.stringify(g));
     await page.screenshot({ path: path.join(SHOTS, 'int_resp_' + w + '.png') });
     await page.click('#vw2d'); await page.waitForTimeout(500);
     ok(await page.evaluate(() => { const c = document.querySelector('#pg2d .pgp-cv').getBoundingClientRect(); return c.width > 200 && c.height > 100; }), '2D canvas sized at ' + w);

@@ -70,7 +70,11 @@ host.getBoard() -> {w,h}            host.setBoard({w,h})
 host.getScript() -> string          host.setScript(text, name)
 host.on(event, fn)                  events: 'script','board','theme'
 host.view('3d'|'2d')                centre toggle
+host.getVar(name) -> number|null    value of the script's `let name = N` slider line (optional; used for the topFlow hint)
+host.setVar(name, n)                undoable edit of that line through the page (optional)
 ```
+
+**Create pattern design (harmony with the left panel).** When the script has no pattern, `emit()` builds the new script from the current one: `PG.script(spec, header)` where `header` runs from the first `/* [` group marker or `let width` line through the `surface(...)` call (else the `board(...)` call), copied as typed; then same-named sliders carry over, clamped to the new slider's `[min:step:max]`: `width, height, gap, base, rise (or amp, relief), top, colours`. Nothing else of the old script is kept (its own design lets and loop are replaced); palette colours are page state and stay. `topFlow` is never changed by Create; while it is above 0 the Angle and Fluidity tabs show a hint with a "Set to 0" link (`host.setVar('topFlow', 0)`).
 
 ## UI rules
 
