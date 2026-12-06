@@ -297,8 +297,8 @@ th{font-weight:600}
       <dd>More pattern fields, 0…1 like the others. <code>turing</code>: reaction–diffusion spots, stripes and mazes about <code>scale</code> mm apart (<code>feed</code> .02….06, <code>kill</code> .05….07). <code>buckle</code>: the ridges of a wrinkling skin (<code>flat</code> 0 stripes … 1 dimples). <code>attractor</code>: how often a Clifford (<code>type</code> 0) or de Jong (1) strange attractor visits each spot. <code>hilbert</code>: position along a space-filling curve: Hilbert (<code>curve</code> 0), Z-order (1), Peano (2, 3<sup>order</sup> cells a side) or Gosper (3, hexagonal, order 1…4); <code>waves</code> turns the ramp into that many rises and falls. <code>growth</code>: differential growth, a loop that grows and folds against itself, giving ridges <code>spacing</code> mm apart. <code>inradius(cell)</code>: the largest circle that fits in a cell, mm. The simulations run once per setting, then reuse the result.</dd>
       <dt><code>block(cell, {h, top, tilt, twist, shift, gap, group})</code></dt>
       <dd>One solid block. <code>h</code> mm · <code>top</code> 0 pyramid … 1 prism · <code>tilt:[sx,sy]</code> top slope · <code>twist</code> ±45° · <code>shift:[dx,dy]</code> · <code>gap</code> mm · <code>group</code> colour 1–6. The gap is cut evenly from every edge. Tops stay flat, so every block prints face-down.</dd>
-      <dt><code>loft(cell, {h, footing, plate, r, lean, curve, waist, rim, mouth, opening, fill, face, cup, wall, ratio, bend, rot, twist, sides, rings, profile, gap, group})</code></dt>
-      <dd>A sculpted piece that grows out of the board: a round foot (<code>r</code> mm, default fills the cell) rising <code>h</code> mm along a spine that leans by <code>lean:[dx,dy]</code> mm and bends with <code>curve</code> (1 straight, 2+ curls). Radius is <code>waist</code> × foot at mid-height and <code>rim</code> × foot at the top, or <code>profile: s =&gt; factor</code> for 0…1 up the spine. <code>cup</code> hollows the top that deep with <code>wall</code> mm walls. <code>ratio</code> flattens rings into blades, <code>bend</code> curls them, <code>rot</code>/<code>twist</code> turn them (degrees). <code>mouth</code> 0…1 grows the top towards its cell, kept 0.8 mm clear of the neighbours; <code>opening</code> sets its shape: <code>"morph"</code> (default) takes the cell's own outline, so on a <code>"voronoi"</code> grid the mouths tile like Voronoi cells; <code>"soft"</code> a smooth oval or teardrop that fits the cell, like pebbles packed edge to edge; <code>"round"</code> keeps the circle; <code>"super"</code> draws a superformula outline <code>sf:[petals, n1, n2, n3]</code> (turned <code>sfturn</code>°) scaled to sit inside the cell, so mouths can be stars, petals or rounded squares (use <code>sides</code> 40+ for crisp petals). Cross-sections stay square to the spine, so cups tilt with their stalks; <code>face:[sx,sy]</code> turns the mouth to a surface of that slope, so the tops ride one flowing wave. <code>footing</code>: <code>"morph"</code> (default) grows from the whole tile, so with <code>gap = 0</code> the feet join like a honeycomb; <code>"plate"</code> stands the piece on a tile-shaped slab <code>plate</code> mm thick; <code>"round"</code> is a bare round foot (small ones may be too small for a number). After the script runs, any piece within 0.8 mm of another is eased (less lean, flare and curl first, then a slimmer stalk) until nothing touches; only feet may meet, at the board. <code>fill</code> (0 … 0.99, 0 = off) overrides <code>mouth</code> and <code>opening</code>: the mouth, seen from above, takes its cell's own outline and covers that share of the cell's area, so 0.99 packs the mouths edge to edge (they still keep 1 mm apart: the 0.8 mm rule plus a margin).</dd>
+      <dt><code>loft(cell, {h, footing, plate, r, lean, curve, waist, rim, mouth, opening, fill, smooth, face, cup, wall, ratio, bend, rot, twist, sides, rings, profile, gap, group})</code></dt>
+      <dd>A sculpted piece that grows out of the board (<code>smooth</code> 0…1, default 1, rounds every corner of the foot and mouth): a round foot (<code>r</code> mm, default fills the cell) rising <code>h</code> mm along a spine that leans by <code>lean:[dx,dy]</code> mm and bends with <code>curve</code> (1 straight, 2+ curls). Radius is <code>waist</code> × foot at mid-height and <code>rim</code> × foot at the top, or <code>profile: s =&gt; factor</code> for 0…1 up the spine. <code>cup</code> hollows the top that deep with <code>wall</code> mm walls. <code>ratio</code> flattens rings into blades, <code>bend</code> curls them, <code>rot</code>/<code>twist</code> turn them (degrees). <code>mouth</code> 0…1 grows the top towards its cell, kept 0.8 mm clear of the neighbours; <code>opening</code> sets its shape: <code>"morph"</code> (default) takes the cell's own outline, so on a <code>"voronoi"</code> grid the mouths tile like Voronoi cells; <code>"soft"</code> a smooth oval or teardrop that fits the cell, like pebbles packed edge to edge; <code>"round"</code> keeps the circle; <code>"super"</code> draws a superformula outline <code>sf:[petals, n1, n2, n3]</code> (turned <code>sfturn</code>°) scaled to sit inside the cell, so mouths can be stars, petals or rounded squares (use <code>sides</code> 40+ for crisp petals). Cross-sections stay square to the spine, so cups tilt with their stalks; <code>face:[sx,sy]</code> turns the mouth to a surface of that slope, so the tops ride one flowing wave. <code>footing</code>: <code>"morph"</code> (default) grows from the whole tile, so with <code>gap = 0</code> the feet join like a honeycomb; <code>"plate"</code> stands the piece on a tile-shaped slab <code>plate</code> mm thick; <code>"round"</code> is a bare round foot (small ones may be too small for a number). After the script runs, any piece within 0.8 mm of another is eased (less lean, flare and curl first, then a slimmer stalk) until nothing touches; only feet may meet, at the board. <code>fill</code> (0 … 0.99, 0 = off) overrides <code>mouth</code> and <code>opening</code>: the mouth, seen from above, takes its cell's own outline and covers that share of the cell's area, so 0.99 packs the mouths edge to edge (they still keep 1 mm apart: the 0.8 mm rule plus a margin).</dd>
       <dt><code>slab({x, y, deg, len, t, top, steps, group})</code></dt>
       <dd>A thin upright fin <code>len</code> mm long and <code>t</code> mm thick, centred on <code>x, y</code> and turned <code>deg</code>°. Its top edge is <code>top</code> mm high, or <code>top: u =&gt; mm</code> for <code>u</code> 0…1 along it (at least 10 mm leaves room for a number). Fins make radial rings and parallel contour slices. Each prints lying on its numbered side.</dd>
       <dt><code>terrace(cell, {levels, step, r, sides, gap, group})</code></dt>
@@ -720,6 +720,15 @@ function loft(c,o={}){if(__out.length>=6000)throw new Error("More than 6000 piec
   const b=__loft(c,o,1,1,__out.length+1);__L.push({i:__out.length,c,o,f:1,s:1});__out.push(b);return b.id}
 // f: 1 as written … 0 a straight stalk no wider than its foot; sc scales the foot circle
 // footing: "morph" grows from the whole cell (inset by gap/2) into the round stalk, "plate" stands the stalk on a cell-shaped slab, "round" is a bare round foot
+// round every corner of a polygon with a quadratic arc of radius about r mm: the result lies inside the original, so gaps and clearances only grow
+let __SH=180; // sharpest corner (degrees) over every loft foot and mouth built so far
+function __round(P,r){if(!(r>.05))return P;const K=P.length,o=[];for(let i=0;i<K;i++){const a=P[(i+K-1)%K],b=P[i],c=P[(i+1)%K],ux=a[0]-b[0],uy=a[1]-b[1],vx=c[0]-b[0],vy=c[1]-b[1],lu=hypot(ux,uy),lv=hypot(vx,vy);
+    const ph=PI-acos(clamp((ux*vx+uy*vy)/(lu*lv||1),-1,1));if(ph<.02){o.push(b);continue}
+    const t=min(r*tan(ph/2),.45*lu,.45*lv),A=[b[0]+ux/lu*t,b[1]+uy/lu*t],C=[b[0]+vx/lv*t,b[1]+vy/lv*t],n=max(2,ceil(ph/.3));
+    for(let k=0;k<=n;k++){const w=k/n,x=(1-w)*(1-w),y=2*w*(1-w),z=w*w;o.push([x*A[0]+y*b[0]+z*C[0],x*A[1]+y*b[1]+z*C[1]])}}
+  return __clean(o)}
+// sharpest interior angle of a closed outline, degrees
+function __sharp(P){let m=180;const K=P.length;for(let i=0;i<K;i++){const a=P[(i+K-1)%K],b=P[i],c=P[(i+1)%K],ux=a[0]-b[0],uy=a[1]-b[1],vx=c[0]-b[0],vy=c[1]-b[1],l=hypot(ux,uy)*hypot(vx,vy);if(l>1e-9)m=min(m,acos(clamp((ux*vx+uy*vy)/l,-1,1))*180/PI)}return m}
 function __loft(c,o,f,sc,id){
   const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw new Error("loft(): option "+k+" is not a number");return v};
   let cx=c&&+c.x,cy=c&&+c.y,rin=Infinity,cp=null;const src=c&&(c.poly||(Array.isArray(c)?c:null));
@@ -728,7 +737,7 @@ function __loft(c,o,f,sc,id){
   if(!isFinite(cx)||!isFinite(cy))throw new Error("loft() needs a cell, or {x, y}");
   const gap=max(num(o.gap,1,"gap"),0),ft=o.footing==null?(cp?"morph":"round"):String(o.footing);
   if(!["morph","plate","round"].includes(ft))throw new Error('loft(): footing is "morph", "plate" or "round"');if(ft!=="round"&&!cp)throw new Error('loft(): footing "'+ft+'" needs a cell to shape it');
-  const bp=ft==="round"?null:__inset(cp,gap/2),pt=ft==="plate"?max(num(o.plate,3,"plate"),2):0;
+  const sm=clamp(num(o.smooth,1,"smooth")),bp0=ft==="round"?null:__inset(cp,gap/2),bp=bp0&&__round(bp0,sm*min(8,.5*rin)),pt=ft==="plate"?max(num(o.plate,3,"plate"),2):0;
   // the foot circle keeps 1.2 mm inside the cell edge, so a fully eased stalk can never reach a neighbour
   const r0=num(o.r,isFinite(rin)?min((rin-gap/2)*.9,rin-gap/2-1.2):10,"r")*sc;if(!(r0>=1))throw new Error("loft(): the foot radius r must be at least 1 mm (the cell may be too small)");
   const hs=max(num(o.h,30,"h")-pt,2),h=pt+hs; // at least 2 mm of stalk above a plate
@@ -745,12 +754,12 @@ function __loft(c,o,f,sc,id){
   let tp=null;const mo=fil>0?f:op==="round"?0:clamp(num(o.mouth,0,"mouth"))*f;
   if(mo>0&&cp){try{if(fil>0){const A=__area(cp),ar=m=>{try{return __area(__inset(cp,m))}catch(e){return 0}};let lo=0,hi=rin;
       for(let it=0;it<40;it++){const m=(lo+hi)/2;if(ar(m)>fil*A)lo=m;else hi=m}tp=__inset(cp,max(lo,__CLEAR/2+.1))}
-    else tp=__inset(cp,gap/2+__CLEAR/2+.3)}catch(e){tp=null}}
+    else tp=__inset(cp,gap/2+__CLEAR/2+.3);tp=__round(tp,sm*min(8,.5*rin))}catch(e){tp=null}}
   const rho0=(th,ox=cx,oy=cy)=>{const dx=cos(th),dy=sin(th);let b=1e9;for(let i=0;i<tp.length;i++){const a=tp[i],c=tp[(i+1)%tp.length],ex=c[0]-a[0],ey=c[1]-a[1],ax=a[0]-ox,ay=a[1]-oy,den=dx*ey-dy*ex;if(abs(den)<1e-12)continue;const t=(ax*ey-ay*ex)/den,u=(ax*dy-ay*dx)/den;if(t>0&&u>=-1e-9&&u<=1+1e-9)b=min(b,t)}return b};
   let rho=(th,p)=>fil>0&&p&&__inside(tp,p)?rho0(th,p[0],p[1]):rho0(th)*sc;
   if(tp&&(op==="soft"||op==="super")&&!fil){const K=96,S=__rg(0,K).map(i=>rho0(i*TAU/K)),A=[],Bs=[];
     for(let h=0;h<=3;h++){let a=0,b=0;S.forEach((r,i)=>{a+=r*cos(h*i*TAU/K);b+=r*sin(h*i*TAU/K)});A.push(a*(h?2:1)/K);Bs.push(b*2/K)}
-    const sf=o.sf||[5,1,1.6,1.6],su=num(o.sfturn,0,"sfturn")*PI/180,lp=op==="super"?t=>{const u=sf[0]*(t-su)/4;return clamp(pow(pow(abs(cos(u)),sf[2])+pow(abs(sin(u)),sf[3]),-1/(sf[1]||1e-3)),.05,20)}:t=>{let r=A[0];for(let h=1;h<=3;h++)r+=A[h]*cos(h*t)+Bs[h]*sin(h*t);return max(r,.1)},kf=min(...S.map((r,i)=>r/lp(i*TAU/K)))*.97;rho=th=>kf*lp(th)*sc}
+    const sf=o.sf||[5,1,1.6,1.6],su=num(o.sfturn,0,"sfturn")*PI/180,lp=op==="super"?t=>{const u=sf[0]*(t-su)/4;return clamp(pow(pow(abs(cos(u)),sf[2])+pow(abs(sin(u)),sf[3]),-1/(sf[1]||1e-3)),.05,20)}:t=>{let r=A[0];for(let h=1;h<=3;h++)r+=(h<3?1:1-sm)*(A[h]*cos(h*t)+Bs[h]*sin(h*t));return max(r,.1)},kf=min(...S.map((r,i)=>r/lp(i*TAU/K)))*.97;rho=th=>kf*lp(th)*sc}
   let N=2*clamp(round(num(o.sides,20,"sides")/2),3,32),M=clamp(round(num(o.rings,12,"rings")),2,60);
   // ring angles: even round the circle, or (morph) the cell outline split in proportion to edge length, every corner kept
   let TH,PP=null;if(ft==="morph"){const K=bp.length,ln=bp.map((q,i)=>hypot(bp[(i+1)%K][0]-q[0],bp[(i+1)%K][1]-q[1])),per=ln.reduce((x,y)=>x+y);N=max(N,2*K);
@@ -795,6 +804,7 @@ function __loft(c,o,f,sc,id){
   const Co=R.map(q=>q.pts),Ci=k<M?R.slice(k).map(inner):null;
   // the inside of a cup too, but never closer than 0.8 wall to the outside along its ray
   if(Ci&&__OHt){steep(Ci);Ci.forEach((r,j)=>{const c=R[k+j].p;r.forEach((v,i)=>{const o=Co[k+j][i],d=[v[0]-c[0],v[1]-c[1],v[2]-c[2]],l=hypot(...d),lo=hypot(o[0]-c[0],o[1]-c[1],o[2]-c[2])-.8*wall;if(l>lo)for(let a=0;a<3;a++)v[a]=c[a]+d[a]*lo/l})})}
+  __SH=min(__SH,__sharp(bp||Co[0].map(v=>[v[0],v[1]])),__sharp(Co[M].map(v=>[v[0],v[1]])));
   const Ro=__bsg(Co,true,2,2),Rq=Ci?__bsg(Ci,true,2,2):null,n2=N*2,mo2=Ro.length-1;
   const V=[],F=[],Hs={};let off=0,K=0;
   if(pt){K=bp.length;bp.forEach(q=>V.push([q[0],q[1],0]));bp.forEach(q=>V.push([q[0],q[1],pt]));F.push(__rg(0,K).reverse());
@@ -1038,7 +1048,7 @@ function __ohLeft(){if(!__OHt)return 0;const lim=sin(atan(__OHt)+PI/180);let n=0
   for(const b of __out){const V=b.V,e=b.cap||b.lab||b.F.length;for(let fi=0;fi<e;fi++){const f=b.F[fi];if(f.every(j=>V[3*j+2]<1))continue;let nx=0,ny=0,nz=0;
     for(let i=0;i<f.length;i++){const a=3*f[i],c=3*f[(i+1)%f.length];nx+=(V[a+1]-V[c+1])*(V[a+2]+V[c+2]);ny+=(V[a+2]-V[c+2])*(V[a]+V[c]);nz+=(V[a]-V[c])*(V[a+1]+V[c+1])}
     const l=hypot(nx,ny,nz);if(l>.4&&-nz/l>lim){n++;break}}}return n}
-function __done(){__flow();__fx(__Bk);const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline():null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed):null})}
+function __done(){__flow();__fx(__Bk);const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline():null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed):null})}
 </script>
 
 <script>for(const c of document.querySelectorAll('.stack td')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}</script>
@@ -1658,6 +1668,7 @@ let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.6;  // [1:0.05:2.2] Mouth flare
 let oval   = 0.7;  // [0.4:0.05:1] Mouth roundness
 let opening = "soft"; // [soft,morph,round] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let mouth  = 0.95; // [0:0.05:1] Mouth fills the cell
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let coral  = 8;    // [1:1:99] Seed
@@ -1671,7 +1682,7 @@ const f = (x, y) => 0.5 + 0.5 * sin((x * cos(d) + y * sin(d)) / wave * TAU + war
 for (const c of grid(tile, width, height, cell, jitter)) {
   const t = f(c.x, c.y), h = base + rise * t, e = 2;
   const gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
-  loft(c, { h, footing, plate, r: foot * cell / 2, waist: pinch, rim: flare, ratio: oval, opening, mouth, fill, rot: atan2(gy, gx) * 180 / PI + 90,
+  loft(c, { smooth, h, footing, plate, r: foot * cell / 2, waist: pinch, rim: flare, ratio: oval, opening, mouth, fill, rot: atan2(gy, gx) * 180 / PI + 90,
             lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Sea grass swirl':`// Sea grass swirl: tapering blades of grass bend around a whirlpool, stronger towards the rim.
@@ -1830,6 +1841,7 @@ let wave   = 380;  // [100:10:900] Wavelength (mm)
 let angle  = 20;   // [0:15:345] Wave direction (degrees)
 let slant  = 1;    // [0:0.1:2] Top slant
 let opening = "soft"; // [soft,morph,round] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let mouth  = 0.9;  // [0:0.05:1] Mouth fills the cell
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let forest = 3;    // [1:1:99] Seed
@@ -1843,7 +1855,7 @@ const f = (x, y) => 0.5 + 0.5 * sin((x * cos(d) + y * sin(d)) / wave * TAU + 1.5
 for (const c of grid(tile, width, height, cell, jitter)) {
   const t = f(c.x, c.y), h = base + rise * t, e = 2;
   const gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
-  loft(c, { h, footing, plate, waist: 1, rim: 1, opening, mouth, fill, cup: h, wall, face: [gx * slant, gy * slant], rings: 8, gap, group: bands(t, colours) });
+  loft(c, { smooth, h, footing, plate, waist: 1, rim: 1, opening, mouth, fill, cup: h, wall, face: [gx * slant, gy * slant], rings: 8, gap, group: bands(t, colours) });
 }`,
 'Tube dahlia':`// Tube dahlia: tubes packed on a sunflower spiral; their mouths turn outwards and the heights fall away from the centre like an opening flower.
 ${HEAD}let cell   = 28;   // [18:1:60] Tube spacing (mm)
@@ -1856,6 +1868,7 @@ let edge   = 18;   // [6:1:80] Rim height (mm)
 let open   = 0.6;  // [0:0.05:1.2] Mouth turn
 let lean   = 0.25; // [0:0.05:0.6] Lean outwards
 let opening = "soft"; // [soft,morph,round] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let mouth  = 0.9;  // [0:0.05:1] Mouth fills the cell
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let fill   = 0;    // [0:0.01:0.99] Fill mouth area (0 = off)
@@ -1864,7 +1877,7 @@ let colours = 5;   // [1:1:6] Colour groups
 
 for (const c of grid("sunflower", width, height, cell)) {
   const r = clamp(c.r), h = edge + (centre - edge) * cos(r * PI / 2), ux = cos(c.a), uy = sin(c.a);
-  loft(c, { h, footing, plate, waist: 0.9, rim: 1.1, opening, mouth, fill, cup: h, wall, face: [-ux * open * r, -uy * open * r],
+  loft(c, { smooth, h, footing, plate, waist: 0.9, rim: 1.1, opening, mouth, fill, cup: h, wall, face: [-ux * open * r, -uy * open * r],
             lean: [ux * lean * h * r, uy * lean * h * r], rings: 8, gap, group: bands(1 - r, colours) });
 }`,
 'Pin rings':`// Pin rings: slim pins stand on rings of tiles; their height waves round each ring and falls towards the rim, like a dotted mandala.
@@ -1898,6 +1911,7 @@ let scale  = 260;  // [60:10:800] Swell size (mm)
 let depth  = 0.7;  // [0.2:0.05:1] Pocket depth (share of height)
 let pinch  = 0.8;  // [0.5:0.05:1] Neck pinch
 let opening = "soft"; // [soft,morph,round] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let mouth  = 1;    // [0:0.05:1] Mouth fills the cell
 let wall   = 1.6;  // [0.8:0.1:3] Wall thickness (mm)
 let foam   = 6;    // [1:1:99] Seed
@@ -1908,7 +1922,7 @@ let colours = 4;   // [1:1:6] Colour groups
 seed(foam);
 for (const c of grid("voronoi", width, height, cell, jitter)) {
   const t = fbm(c.x / scale, c.y / scale, 3), h = base + rise * t;
-  loft(c, { h, footing, plate, waist: pinch, rim: 1.05, opening, mouth, fill, cup: h * depth, wall, rings: 10, gap, group: bands(t, colours) });
+  loft(c, { smooth, h, footing, plate, waist: pinch, rim: 1.05, opening, mouth, fill, cup: h * depth, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Pebbles':`// Pebbles: a mosaic of irregular stones; each top is a low faceted cap that leans with a gentle swell.
 ${HEAD}let cell   = 30;   // [16:1:90] Stone size (mm)
@@ -2146,6 +2160,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.35;  // [1:0.05:2.2] Mouth flare
 let opening = "soft"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2160,7 +2175,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
             lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Quad-tree towers':`// Quad-tree towers: the board splits again and again where the pattern is busy; the smaller the block, the taller it stands, like a city seen from above.
@@ -2221,6 +2236,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.35;  // [1:0.05:2.2] Mouth flare
 let opening = "soft"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2235,7 +2251,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
             lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Chladni cups':`// Chladni cups: the standing waves of a vibrating plate; sand gathers on the still nodal lines, so the cups are lowest there and rise towards the peaks and troughs.
@@ -2256,6 +2272,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.8;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.2;   // [1:0.05:2.2] Mouth flare
 let opening = "soft"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2270,7 +2287,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
             lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Gielis bloom':`// Gielis bloom: rings shaped by the superformula, the curve behind starfish, petals and flowers, spread across the board; tubes rise and lean along each ring and open outwards.
@@ -2294,6 +2311,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.35;  // [1:0.05:2.2] Mouth flare
 let opening = "soft"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2308,7 +2326,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
             lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Complex-map trumpets':`// Complex-map trumpets: the board is read as a complex plane and passed through a function; phase and size of the answer spiral into ridges that the trumpets follow.
@@ -2329,6 +2347,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.35;  // [1:0.05:2.2] Mouth flare
 let opening = "soft"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2343,7 +2362,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
             lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Hyperbolic blossom':`// Hyperbolic blossom: a tiling of the hyperbolic plane drawn inside a disc, as in Escher's Circle Limit; the blocks shrink and sink towards the rim, so the pattern seems to go on for ever.
@@ -2380,6 +2399,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.4;  // [1:0.05:2.2] Mouth flare
 let opening = "soft"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2394,7 +2414,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
             lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Pinwheel facets':`// Pinwheel facets: right triangles that cut into five turned copies of themselves, so edges point in every direction and no pattern repeats; each tile is coloured by the way it faces.
@@ -2436,6 +2456,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.2;   // [1:0.05:2.2] Mouth flare
 let opening = "soft"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2450,7 +2471,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
             lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Strange attractor':`// Strange attractor: a point chased through a chaotic map (Clifford or de Jong) leaves a lace of curves; tubes rise wherever the orbit visits most.
@@ -2474,6 +2495,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.2;   // [1:0.05:2.2] Mouth flare
 let opening = "soft"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2488,7 +2510,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
             lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Hilbert city':`// Hilbert city: a space-filling curve visits every square once, never crossing itself; the blocks rise and fall along its path, so neighbours on the board may be far apart on the curve.
@@ -2526,6 +2548,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.35;  // [1:0.05:2.2] Mouth flare
 let opening = "soft"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2540,7 +2563,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
             lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Star mouths':`// Star mouths: every trumpet opens into a superformula outline, five-petalled stars where the noise is high and softer rounded squares where it is low; the outline is scaled to stay clear of its neighbours.
@@ -2560,6 +2583,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.35;  // [1:0.05:2.2] Mouth flare
 let opening = "super"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.9;  // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2574,7 +2598,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20,
             mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90, lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Gosper trumpets':`// Gosper trumpets: the Gosper curve, a hexagonal flowsnake that fills the plane without crossing itself, sets the height of each trumpet along its path; Peano and Hilbert are one slider away.
@@ -2596,6 +2620,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.3;  // [1:0.05:2.2] Mouth flare
 let opening = "soft"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.9;  // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2610,7 +2635,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20,
             mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90, lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Growth folds':`// Growth folds: a loop grows on the board, adding nodes while its neighbours push it away, until it has buckled into folds like a brain or a leaf margin; trumpets stand along the folds.
@@ -2631,6 +2656,7 @@ let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
 let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
 let flare  = 1.3;  // [1:0.05:2.2] Mouth flare
 let opening = "soft"; // [soft,morph,round,super] Mouth shape
+let smooth  = 1;    // [0:0.05:1] Rounded corners (1 = fully fluid)
 let lobes  = 5;    // [2:1:12] Mouth petals (super)
 let mouth  = 0.9;  // [0:0.05:1] Mouth fills the cell
 let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
@@ -2645,7 +2671,7 @@ for (const c of grid(tile, width, height, tile === "pinwheel" ? cell * 2 : cell,
   const t = f(c.x, c.y), e = 2, h = base + rise * t;
   let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
   const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
-  loft(c, { h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20,
+  loft(c, { smooth, h, footing, plate, r: foot * (tile === "pinwheel" ? inradius(c) : cell / 2), waist: pinch, rim: flare, opening, sf: [lobes, 1, 0.8 + 2.2 * (1 - t), 0.8 + 2.2 * (1 - t)], sides: opening === "super" ? 48 : 20,
             mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90, lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Own shapes':`// Own shapes: an octagon-and-square tiling made with ngon(). Shapes share whole edges, so every gap is even.
