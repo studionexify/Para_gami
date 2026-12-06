@@ -4468,7 +4468,7 @@ var PGPanel = (function () {
         P('Ripple rings', 'concentric', null, function (s) { T(s, 'height', [pt(0, 0, 1, .5)]); T(s, 'variation', [], { noise: .3 }); }),
         P('Sunflower', 'fibonacci', null, function (s) { T(s, 'height', [pt(0, 0, 1, .45)]); }),
         P('Tilted cracks', 'cracks', null, function (s) { T(s, 'angle', [pt(-.2, .1, 1, .4)]); T(s, 'variation', [], { noise: .4 }); }),
-        P('Flow current', 'flow', null, function (s) { T(s, 'angle', [ln(-.4, -.3, .4, .3, 1, 0)], { mode: 'range' }); T(s, 'height', [ln(-.4, .3, .4, -.3, .2, 1)], { mode: 'range' }); }),
+        P('Flow current', 'streams', null, function (s) { T(s, 'angle', [ln(-.4, -.3, .4, .3, 1, 0)], { mode: 'range' }); T(s, 'height', [ln(-.4, .3, .4, -.3, .2, 1)], { mode: 'range' }); }),
         P('Random scatter', 'random', null, function (s) { T(s, 'height', [pt(.2, -.2, 1, .35)], { noise: .35 }); })
       ].filter(Boolean);
     }

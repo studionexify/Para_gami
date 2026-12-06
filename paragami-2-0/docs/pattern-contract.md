@@ -19,14 +19,15 @@ mm, board centred on (0,0), +x right, +y up (same as the engine's `grid()`). Can
   mode: 'random'|'array'|'path'|'spiral'|'concentric'|'fibonacci'|'cross'|'cracks'|'flow'|'free'   // SolidVents set
         | extra base patterns (voronoi, hex, penrose-like, truchet, poisson, kagome, islamic, brick, weave, phyllo, wave, ripple, ...),
   p: { ...per-mode parameters, documented in docs/solidvents-behavior.md and in engine.js MODES table... },
-  boundary: { type:'none'|'circle'|'rrect'|'custom', r?:mm, radius?:mm, pts?:[[x,y]..] },
+  boundary: { type:'none'|'circle'|'rrect'|'custom', r?:mm, radius?:mm, pts?:[[x,y]..], method:'center'|'area'|'clip', scale?, offset?:mm, offx?:mm, offy?:mm, rot?:deg },
   style: { shape:'circle'|'rrect'|'hex'|'star'|'slot', size:mm, rot:deg },        // hole/cell mark used by the 2D view and the underside holes
   underside: { holes:true|false, web:mm, minHole:mm },                           // maps to perf()
   targets: {
     height:    T, angle: T, fluidity: T, variation: T                           // T below
   }
 }
-T = { on:bool, min:number, max:number, noise:0..1, ctl:[ C... ], mode:'value'|'range' }
+T = { on:bool, min:number, max:number, noise:0..2 (0-200 %), ctl:[ C... ], mode:'value'|'range',
+      unifyValue:bool (default true), unifyRange:bool (default false), value?:number, range?:mm, sel?:int, base?:number }
 C = { kind:'point'|'line'|'curve', pts:[[x,y]..], v:number, v2?:number, r?:mm, falloff:'smooth'|'linear'|'sharp' }
 ```
 Defaults per target (min..max): height 0..1 (scaled by the script's Height slider), angle 0..35 deg, fluidity 0..1, variation 0..1.
