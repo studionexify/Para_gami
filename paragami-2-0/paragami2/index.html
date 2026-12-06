@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="blender">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>try{document.documentElement.dataset.theme=localStorage.getItem("pg-theme")||"blender"}catch(e){document.documentElement.dataset.theme="blender"}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Paragami 2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -178,7 +178,129 @@ body.splitm #livebtn{display:inline-flex}
 .row>input[type=range]{cursor:ew-resize}
 .row>input[type=number]{cursor:text}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-.pic[hidden],.photorow[hidden],.row.off{display:none!important}</style>
+.pic[hidden],.photorow[hidden],.row.off{display:none!important}
+html[data-theme=blender]{--bg:#1d1d1d;--pane:#303030;--card:#545454;--pane2:#3d3d3d;--ink:#e6e6e6;--mute:#a8a8a8;--line:#1d1d1d;--lineh:#6a6a6a;--pri:#e87d0d;--prih:#f79a3a;--acc:#7aa3e8;--accs:#4772b3;--err:#ff8a8a;--sh:none;--field:#545454;--fieldh:#656565;--fill:#4772b3;--hdr:#303030;color-scheme:dark}
+html[data-theme=blender] body{background:#1d1d1d;color:var(--ink)}
+html[data-theme=blender] ::selection{background:#4772b3;color:#fff}
+html[data-theme=blender] ::-webkit-scrollbar{width:10px;height:10px}
+html[data-theme=blender] ::-webkit-scrollbar-track{background:#282828}
+html[data-theme=blender] ::-webkit-scrollbar-thumb{background:#4d4d4d;border-radius:5px;border:2px solid #282828}
+html[data-theme=blender] ::-webkit-scrollbar-thumb:hover{background:#6a6a6a}
+html[data-theme=blender] .bar{background:#232323;border-bottom:1px solid #0d0d0d;gap:2px 8px}
+html[data-theme=blender] .brand{color:#e6e6e6}
+html[data-theme=blender] .brand span{color:var(--mute)}
+html[data-theme=blender] .logo{background:#e87d0d}
+html[data-theme=blender] .tg{background:none;border:0;padding:0;gap:1px}
+html[data-theme=blender] .tg>.btn,html[data-theme=blender] .tg>select,html[data-theme=blender] .tg>input[type=text]{border-radius:0}
+html[data-theme=blender] .tg>:first-child{border-radius:4px 0 0 4px}
+html[data-theme=blender] .tg>:last-child{border-radius:0 4px 4px 0}
+html[data-theme=blender] .tg>:only-child{border-radius:4px}
+html[data-theme=blender] .btn{background:var(--field);border:0;color:var(--ink);box-shadow:none;font-weight:400}
+html[data-theme=blender] .btn:hover{background:var(--fieldh);border:0}
+html[data-theme=blender] .btn:active{filter:none;background:#4772b3;color:#fff}
+html[data-theme=blender] .btn[aria-pressed=true],html[data-theme=blender] .btn[aria-expanded=true]{background:#4772b3;border:0;color:#fff}
+html[data-theme=blender] .btn[aria-pressed=true]:hover,html[data-theme=blender] .btn[aria-expanded=true]:hover{background:#5280c4}
+html[data-theme=blender] .go{background:#e87d0d;color:#111;font-weight:500;box-shadow:none}
+html[data-theme=blender] .go:hover{background:#f79a3a}
+html[data-theme=blender] .pick small{color:var(--mute)}
+html[data-theme=blender] .bar select,html[data-theme=blender] .bar input[type=text],html[data-theme=blender] select,html[data-theme=blender] input[type=text]{background:var(--field);border:0;color:var(--ink);border-radius:4px}
+html[data-theme=blender] select:hover,html[data-theme=blender] input[type=text]:hover{background:var(--fieldh)}
+html[data-theme=blender] input[type=text]:focus{background:#1d1d1d;outline:1px solid #4772b3;outline-offset:0}
+html[data-theme=blender] select option{background:#303030;color:#e6e6e6}
+html[data-theme=blender] .knob{background:#545454;border-radius:2px}
+html[data-theme=blender] .knob:after{background:#d9d9d9;border-radius:1px;box-shadow:none}
+html[data-theme=blender] .tog input:checked+.knob{background:#4772b3}
+html[data-theme=blender] #status{background:#181818;border:1px solid #3d3d3d;border-radius:4px;color:#e6e6e6;box-shadow:0 4px 12px #0008}
+html[data-theme=blender] .row:has(>input[type=range]){position:relative;display:block;height:20px;margin:0 0 2px}
+html[data-theme=blender] .row:has(>input[type=range])>input[type=range]{position:absolute;inset:0;width:100%;height:20px;margin:0;border-radius:4px;background:var(--field);overflow:hidden}
+html[data-theme=blender] input[type=range]::-webkit-slider-runnable-track{height:20px;border-radius:4px;background:linear-gradient(90deg,var(--fill) var(--p,50%),var(--field) var(--p,50%))}
+html[data-theme=blender] input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:0;height:20px;margin:0;border:0;background:none;box-shadow:none}
+html[data-theme=blender] input[type=range]:hover::-webkit-slider-runnable-track{background:linear-gradient(90deg,#5280c4 var(--p,50%),var(--fieldh) var(--p,50%))}
+html[data-theme=blender] input[type=range]::-moz-range-track{height:20px;border-radius:4px;background:var(--field)}
+html[data-theme=blender] input[type=range]::-moz-range-progress{height:20px;border-radius:4px 0 0 4px;background:var(--fill)}
+html[data-theme=blender] input[type=range]::-moz-range-thumb{width:0;height:20px;border:0;background:none}
+html[data-theme=blender] .row:has(>input[type=range])>label{position:absolute;left:8px;top:0;line-height:20px;max-width:calc(100% - 62px);color:#fff;pointer-events:none;z-index:1;text-shadow:0 0 2px #0006}
+html[data-theme=blender] .row:has(>input[type=range])>input[type=number],html[data-theme=blender] .row:has(>input[type=range])>output{position:absolute;right:0;top:0;width:56px;height:20px;line-height:20px;padding:0 8px 0 0;border:0;background:none;color:#fff;text-align:right;z-index:2;-moz-appearance:textfield;appearance:textfield}
+html[data-theme=blender] .row:has(>input[type=range])>input[type=number]::-webkit-inner-spin-button{display:none}
+html[data-theme=blender] .row:has(>input[type=range])>input[type=number]:focus{background:#1d1d1d;outline:1px solid #4772b3;border-radius:0 4px 4px 0;width:72px}
+html[data-theme=blender] .row input[type=number]{background:var(--field);border:0;color:var(--ink)}
+html[data-theme=blender] .row.sel,html[data-theme=blender] .row:has(>select),html[data-theme=blender] .row:has(>input[type=text]){grid-template-columns:minmax(0,40%) minmax(0,1fr);margin:0 0 2px}
+html[data-theme=blender] .row>label{color:var(--ink)}
+html[data-theme=blender] .left{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:#303030;border-right:1px solid #0d0d0d}
+html[data-theme=blender] .left>.ptabs{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:center;align-content:flex-start;grid-template-columns:none;gap:2px;padding:4px 2px;background:#282828;border:0;border-right:1px solid #0d0d0d;overflow:visible}
+html[data-theme=blender] .left>.pp{grid-column:2;grid-row:1;background:#303030;padding:4px;overflow:auto}
+html[data-theme=blender] .ptabs button{position:relative;display:grid;place-items:center;width:26px;height:26px;padding:0;margin:0;border:0;border-radius:4px;background:none;color:#b8b8b8;font-size:0;line-height:0;box-shadow:none}
+html[data-theme=blender] .ptabs button svg{width:16px;height:16px}
+html[data-theme=blender] .ptabs button:hover:not([aria-selected=true]){background:#3d3d3d;color:#fff}
+html[data-theme=blender] .ptabs button[aria-selected=true]{background:#4772b3;color:#fff;box-shadow:none}
+html[data-theme=blender] .ptabs .cnt{position:absolute;top:0;right:0;min-width:12px;height:12px;line-height:12px;font-size:9px;padding:0 2px;border-radius:6px;background:#e87d0d;color:#111}
+html[data-theme=blender] .sec{background:#303030;border:0;border-radius:4px;margin:0 0 2px;overflow:hidden}
+html[data-theme=blender] .sec>summary{background:#3d3d3d;color:#e6e6e6;border-radius:4px;font-weight:500;min-height:22px}
+html[data-theme=blender] .sec[open]>summary{border-radius:4px 4px 0 0}
+html[data-theme=blender] .sec>summary:hover{background:#474747}
+html[data-theme=blender] .sec>summary i{background:none;color:var(--mute)}
+html[data-theme=blender] .sec>summary b{background:#282828;color:var(--mute)}
+html[data-theme=blender] .sec>summary:after{border-color:#b5b5b5;order:-1;margin:0 2px 0 0;transform:rotate(-45deg)}
+html[data-theme=blender] .sec[open]>summary:after{transform:rotate(45deg)}
+html[data-theme=blender] .in{background:#2b2b2b;padding:6px 6px 4px;border-radius:0 0 4px 4px}
+html[data-theme=blender] .subh,html[data-theme=blender] .blk h4{color:var(--mute);text-transform:none;letter-spacing:0;font-weight:600}
+html[data-theme=blender] .sub{border-top:1px solid #1d1d1d}
+html[data-theme=blender] .blk+.blk{border-top:1px solid #1d1d1d}
+html[data-theme=blender] .note,html[data-theme=blender] .hint{color:var(--mute)}
+html[data-theme=blender] .more{background:var(--field);border:0;color:var(--ink)}
+html[data-theme=blender] .more:hover{background:var(--fieldh)}
+html[data-theme=blender] .photorow{background:#2b2b2b;border:1px solid #1d1d1d;color:var(--ink)}
+html[data-theme=blender] .chips button{background:var(--field);border:0;border-radius:3px;color:var(--ink)}
+html[data-theme=blender] .chips button:hover{background:var(--fieldh);border:0}
+html[data-theme=blender] .chips button[aria-pressed=true],html[data-theme=blender] .chips button.on{background:#4772b3;color:#fff}
+html[data-theme=blender] .pals button{background:#2b2b2b;border:1px solid #1d1d1d;color:var(--ink)}
+html[data-theme=blender] .pals button:hover{border-color:#6a6a6a}
+html[data-theme=blender] .sw input{background:var(--field);border:0}
+html[data-theme=blender] .pic{border:1px solid #1d1d1d}
+html[data-theme=blender] dl.st dt{color:var(--mute)}
+html[data-theme=blender] .view{background:linear-gradient(#444,#393939)}
+html[data-theme=blender] .seg{position:absolute;top:0;left:0;right:0;border-radius:0;background:#303030;border:0;border-bottom:1px solid #0d0d0d;padding:2px 6px;gap:1px;z-index:3}
+html[data-theme=blender] .seg button{background:var(--field);border:0;color:var(--ink);border-radius:0}
+html[data-theme=blender] .seg button:first-child{border-radius:4px 0 0 4px}
+html[data-theme=blender] .seg button:last-child{border-radius:0 4px 4px 0}
+html[data-theme=blender] .seg button:hover:not([aria-pressed=true]){background:var(--fieldh)}
+html[data-theme=blender] .seg button[aria-pressed=true]{background:#4772b3;color:#fff}
+html[data-theme=blender] .seg .dv{background:#1d1d1d;width:1px;margin:3px 6px}
+html[data-theme=blender] .lay,html[data-theme=blender] .drw{padding:30px 8px 24px}
+html[data-theme=blender] .mchip,html[data-theme=blender] .stats{position:absolute;left:0;right:0;bottom:0;top:auto;border-radius:0;background:#181818;border:0;border-top:1px solid #0d0d0d;color:#b8b8b8;padding:2px 10px;box-shadow:none;z-index:3}
+html[data-theme=blender] .stats{right:0}
+html[data-theme=blender] .hint{bottom:22px;background:none}
+html[data-theme=blender] #verr{bottom:28px}
+html[data-theme=blender] .right{background:#303030;border-left:1px solid #0d0d0d}
+html[data-theme=blender] .tabs{background:#282828;border-bottom:1px solid #0d0d0d}
+html[data-theme=blender] .tabs button{border-radius:3px 3px 0 0;color:#b8b8b8;border-bottom:2px solid transparent}
+html[data-theme=blender] .tabs button[aria-selected=true]{background:#303030;color:#fff;border-bottom-color:#4772b3}
+html[data-theme=blender] .ttl{color:var(--mute)}
+html[data-theme=blender] .x{color:#b8b8b8;border-radius:4px}
+html[data-theme=blender] .x:hover{background:#4d4d4d;color:#fff}
+html[data-theme=blender] textarea,html[data-theme=blender] pre,html[data-theme=blender] code,html[data-theme=blender] #err,html[data-theme=blender] .syn{background:#1d1d1d;color:#d6d6d6;border-color:#0d0d0d}
+html[data-theme=blender] pre{border:1px solid #0d0d0d}
+html[data-theme=blender] .fig{background:#2b2b2b;border:1px solid #1d1d1d}
+html[data-theme=blender] th,html[data-theme=blender] td{border-color:#1d1d1d}
+html[data-theme=blender] .lib li{background:#2b2b2b;border:1px solid #1d1d1d}
+html[data-theme=blender] .xm{background:#181818;border:1px solid #3d3d3d;border-radius:4px;box-shadow:0 8px 24px #000a}
+html[data-theme=blender] .xm p{color:var(--mute)}
+html[data-theme=blender] .xm button{background:none;color:#e6e6e6;border-radius:3px}
+html[data-theme=blender] .xm button:hover,html[data-theme=blender] .xm button:focus-visible{background:#4772b3;color:#fff}
+html[data-theme=blender] .gal{background:#252525;border:1px solid #3d3d3d;border-radius:6px;box-shadow:0 12px 32px #000a}
+html[data-theme=blender] .gal h3{color:var(--mute)}
+html[data-theme=blender] .card{background:#303030;border:1px solid #1d1d1d;color:var(--ink)}
+html[data-theme=blender] .card:hover{border-color:#6a6a6a}
+html[data-theme=blender] .card[aria-current=true]{border-color:#e87d0d;box-shadow:none}
+html[data-theme=blender] .tray{background:#303030;border-top:1px solid #0d0d0d}
+html[data-theme=blender] .kid{background:#303030;border:1px solid #1d1d1d;color:var(--ink)}
+html[data-theme=blender] .kid:hover{border-color:#6a6a6a}
+html[data-theme=blender] .layer{background:#2b2b2b;border:1px solid #1d1d1d}
+html[data-theme=blender] .lh .btn{background:var(--field)}
+html[data-theme=blender] .add{background:var(--field);border:0;color:var(--ink)}
+html[data-theme=blender] .add:hover{background:var(--fieldh)}
+html[data-theme=blender] .lsel select{background:var(--field);border:0}
+html[data-theme=blender] :focus-visible{outline:1px solid #7aa3e8;outline-offset:1px}</style>
 </head>
 <body>
 <header class="bar">
@@ -350,7 +472,7 @@ c("#play").onclick=()=>{playing=!playing;c("#play").setAttribute("aria-pressed",
 c("#dice").onclick=()=>{const r=structuredClone(m),rs=n=>Math.floor(k()*n);r.space.seed=1+rs(999);r.mask.seed=1+rs(999);r.board.bseed=1+rs(99);for(const l of r.layers)for(const[key,,lo,,hi]of v[l.type].p)key==="seed"&&(l.p.seed=lo+rs(hi-lo+1));E(r,null)};
 let __live=!1,__last="";const __vars=()=>{const mp=new Map;for(const[t,l,,,s]of le){if(t==="colour"){mp.set("colourBy",[m.colour,"mode"]);mp.set("colours",[m.colour,"n"]);continue}for(const r of s)mp.set(D[t][r[0]],[m[t],r[0]]);t==="board"&&mp.set("boardOutline",[m.board,"outline"])}m.layers.filter(t=>t.on).forEach((t,i)=>{const l=i+1;mp.set(`L${l}_w`,[t,"w"]);mp.set(`L${l}_blend`,[t,"blend"]);for(const r of v[t.type].p)mp.set(`L${l}_${r[0]}`,[t.p,r[0]])});return mp},__apply=code=>{const mp=__vars();let n=0;for(const ln of code.split("\n")){const g=ln.match(/^let (\w+) = (.+?); \/\/ \[/);if(!g)continue;const tg=mp.get(g[1]);if(!tg)continue;let val;try{val=JSON.parse(g[2])}catch{continue}if(g[1]==="boardOutline"&&val===String(m.board.outline||Ne))continue;if(tg[0][tg[1]]!==val){tg[0][tg[1]]=val;n++}}return n};
 window.__out=()=>{if(!__live||!me)return;let code;try{code=B(m,$||"Untitled")}catch{return}if(code===__last)return;__last=code;parent.postMessage({p2live:{name:String($||"Untitled").trim(),code}},"*")};
-addEventListener("message",e=>{if(!me||e.source!==parent||!e.data)return;const d=e.data;if("p2split"in d){__live=!!d.p2split;document.body.classList.toggle("sp-on",__live);__last="";__live&&window.__out()}if(d.p2sync&&typeof d.p2sync.code=="string"&&__live&&__apply(d.p2sync.code)){F(),Y();try{__last=B(m,$||"Untitled")}catch{}Z()}});
+addEventListener("message",e=>{const t=e.data&&e.data.p2theme;e.source===parent&&(t==="blender"||t==="light")&&(document.documentElement.dataset.theme=t)}),document.querySelectorAll(".ptabs button").forEach(b=>b.title=[...b.childNodes].filter(n=>n.nodeType==3).map(n=>n.data).join("").trim()),addEventListener("message",e=>{if(!me||e.source!==parent||!e.data)return;const d=e.data;if("p2split"in d){__live=!!d.p2split;document.body.classList.toggle("sp-on",__live);__last="";__live&&window.__out()}if(d.p2sync&&typeof d.p2sync.code=="string"&&__live&&__apply(d.p2sync.code)){F(),Y();try{__last=B(m,$||"Untitled")}catch{}Z()}});
 c("#mut").oninput=()=>H(c("#mut")),H(c("#mut")),window.__p2={compile:B,mutate:te,build:W,get rec(){return m},get data(){return X},setRec:E,STARTS:U,get brood(){return P}};const G=N.get("p2-now",null);ae(),G&&G.rec&&Array.isArray(G.rec.layers)&&G.rec.layers.every(e=>v[e.type])?E(G.rec,G.nm||"Untitled"):E(U["Kaleido bloom"],"Kaleido bloom")}</script>
 </body>
 </html>

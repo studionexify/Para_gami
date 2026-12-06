@@ -180,3 +180,4 @@ body.splitm #livebtn{display:inline-flex}
 .row>input[type=number]{cursor:text}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .pic[hidden],.photorow[hidden],.row.off{display:none!important}
+
