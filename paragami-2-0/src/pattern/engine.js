@@ -1,0 +1,825 @@
+/* Paragami pattern engine (life-2). Pure, dependency-free, deterministic (seeded RNG only).
+   Clean-room: written from the contract in docs/pattern-contract.md and from observed behaviour only.
+   Safe to inline inside the Generator engine text: everything lives in one IIFE, only `PG` is top level. */
+const PG = (function () {
+'use strict';
+const abs = Math.abs, floor = Math.floor, ceil = Math.ceil, sqrt = Math.sqrt, sin = Math.sin, cos = Math.cos,
+  atan2 = Math.atan2, PI = Math.PI, TAU = Math.PI * 2, hypot = Math.hypot, min = Math.min, max = Math.max,
+  pow = Math.pow, round = Math.round, SQ3 = Math.sqrt(3);
+const MAXC = 6000, GENCAP = 40000, DEG = PI / 180;
+const clampv = (v, a, b) => v < a ? a : v > b ? b : v;
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const lerpv = (a, b, t) => a + (b - a) * t;
+const smooth = t => { t = clamp01(t); return t * t * (3 - 2 * t); };
+
+/* ---------- seeded randomness and noise ---------- */
+function mulberry32(a) {
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function hash2(x, y, s) {
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function vnoise(x, y, s) {
+  const ix = floor(x), iy = floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy, s), b = hash2(ix + 1, iy, s), c = hash2(ix, iy + 1, s), d = hash2(ix + 1, iy + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, y, s, oct) {
+  let a = 0, amp = 0.5, f = 1, sum = 0;
+  for (let i = 0; i < oct; i++) { a += amp * vnoise(x * f, y * f, s + i * 101); sum += amp; amp *= 0.5; f *= 2; }
+  return clamp01((a / sum - 0.5) * 1.7 + 0.5);
+}
+function rngFor(spec) { return mulberry32((Math.imul((spec.seed | 0) + 1, 2654435761) ^ hashStr(spec.mode)) >>> 0); }
+
+/* ---------- polygon helpers (flat arrays [x0,y0,x1,y1,...], CCW) ---------- */
+function clipHP(P, nx, ny, c) { // keep nx*x+ny*y <= c
+  const n = P.length >> 1; if (!n) return P;
+  const out = [];
+  let px = P[2 * n - 2], py = P[2 * n - 1], pd = nx * px + ny * py - c;
+  for (let i = 0; i < n; i++) {
+    const x = P[2 * i], y = P[2 * i + 1], d = nx * x + ny * y - c;
+    if (d <= 0) {
+      if (pd > 0) { const t = pd / (pd - d); out.push(px + (x - px) * t, py + (y - py) * t); }
+      out.push(x, y);
+    } else if (pd <= 0) { const t = pd / (pd - d); out.push(px + (x - px) * t, py + (y - py) * t); }
+    px = x; py = y; pd = d;
+  }
+  return out;
+}
+function clipConvex(S, C) { // Sutherland-Hodgman, convex CCW clip window C
+  const n = C.length >> 1;
+  for (let i = 0; i < n && S.length; i++) {
+    const ax = C[2 * i], ay = C[2 * i + 1], bx = C[2 * ((i + 1) % n)], by = C[2 * ((i + 1) % n) + 1];
+    const nx = by - ay, ny = -(bx - ax);
+    S = clipHP(S, nx, ny, nx * ax + ny * ay);
+  }
+  return S;
+}
+function areaCentroid(P) {
+  const n = P.length >> 1; let a = 0, cx = 0, cy = 0;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, x0 = P[2 * i], y0 = P[2 * i + 1], x1 = P[2 * j], y1 = P[2 * j + 1], w = x0 * y1 - x1 * y0;
+    a += w; cx += (x0 + x1) * w; cy += (y0 + y1) * w;
+  }
+  if (abs(a) < 1e-12) { let sx = 0, sy = 0; for (let i = 0; i < n; i++) { sx += P[2 * i]; sy += P[2 * i + 1]; } return [n ? sx / n : 0, n ? sy / n : 0, 0]; }
+  return [cx / (3 * a), cy / (3 * a), a / 2];
+}
+function pointInPoly(pts, x, y) { // pts [[x,y]..] any orientation
+  let ins = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+function inConvex(P, x, y) {
+  const n = P.length >> 1, eps = 1e-7;
+  for (let i = 0; i < n; i++) {
+    const ax = P[2 * i], ay = P[2 * i + 1], j = (i + 1) % n, bx = P[2 * j], by = P[2 * j + 1];
+    if ((bx - ax) * (y - ay) - (by - ay) * (x - ax) < -eps * hypot(bx - ax, by - ay)) return false;
+  }
+  return true;
+}
+function circlePoly(r, N) { // equal-area N-gon so the clipped board matches the circle area
+  const rr = r * sqrt((TAU / N) / sin(TAU / N)), P = [];
+  for (let i = 0; i < N; i++) P.push(rr * cos(TAU * i / N), rr * sin(TAU * i / N));
+  return P;
+}
+function rrectPoly(w, h, rad) {
+  rad = clampv(rad, 0, min(w, h) / 2); const P = [], seg = rad > 0 ? 16 : 1;
+  const cs = [[w / 2 - rad, h / 2 - rad, 0], [-w / 2 + rad, h / 2 - rad, 90], [-w / 2 + rad, -h / 2 + rad, 180], [w / 2 - rad, -h / 2 + rad, 270]];
+  for (const c of cs) for (let k = 0; k <= seg; k++) { const a = (c[2] + 90 * k / seg) * DEG; P.push(c[0] + rad * cos(a), c[1] + rad * sin(a)); }
+  return P;
+}
+
+/* ---------- Voronoi: grid buckets, half-plane clipping by neighbours in expanding rings ---------- */
+function voronoi(xs, ys, win) {
+  const n = xs.length;
+  let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+  for (let i = 0; i < win.length; i += 2) { bx0 = min(bx0, win[i]); bx1 = max(bx1, win[i]); by0 = min(by0, win[i + 1]); by1 = max(by1, win[i + 1]); }
+  for (let i = 0; i < n; i++) { bx0 = min(bx0, xs[i]); bx1 = max(bx1, xs[i]); by0 = min(by0, ys[i]); by1 = max(by1, ys[i]); }
+  const w = max(bx1 - bx0, 1e-6), h = max(by1 - by0, 1e-6);
+  const s = max(sqrt(w * h / max(n, 1)), max(w, h) / 2048, 1e-6);
+  const cols = floor(w / s) + 1, rows = floor(h / s) + 1;
+  const cx = new Int32Array(n), cy = new Int32Array(n), start = new Int32Array(cols * rows + 1), items = new Int32Array(n);
+  for (let i = 0; i < n; i++) { cx[i] = min(cols - 1, floor((xs[i] - bx0) / s)); cy[i] = min(rows - 1, floor((ys[i] - by0) / s)); start[cy[i] * cols + cx[i] + 1]++; }
+  for (let i = 0; i < cols * rows; i++) start[i + 1] += start[i];
+  const fill = start.slice(0, cols * rows);
+  for (let i = 0; i < n; i++) items[fill[cy[i] * cols + cx[i]]++] = i;
+  const maxK = min(max(cols, rows) + 1, 40), // shortcut: cells needing more than 40 rings (extreme slivers) are clipped only by nearer neighbours; raise if the fuzz area check ever fails
+     polys = new Array(n), nbs = new Array(n);
+  const maxd2 = (P, px, py) => { let m = 0; for (let k = 0; k < P.length; k += 2) { const dx = P[k] - px, dy = P[k + 1] - py, d = dx * dx + dy * dy; if (d > m) m = d; } return m; };
+  for (let i = 0; i < n; i++) {
+    const px = xs[i], py = ys[i]; let P = win.slice(), R2 = maxd2(P, px, py); const nbl = []; let dead = false;
+    ring: for (let k = 0; k <= maxK; k++) {
+      if (k > 1) { const lim = (k - 1) * s; if (lim * lim > 4 * R2) break; }
+      for (let gy = cy[i] - k; gy <= cy[i] + k; gy++) {
+        if (gy < 0 || gy >= rows) continue;
+        const full = k === 0 || gy === cy[i] - k || gy === cy[i] + k, stp = full ? 1 : 2 * k;
+        for (let gx = cx[i] - k; gx <= cx[i] + k; gx += stp) {
+          if (gx < 0 || gx >= cols) continue;
+          const b = gy * cols + gx;
+          for (let t = start[b]; t < start[b + 1]; t++) {
+            const q = items[t]; if (q === i) continue;
+            const dx = xs[q] - px, dy = ys[q] - py, d2 = dx * dx + dy * dy;
+            if (d2 > 4 * R2) continue;
+            if (d2 < 1e-9) { if (q < i) { dead = true; break ring; } continue; }
+            P = clipHP(P, dx, dy, dx * (px + dx / 2) + dy * (py + dy / 2));
+            nbl.push(q);
+            if (P.length < 6) { dead = true; break ring; }
+            R2 = maxd2(P, px, py);
+          }
+        }
+      }
+    }
+    if (dead) { polys[i] = []; nbs[i] = []; continue; }
+    const Q = []; // drop duplicate vertices
+    for (let k = 0; k < P.length; k += 2) {
+      const l = Q.length;
+      if (l && abs(P[k] - Q[l - 2]) < 1e-6 && abs(P[k + 1] - Q[l - 1]) < 1e-6) continue;
+      Q.push(P[k], P[k + 1]);
+    }
+    while (Q.length > 2 && abs(Q[0] - Q[Q.length - 2]) < 1e-6 && abs(Q[1] - Q[Q.length - 1]) < 1e-6) Q.length -= 2;
+    polys[i] = Q.length >= 6 ? Q : [];
+    const nb = [];
+    for (const q of nbl) { // keep only neighbours that own an edge (>=2 vertices on the bisector)
+      const nx = xs[q] - px, ny = ys[q] - py, len = hypot(nx, ny), c = nx * (px + nx / 2) + ny * (py + ny / 2); let cnt = 0;
+      for (let k = 0; k < Q.length; k += 2) if (abs(nx * Q[k] + ny * Q[k + 1] - c) <= 1e-5 * len) cnt++;
+      if (cnt >= 2) nb.push(q);
+    }
+    nbs[i] = nb;
+  }
+  return { polys, nbs };
+}
+function lloyd(xs, ys, win, iters) {
+  for (let it = 0; it < iters; it++) {
+    const v = voronoi(xs, ys, win);
+    for (let i = 0; i < xs.length; i++) if (v.polys[i].length >= 6) { const c = areaCentroid(v.polys[i]); xs[i] = c[0]; ys[i] = c[1]; }
+  }
+}
+
+/* ---------- polylines: Catmull-Rom, arc length, distance ---------- */
+function crPoly(pts, seg) {
+  const n = pts.length, out = [];
+  if (n < 3) { for (const p of pts) out.push([p[0], p[1]]); return out; }
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = pts[max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[min(i + 2, n - 1)];
+    for (let s = 0; s < seg; s++) {
+      const t = s / seg, t2 = t * t, t3 = t2 * t, o = [0, 0];
+      for (let d = 0; d < 2; d++) o[d] = 0.5 * (2 * p1[d] + (-p0[d] + p2[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * t3);
+      out.push(o);
+    }
+  }
+  out.push([pts[n - 1][0], pts[n - 1][1]]);
+  return out;
+}
+function prepLine(poly) {
+  const n = poly.length, cum = [0];
+  for (let i = 1; i < n; i++) cum.push(cum[i - 1] + hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]));
+  return { p: poly, cum, total: cum[n - 1] || 0 };
+}
+function lineDist(L, x, y) { // -> [distance, arc parameter 0..1]
+  let bd = Infinity, bt = 0; const p = L.p;
+  if (p.length === 1) return [hypot(x - p[0][0], y - p[0][1]), 0];
+  for (let i = 0; i < p.length - 1; i++) {
+    const ax = p[i][0], ay = p[i][1], dx = p[i + 1][0] - ax, dy = p[i + 1][1] - ay, l2 = dx * dx + dy * dy;
+    const u = l2 > 0 ? clamp01(((x - ax) * dx + (y - ay) * dy) / l2) : 0, d = hypot(x - ax - u * dx, y - ay - u * dy);
+    if (d < bd) { bd = d; bt = (L.cum[i] + u * sqrt(l2)) / (L.total || 1); }
+  }
+  return [bd, bt];
+}
+function walkLine(L, step, phase, cb) { // calls cb(x,y,tx,ty) every `step` mm along the polyline
+  let seg = 0, s = phase;
+  while (s <= L.total && seg < L.p.length - 1) {
+    while (seg < L.p.length - 2 && L.cum[seg + 1] < s) seg++;
+    const a = L.p[seg], b = L.p[seg + 1], l = L.cum[seg + 1] - L.cum[seg] || 1, u = clamp01((s - L.cum[seg]) / l);
+    cb(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, (b[0] - a[0]) / l, (b[1] - a[1]) / l);
+    s += step;
+  }
+}
+const lineCache = new Map();
+function ctlLine(c) {
+  const key = c.kind + (c.pts ? JSON.stringify(c.pts) : '');
+  let L = lineCache.get(key);
+  if (!L) {
+    const pts = (c.pts || []).filter(p => p && isFinite(p[0]) && isFinite(p[1]));
+    L = pts.length ? prepLine(c.kind === 'curve' && pts.length > 2 ? crPoly(pts, 12) : pts.map(p => [p[0], p[1]])) : null;
+    if (lineCache.size > 200) lineCache.clear();
+    lineCache.set(key, L);
+  }
+  return L;
+}
+
+/* ---------- point-set generators ---------- */
+const N = (k, label, mn, mx, step, def, unit, f) => Object.assign({ k, label, type: 'number', min: mn, max: mx, step, def, unit: unit || '' }, f || null);
+const SEL = (k, label, opts, def) => ({ k, label, type: 'select', opts, def });
+const BOL = (k, label, def) => ({ k, label, type: 'bool', def });
+const PTS = (k, label, def) => ({ k, label, type: 'pts', def });
+const SP = { sp: 1 }, CN = { cn: 1 };
+const ANG = N('angle', 'Rotate pattern', -90, 90, 1, 0, 'deg');
+
+function uniq(pts, eps) {
+  const g = new Map(), out = [], inv = 1 / eps;
+  for (const p of pts) {
+    const ix = floor(p.x * inv), iy = floor(p.y * inv); let dup = false;
+    for (let a = -1; a <= 1 && !dup; a++) for (let b = -1; b <= 1 && !dup; b++) {
+      const l = g.get((ix + a) + ',' + (iy + b));
+      if (l) for (const q of l) if (abs(q.x - p.x) < eps && abs(q.y - p.y) < eps) { dup = true; break; }
+    }
+    if (dup) continue;
+    const k = ix + ',' + iy; if (g.has(k)) g.get(k).push(p); else g.set(k, [p]);
+    out.push(p);
+  }
+  return out;
+}
+function lattice(c, a1x, a1y, a2x, a2y, sites, ang, ox, oy) {
+  const det0 = abs(a1x * a2y - a1y * a2x), est = c.W * c.H * sites.length / det0;
+  if (est > GENCAP) { const f = sqrt(est / GENCAP); a1x *= f; a1y *= f; a2x *= f; a2y *= f; sites = sites.map(s => [s[0] * f, s[1] * f]); }
+  const det = abs(a1x * a2y - a1y * a2x), m = max(hypot(a1x, a1y), hypot(a2x, a2y));
+  ox = ox || 0; oy = oy || 0;
+  const K = ceil((c.rad + m + hypot(ox, oy)) * m / det) + 2, ca = cos((ang || 0) * DEG), sa = sin((ang || 0) * DEG), out = [];
+  for (let j = -K; j <= K; j++) for (let i = -K; i <= K; i++) {
+    const bx = i * a1x + j * a2x, by = i * a1y + j * a2y;
+    for (const s of sites) {
+      const x = bx + s[0], y = by + s[1], X = x * ca - y * sa + ox, Y = x * sa + y * ca + oy;
+      if (abs(X) <= c.hw + 1e-9 && abs(Y) <= c.hh + 1e-9) out.push({ x: X, y: Y });
+    }
+  }
+  return out;
+}
+function poissonVar(c, rfun, rmin, R, cap) { // Bridson with position dependent radius (radius >= rmin)
+  const cs = rmin / Math.SQRT2, gw = ceil(c.W / cs) + 1, gh = ceil(c.H / cs) + 1, grid = new Int32Array(gw * gh).fill(-1), out = [], act = [];
+  const gi = (x, y) => floor((y + c.hh) / cs) * gw + floor((x + c.hw) / cs);
+  const add = (x, y) => { grid[gi(x, y)] = out.length; act.push(out.length); out.push({ x, y }); };
+  add((R() - 0.5) * c.W, (R() - 0.5) * c.H);
+  while (act.length && out.length < cap) {
+    const ai = floor(R() * act.length), p = out[act[ai]], r = rfun(p.x, p.y); let ok = false;
+    for (let t = 0; t < 30 && !ok; t++) {
+      const a = R() * TAU, d = r * (1 + R()), x = p.x + d * cos(a), y = p.y + d * sin(a);
+      if (abs(x) > c.hw || abs(y) > c.hh) continue;
+      const rc = rfun(x, y), sr = ceil(rc / cs), gx = floor((x + c.hw) / cs), gy = floor((y + c.hh) / cs); let bad = false;
+      for (let yy = max(0, gy - sr); yy <= min(gh - 1, gy + sr) && !bad; yy++) for (let xx = max(0, gx - sr); xx <= min(gw - 1, gx + sr); xx++) {
+        const q = grid[yy * gw + xx]; if (q >= 0 && hypot(out[q].x - x, out[q].y - y) < rc) { bad = true; break; }
+      }
+      if (!bad) { add(x, y); ok = true; }
+    }
+    if (!ok) { act[ai] = act[act.length - 1]; act.pop(); }
+  }
+  return out;
+}
+function poissonConst(c, r, R, cap) {
+  const f = max(1, sqrt(c.W * c.H / (r * r * 0.7) / cap)); r *= f;
+  return poissonVar(c, () => r, r, R, cap);
+}
+function fillBg(c, out, sp, R, keep) { // jittered hex fill where keep(x,y) allows it (sparse modes)
+  if (!(sp > 0)) return;
+  const f = max(1, sqrt(c.W * c.H / (sp * sp * 0.87) / 8000)); sp *= f;
+  for (const p of lattice(c, sp, 0, sp / 2, sp * SQ3 / 2, [[0, 0]], 0, 0, 0)) {
+    const x = p.x + (R() - 0.5) * sp * 0.35, y = p.y + (R() - 0.5) * sp * 0.35;
+    if (abs(x) <= c.hw && abs(y) <= c.hh && keep(x, y)) out.push({ x, y });
+  }
+}
+function near(grid, cell, x, y, d, ok) { // any point within d? grid is Map of 'ix,iy' -> [index]
+  const ix = floor(x / cell), iy = floor(y / cell), r = ceil(d / cell), pts = grid.pts;
+  for (let a = ix - r; a <= ix + r; a++) for (let b = iy - r; b <= iy + r; b++) {
+    const l = grid.get(a + ',' + b); if (!l) continue;
+    for (const q of l) if (hypot(pts[q].x - x, pts[q].y - y) < d && (!ok || ok(q))) return true;
+  }
+  return false;
+}
+function mkGrid(cell) { const g = new Map(); g.pts = []; g.cell = cell; g.add = (p) => { const k = floor(p.x / cell) + ',' + floor(p.y / cell); if (g.has(k)) g.get(k).push(g.pts.length); else g.set(k, [g.pts.length]); g.pts.push(p); return g.pts.length - 1; }; return g; }
+
+function multigrid(c, N_, size, gam, ang) { // de Bruijn multigrid -> rhombus centres (Penrose N=5, Ammann-Beenker N=4 ...)
+  const e = [], out = [], rr = c.rad / size + 2, A = ceil(rr / (N_ / 2)) + 3;
+  for (let k = 0; k < N_; k++) { const a = (N_ % 2 ? TAU : PI) * k / N_ + (ang || 0) * DEG; e.push([cos(a), sin(a)]); }
+  for (let j = 0; j < N_; j++) for (let k = j + 1; k < N_; k++) {
+    const det = e[j][0] * e[k][1] - e[j][1] * e[k][0];
+    if (abs(det) < 1e-9) continue;
+    for (let a = -A; a <= A; a++) for (let b = -A; b <= A; b++) {
+      const u = a - gam[j], v = b - gam[k], x = (u * e[k][1] - v * e[j][1]) / det, y = (e[j][0] * v - e[k][0] * u) / det;
+      let px = (a + 0.5) * e[j][0] + (b + 0.5) * e[k][0], py = (a + 0.5) * e[j][1] + (b + 0.5) * e[k][1];
+      for (let m = 0; m < N_; m++) if (m !== j && m !== k) { const K = ceil(x * e[m][0] + y * e[m][1] + gam[m]); px += K * e[m][0]; py += K * e[m][1]; }
+      px *= size; py *= size;
+      if (abs(px) <= c.hw && abs(py) <= c.hh) out.push({ x: px, y: py });
+    }
+  }
+  return out;
+}
+
+const GEN = {};
+const MODES = [];
+function mode(id, label, group, params, gen) { MODES.push({ id, label, group, params }); GEN[id] = gen; }
+
+/* --- SolidVents set (Classic) --- */
+mode('random', 'Random', 'Classic', [N('n', 'Points', 5, 6000, 1, 300, '', CN), N('minDist', 'Min distance', 0, 100, 0.5, 12, 'mm', SP)], (P, c) => {
+  const R = c.R, out = [], cell = max(P.minDist, 1), grid = mkGrid(cell);
+  for (let t = 0; t < P.n * 40 && out.length < P.n; t++) {
+    const x = (R() - 0.5) * c.W, y = (R() - 0.5) * c.H;
+    if (P.minDist > 0 && near(grid, cell, x, y, P.minDist)) continue;
+    const p = { x, y }; grid.add(p); out.push(p);
+  }
+  return out;
+});
+mode('array', 'Array', 'Classic', [
+  SEL('arrangement', 'Arrangement', ['square', 'diamond', 'hex'], 'diamond'),
+  N('xSpacing', 'X spacing', 4, 200, 0.5, 17, 'mm', SP), N('zSpacing', 'Z spacing', 4, 200, 0.5, 18, 'mm', SP),
+  N('gridOffsetX', 'Grid offset X', -100, 100, 0.5, 0, 'mm'), N('gridOffsetZ', 'Grid offset Z', -100, 100, 0.5, 0, 'mm'),
+  N('gridAngle', 'Grid angle', -90, 90, 1, 0, 'deg'), N('rotation', 'Mark rotation', -180, 180, 1, 0, 'deg'),
+  N('crossRowSpin', 'Cross-row spin', -180, 180, 1, 0, 'deg'), SEL('spinBy', 'Spin by', ['row', 'column', 'checker'], 'row')
+], (P, c) => {
+  let xs = P.xSpacing, zs = P.zSpacing;
+  const est = c.W * c.H / (xs * zs) * (P.arrangement === 'diamond' ? 0.5 : 1);
+  if (est > GENCAP) { const f = sqrt(est / GENCAP); xs *= f; zs *= f; }
+  const ca = cos(P.gridAngle * DEG), sa = sin(P.gridAngle * DEG), K = ceil((c.rad + hypot(P.gridOffsetX, P.gridOffsetZ)) / min(xs, zs)) + 1, out = [];
+  for (let j = -K; j <= K; j++) for (let i = -K; i <= K; i++) {
+    let x, y;
+    if (P.arrangement === 'diamond') { if ((i + j) & 1) continue; x = i * xs; y = j * zs; }
+    else if (P.arrangement === 'hex') { x = i * xs + ((j & 1) ? xs / 2 : 0); y = j * zs; }
+    else { x = i * xs; y = j * zs; }
+    const X = x * ca - y * sa + P.gridOffsetX, Y = x * sa + y * ca + P.gridOffsetZ;
+    if (abs(X) > c.hw + 1e-9 || abs(Y) > c.hh + 1e-9) continue;
+    const par = P.spinBy === 'row' ? (j & 1) : P.spinBy === 'column' ? (i & 1) : ((i + j) & 1);
+    out.push({ x: X, y: Y, rot: P.rotation + (par ? P.crossRowSpin : 0) });
+  }
+  return out;
+});
+mode('path', 'Path', 'Classic', [
+  PTS('pts', 'Path points', [[-130, -60], [-50, 60], [50, -60], [130, 60]]), BOL('smooth', 'Smooth curve', true),
+  N('step', 'Step along path', 4, 100, 0.5, 14, 'mm', SP), N('rows', 'Rows', 1, 12, 1, 3, ''), N('rowGap', 'Row gap', 3, 80, 0.5, 14, 'mm', SP),
+  BOL('stagger', 'Stagger rows', true), N('bg', 'Background spacing (0 = none)', 0, 120, 1, 38, 'mm', SP)
+], (P, c) => {
+  const pts = P.pts.length ? P.pts : [[0, 0]], L = prepLine(P.smooth && pts.length > 2 ? crPoly(pts, 16) : pts.map(p => [p[0], p[1]])), out = [];
+  const half = (P.rows - 1) / 2 * P.rowGap;
+  for (let k = 0; k < P.rows; k++) {
+    const off = (k - half / P.rowGap) * P.rowGap, ph = P.stagger && (k & 1) ? P.step / 2 : 0;
+    if (L.p.length === 1) { out.push({ x: L.p[0][0] + off, y: L.p[0][1] }); continue; }
+    walkLine(L, P.step, ph, (x, y, tx, ty) => out.push({ x: x - ty * off, y: y + tx * off }));
+  }
+  fillBg(c, out, P.bg, c.R, (x, y) => lineDist(L, x, y)[0] > half + P.bg * 0.6);
+  return out;
+});
+mode('spiral', 'Spiral', 'Classic', [
+  N('arms', 'Arms', 1, 8, 1, 1, ''), N('pitch', 'Pitch (arm spacing)', 6, 100, 0.5, 24, 'mm', SP), N('step', 'Step along arm', 5, 60, 0.5, 16, 'mm', SP),
+  N('bias', 'Radial bias', -0.8, 2, 0.05, 0, ''), N('bg', 'Corner fill spacing (0 = none)', 0, 120, 1, 0, 'mm', SP)
+], (P, c) => {
+  const out = [{ x: 0, y: 0 }], b = P.arms * P.pitch / TAU;
+  for (let a = 0; a < P.arms; a++) {
+    let th = 0.6 * P.pitch / b, guard = 0;
+    for (;;) {
+      const r = b * th, ang = th + TAU * a / P.arms;
+      if (r > c.rad || ++guard > 20000) break;
+      out.push({ x: r * cos(ang), y: r * sin(ang) });
+      const st = max(P.step * 0.3, P.step * (1 + P.bias * min(1, r / c.rad)));
+      th += st / sqrt(r * r + b * b);
+    }
+  }
+  fillBg(c, out, P.bg, c.R, () => true);
+  return out;
+});
+mode('concentric', 'Concentric', 'Classic', [
+  N('ring', 'Ring spacing', 6, 100, 0.5, 20, 'mm', SP), N('step', 'Step along ring', 5, 60, 0.5, 16, 'mm', SP),
+  BOL('stagger', 'Stagger rings', true), BOL('centre', 'Centre point', true)
+], (P, c) => {
+  const out = []; if (P.centre) out.push({ x: 0, y: 0 });
+  for (let k = 1; k * P.ring <= c.rad && out.length < GENCAP; k++) {
+    const r = k * P.ring, n = max(6, round(TAU * r / P.step)), off = P.stagger && (k & 1) ? PI / n : 0;
+    for (let i = 0; i < n; i++) out.push({ x: r * cos(TAU * i / n + off), y: r * sin(TAU * i / n + off) });
+  }
+  return out;
+});
+mode('fibonacci', 'Fibonacci', 'Classic', [
+  N('spacing', 'Spacing', 5, 80, 0.5, 18, 'mm', SP), N('angle', 'Divergence angle', 125, 150, 0.01, 137.508, 'deg'), N('power', 'Radial power', 0.42, 0.7, 0.01, 0.5, '')
+], (P, c) => {
+  const out = [], k = P.spacing / sqrt(PI), ga = P.angle * DEG;
+  for (let n = 0; n < GENCAP; n++) {
+    const r = k * pow(n, P.power); if (r > c.rad) break;
+    out.push({ x: r * cos(n * ga), y: r * sin(n * ga) });
+  }
+  return out;
+});
+mode('cross', 'Cross lines', 'Classic', [
+  N('angle1', 'Angle 1', -90, 90, 1, 30, 'deg'), N('angle2', 'Angle 2', -90, 90, 1, -30, 'deg'),
+  N('spacing1', 'Line spacing 1', 6, 100, 0.5, 26, 'mm', SP), N('spacing2', 'Line spacing 2', 6, 100, 0.5, 26, 'mm', SP), N('step', 'Step along line', 5, 60, 0.5, 14, 'mm', SP)
+], (P, c) => {
+  const out = [], R = c.rad;
+  const f = max(1, sqrt((2 * R / P.spacing1 + 2 * R / P.spacing2) * (2 * R / P.step) / GENCAP));
+  for (const [ang, sp] of [[P.angle1, P.spacing1], [P.angle2, P.spacing2]]) {
+    const dx = cos(ang * DEG), dy = sin(ang * DEG), st = P.step * f, sg = sp * f;
+    for (let t = -ceil(R / sg), li = 0; t <= ceil(R / sg); t++, li++) {
+      for (let u = -R + ((li & 1) ? st / 2 : 0); u <= R; u += st) {
+        const x = t * sg * -dy + u * dx, y = t * sg * dx + u * dy;
+        if (abs(x) <= c.hw && abs(y) <= c.hh) out.push({ x, y });
+      }
+    }
+  }
+  return uniq(out, P.step * 0.4);
+});
+mode('cracks', 'Cracks', 'Classic', [
+  N('seeds', 'Crack seeds', 1, 40, 1, 7, '', CN), N('step', 'Step', 4, 60, 0.5, 12, 'mm', SP), N('turn', 'Wobble', 0, 1.5, 0.05, 0.45, ''),
+  N('branch', 'Branching', 0, 1, 0.05, 0.4, ''), N('bg', 'Background spacing (0 = none)', 0, 120, 1, 34, 'mm', SP)
+], (P, c) => {
+  const R = c.R, out = [], g = mkGrid(P.step), stack = [];
+  for (let i = 0; i < P.seeds; i++) {
+    const x = (R() - 0.5) * c.W * 0.9, y = (R() - 0.5) * c.H * 0.9, a = R() * TAU; out.push({ x, y }); g.add(out[out.length - 1]);
+    stack.push([x, y, a], [x, y, a + PI]);
+  }
+  while (stack.length && out.length < 4000) {
+    let [x, y, a] = stack.pop();
+    for (let s = 0; s < 120 && out.length < 4000; s++) {
+      x += cos(a) * P.step; y += sin(a) * P.step;
+      if (abs(x) > c.hw || abs(y) > c.hh || near(g, P.step, x, y, P.step * 0.55)) break;
+      const p = { x, y }; g.add(p); out.push(p);
+      a += (R() - 0.5) * P.turn * 1.2;
+      if (R() < P.branch * 0.12) stack.push([x, y, a + (R() < 0.5 ? -1 : 1) * (0.5 + R() * 0.7)]);
+    }
+  }
+  fillBg(c, out, P.bg, R, (x, y) => !near(g, P.step, x, y, P.bg * 0.65));
+  return out;
+});
+mode('flow', 'Flow lines', 'Classic', [
+  N('lineGap', 'Line gap', 6, 80, 0.5, 22, 'mm', SP), N('step', 'Step along line', 4, 60, 0.5, 14, 'mm', SP),
+  N('turb', 'Turbulence', 0, 1.5, 0.05, 0.6, ''), N('scale', 'Flow scale', 40, 600, 5, 220, 'mm'), N('angle', 'Base angle', -90, 90, 1, 20, 'deg')
+], (P, c) => {
+  const R = c.R, sd = (c.seed | 0) * 7 + 3, out = [], lid = [], idx = [], cell = P.lineGap * 0.5, g = mkGrid(cell);
+  const dirAt = (x, y) => P.angle * DEG + P.turb * PI * 2 * (fbm((x + c.hw) / P.scale, (y + c.hh) / P.scale, sd, 3) - 0.5);
+  const seeds = []; fillBgSeeds(c, seeds, P.lineGap, R);
+  const addPt = (x, y, L, i) => { const p = { x, y }; lid.push(L); idx.push(i); g.add(p); out.push(p); };
+  let L = 0;
+  for (const s of seeds) {
+    if (out.length > GENCAP) break;
+    if (near(g, cell, s.x, s.y, P.lineGap * 0.9)) continue;
+    L++; addPt(s.x, s.y, L, 0);
+    for (const sgn of [1, -1]) {
+      let x = s.x, y = s.y;
+      for (let k = 1; k < 500; k++) {
+        const a1 = dirAt(x, y), mx = x + sgn * cos(a1) * P.step / 2, my = y + sgn * sin(a1) * P.step / 2, a2 = dirAt(mx, my);
+        x += sgn * cos(a2) * P.step; y += sgn * sin(a2) * P.step;
+        if (abs(x) > c.hw || abs(y) > c.hh) break;
+        if (near(g, cell, x, y, P.lineGap * 0.5, q => lid[q] !== L || abs(idx[q]) < k - 3)) break;
+        addPt(x, y, L, sgn * k);
+      }
+    }
+  }
+  return out;
+});
+function fillBgSeeds(c, out, sp, R) { // shuffled jittered grid, used as streamline seeds
+  const f = max(1, sqrt(c.W * c.H / (sp * sp) / 6000)); sp *= f;
+  for (let y = -c.hh + sp / 2; y < c.hh; y += sp) for (let x = -c.hw + sp / 2; x < c.hw; x += sp) out.push({ x: x + (R() - 0.5) * sp * 0.8, y: y + (R() - 0.5) * sp * 0.8 });
+  for (let i = out.length - 1; i > 0; i--) { const j = floor(R() * (i + 1)), t = out[i]; out[i] = out[j]; out[j] = t; }
+}
+mode('free', 'Free canvas', 'Classic', [PTS('pts', 'Points', (function () {
+  const o = []; for (let n = 1; n <= 40; n++) { const r = 20 * sqrt(n), a = n * 137.508 * DEG; o.push([round(r * cos(a) * 10) / 10, round(r * sin(a) * 10) / 10]); } return o;
+})())], (P) => P.pts.map(p => ({ x: p[0], y: p[1] })));
+
+/* --- Organic --- */
+mode('voronoi', 'Relaxed Voronoi', 'Organic', [
+  N('size', 'Cell size', 8, 120, 0.5, 30, 'mm', SP), N('irregularity', 'Irregularity', 0, 1, 0.05, 1, ''), N('relax', 'Relaxation (Lloyd)', 0, 6, 1, 3, '')
+], (P, c) => {
+  const R = c.R, xs = [], ys = [], s = P.size * max(1, sqrt(c.W * c.H / (P.size * P.size) / GENCAP));
+  for (let y = -c.hh + s / 2; y < c.hh; y += s) for (let x = -c.hw + s / 2; x < c.hw; x += s) { xs.push(x + (R() - 0.5) * s * P.irregularity); ys.push(y + (R() - 0.5) * s * P.irregularity); }
+  for (let i = 0; i < xs.length; i++) { xs[i] = clampv(xs[i], -c.hw, c.hw); ys[i] = clampv(ys[i], -c.hh, c.hh); }
+  lloyd(xs, ys, c.rect, xs.length > 8000 ? min(P.relax, 1) : P.relax);
+  return xs.map((x, i) => ({ x, y: ys[i] }));
+});
+mode('poisson', 'Poisson disc', 'Organic', [N('radius', 'Min distance', 6, 100, 0.5, 24, 'mm', SP)], (P, c) => poissonConst(c, P.radius, c.R, GENCAP));
+function noiseRad(c, P, rmin, rmax, sc, sharp) {
+  const sd = (c.seed | 0) * 5 + 11;
+  return (x, y) => { let t = fbm((x + c.hw) / sc, (y + c.hh) / sc, sd, 3); if (sharp) t = smooth((t - 0.5) / sharp + 0.5); return lerpv(rmax, rmin, t); };
+}
+mode('blobs', 'Pebbles', 'Organic', [
+  N('size', 'Pebble size', 12, 120, 0.5, 40, 'mm', SP), N('vary', 'Size variation', 0, 1, 0.05, 0.6, ''), N('scale', 'Variation scale', 60, 600, 5, 220, 'mm'), N('relax', 'Relaxation', 0, 3, 1, 1, '')
+], (P, c) => {
+  const rmin = P.size * (1 - 0.7 * P.vary), f = max(1, sqrt(c.W * c.H / (rmin * rmin * 0.7) / GENCAP)), rm = rmin * f;
+  const pts = poissonVar(c, noiseRad(c, P, rm, P.size * f, P.scale, 0), rm, c.R, GENCAP);
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y); lloyd(xs, ys, c.rect, pts.length > 8000 ? 0 : P.relax);
+  return xs.map((x, i) => ({ x, y: ys[i] }));
+});
+mode('turing', 'Turing spots', 'Organic', [
+  N('size', 'Spot spacing', 8, 80, 0.5, 20, 'mm', SP), N('contrast', 'Contrast', 0, 1, 0.05, 0.8, ''), N('scale', 'Spot scale', 30, 300, 5, 90, 'mm')
+], (P, c) => {
+  const rmin = P.size * 0.55, rmax = P.size * (1 + 2 * P.contrast), f = max(1, sqrt(c.W * c.H / (rmin * rmin * 0.7) / GENCAP));
+  return poissonVar(c, noiseRad(c, P, rmin * f, rmax * f, P.scale, 0.18), rmin * f, c.R, GENCAP);
+});
+mode('wave', 'Wave rows', 'Organic', [
+  N('rowGap', 'Row gap', 6, 100, 0.5, 22, 'mm', SP), N('step', 'Step along row', 5, 80, 0.5, 16, 'mm', SP), N('amp', 'Amplitude', 0, 80, 0.5, 18, 'mm'),
+  N('length', 'Wavelength', 40, 600, 5, 170, 'mm'), N('phase', 'Phase shift per row', -3, 3, 0.05, 0.5, 'rad')
+], (P, c) => {
+  const out = [], f = max(1, sqrt(c.W * c.H / (P.rowGap * P.step) / GENCAP)), rg = P.rowGap * f, st = P.step * f;
+  for (let j = -ceil(c.hh / rg) - 1; j <= ceil(c.hh / rg) + 1; j++) for (let x = -c.hw - st + ((j & 1) ? st / 2 : 0); x <= c.hw + st; x += st) {
+    const y = j * rg + P.amp * sin(TAU * x / P.length + j * P.phase);
+    if (abs(x) <= c.hw && abs(y) <= c.hh) out.push({ x, y });
+  }
+  return out;
+});
+
+/* --- Geometric --- */
+const tri = t => [t, 0, t / 2, t * SQ3 / 2];
+mode('hex', 'Hex honeycomb', 'Geometric', [N('size', 'Cell spacing', 6, 150, 0.5, 26, 'mm', SP), ANG], (P, c) => lattice(c, ...tri(P.size), [[0, 0]], P.angle, 0, 0));
+mode('triangles', 'Triangle centres', 'Geometric', [N('size', 'Triangle edge', 8, 150, 0.5, 40, 'mm', SP), ANG], (P, c) => {
+  const t = P.size; return lattice(c, ...tri(t), [[t / 2, t * SQ3 / 6], [t, t * SQ3 / 3]], P.angle, 0, 0);
+});
+mode('kagome', 'Kagome', 'Geometric', [N('size', 'Lattice spacing', 10, 200, 0.5, 52, 'mm', SP), ANG], (P, c) => {
+  const t = P.size; return lattice(c, ...tri(t), [[t / 2, 0], [t / 4, t * SQ3 / 4], [3 * t / 4, t * SQ3 / 4]], P.angle, 0, 0);
+});
+mode('cairo', 'Cairo pentagons', 'Geometric', [N('size', 'Edge length', 6, 100, 0.5, 26, 'mm', SP), ANG], (P, c) => {
+  const a = 1.9318517 * P.size, rr = P.size / Math.SQRT2, s = [];
+  for (let k = 0; k < 4; k++) s.push([rr * cos((60 + 90 * k) * DEG), rr * sin((60 + 90 * k) * DEG)]);
+  return lattice(c, a, 0, 0, a, s, P.angle, 0, 0);
+});
+mode('weave', 'Basket weave', 'Geometric', [N('block', 'Block size', 12, 160, 0.5, 48, 'mm', SP), N('strips', 'Strips per block', 2, 8, 1, 3, ''), ANG], (P, c) => {
+  const S = P.block, m = P.strips, s = [];
+  for (let k = 0; k < m; k++) { const o = (k + 0.5) * S / m; s.push([S / 2, o], [S + S / 2, S + o], [S + o, S / 2], [o, S + S / 2]); }
+  return lattice(c, 2 * S, 0, 0, 2 * S, s, P.angle, -S, -S);
+});
+mode('islamic', 'Islamic star lattice', 'Geometric', [N('size', 'Tile size', 24, 200, 1, 72, 'mm', SP), N('points', 'Star points', 4, 16, 1, 8, ''), N('ring', 'Ring radius', 0.15, 0.45, 0.01, 0.3, ''), ANG], (P, c) => {
+  const s = [[0, 0], [P.size / 2, P.size / 2]];
+  for (let k = 0; k < P.points; k++) s.push([P.ring * P.size * cos(TAU * (k + 0.5) / P.points), P.ring * P.size * sin(TAU * (k + 0.5) / P.points)]);
+  return lattice(c, P.size, 0, 0, P.size, s, P.angle, 0, 0);
+});
+mode('rhombille', 'Rhombille', 'Geometric', [N('size', 'Hexagon side', 6, 100, 0.5, 24, 'mm', SP), ANG], (P, c) => {
+  const R = P.size, s = [90, 210, 330].map(a => [R / 2 * cos(a * DEG), R / 2 * sin(a * DEG)]);
+  return lattice(c, SQ3 * R, 0, SQ3 * R / 2, 1.5 * R, s, P.angle, 0, 0);
+});
+
+/* --- Radial --- */
+mode('polar', 'Polar rings', 'Radial', [N('ring', 'Ring spacing', 6, 100, 0.5, 24, 'mm', SP), N('sectors', 'Base sectors', 3, 24, 1, 12, '')], (P, c) => {
+  const out = [{ x: 0, y: 0 }];
+  for (let k = 1; k * P.ring <= c.rad && out.length < GENCAP; k++) {
+    const r = k * P.ring, n = P.sectors * pow(2, max(0, floor(Math.log2(TAU * r / (P.ring * P.sectors)))));
+    for (let i = 0; i < n; i++) out.push({ x: r * cos(TAU * (i + (k & 1) * 0.5) / n), y: r * sin(TAU * (i + (k & 1) * 0.5) / n) });
+  }
+  return out;
+});
+mode('ripple', 'Ripple rings', 'Radial', [
+  N('ring', 'Ring spacing', 6, 100, 0.5, 20, 'mm', SP), N('step', 'Step along ring', 5, 60, 0.5, 17, 'mm', SP), N('lobes', 'Lobes', 0, 16, 1, 6, ''), N('wobble', 'Wobble', 0, 40, 0.5, 7, 'mm')
+], (P, c) => {
+  const out = [{ x: 0, y: 0 }];
+  for (let k = 1; k * P.ring <= c.rad * 1.1 && out.length < GENCAP; k++) {
+    const r0 = k * P.ring, n = max(6, round(TAU * r0 / P.step));
+    for (let i = 0; i < n; i++) {
+      const th = TAU * i / n + (k & 1) * PI / n, r = r0 + P.wobble * sin(P.lobes * th + k * 0.6);
+      out.push({ x: r * cos(th), y: r * sin(th) });
+    }
+  }
+  return out;
+});
+mode('phyllo', 'Phyllotaxis bloom', 'Radial', [
+  N('spacing', 'Spacing', 5, 80, 0.5, 20, 'mm', SP), N('angle', 'Divergence angle', 125, 150, 0.01, 137.508, 'deg'), N('petals', 'Petals', 0, 16, 1, 8, ''), N('amp', 'Petal depth', 0, 0.4, 0.01, 0.18, '')
+], (P, c) => {
+  const out = [], k = P.spacing / sqrt(PI), ga = P.angle * DEG;
+  for (let n = 0; n < GENCAP; n++) {
+    const r0 = k * sqrt(n), th = n * ga, r = r0 * (1 + P.amp * cos(P.petals * th));
+    if (r0 > c.rad * 1.2) break;
+    out.push({ x: r * cos(th), y: r * sin(th) });
+  }
+  return out;
+});
+
+/* --- Aperiodic --- */
+const GAM = { 5: [0.1, 0.3, 0.2, 0.25, 0.15], 4: [0.13, 0.37, 0.61, 0.29], 7: [0.11, 0.23, 0.37, 0.41, 0.53, 0.67, 0.71] };
+mode('penrose', 'Penrose rhombs', 'Aperiodic', [N('size', 'Rhomb edge', 6, 100, 0.5, 28, 'mm', SP), ANG], (P, c) => multigrid(c, 5, P.size, GAM[5], P.angle));
+mode('ammann', 'Ammann-Beenker', 'Aperiodic', [N('size', 'Tile edge', 6, 100, 0.5, 26, 'mm', SP), ANG], (P, c) => multigrid(c, 4, P.size, GAM[4], P.angle));
+mode('heptagrid', 'Heptagonal quasi-lattice', 'Aperiodic', [N('size', 'Tile edge', 6, 100, 0.5, 24, 'mm', SP), ANG], (P, c) => multigrid(c, 7, P.size, GAM[7], P.angle));
+
+const MODE = {}; for (const m of MODES) MODE[m.id] = m;
+
+/* ---------- spec: defaults, normalisation, window ---------- */
+const TN = ['height', 'angle', 'fluidity', 'variation'], TR = { height: [0, 1], angle: [0, 35], fluidity: [0, 1], variation: [0, 1] };
+function defT(t) { return { on: false, min: TR[t][0], max: TR[t][1], noise: 0, ctl: [], mode: 'value' }; }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function defaults(id) {
+  const m = MODE[id] || MODE.array, p = {};
+  for (const d of m.params) p[d.k] = clone(d.def);
+  const targets = {}; for (const t of TN) targets[t] = defT(t);
+  targets.height.on = true; targets.height.ctl = [{ kind: 'point', pts: [[0, 0]], v: 1, r: 220, falloff: 'smooth' }];
+  return { v: 1, seed: 1, mode: m.id, p, boundary: { type: 'none' }, style: { shape: 'circle', size: 19, rot: 0 }, underside: { holes: false, web: 1.2, minHole: 2 }, targets };
+}
+function norm(spec) {
+  const s = spec && typeof spec === 'object' ? spec : {}, id = MODE[s.mode] ? s.mode : 'array', d = defaults(id);
+  const o = { v: 1, seed: isFinite(+s.seed) ? (+s.seed | 0) : 1, mode: id, p: Object.assign(d.p, s.p || {}), boundary: Object.assign(d.boundary, s.boundary || {}),
+    style: Object.assign(d.style, s.style || {}), underside: Object.assign(d.underside, s.underside || {}), targets: {} };
+  for (const t of TN) { const st = (s.targets && s.targets[t]) || null; o.targets[t] = st ? Object.assign(defT(t), st, { ctl: Array.isArray(st.ctl) ? st.ctl : [] }) : d.targets[t]; }
+  return o;
+}
+function resolveP(spec) {
+  const m = MODE[spec.mode], P = {};
+  for (const d of m.params) {
+    let v = spec.p ? spec.p[d.k] : undefined;
+    if (d.type === 'select') P[d.k] = d.opts.indexOf(v) >= 0 ? v : d.def;
+    else if (d.type === 'bool') P[d.k] = v == null ? d.def : !!v;
+    else if (d.type === 'pts') P[d.k] = Array.isArray(v) ? v.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).map(q => [+q[0], +q[1]]) : clone(d.def);
+    else { v = +v; P[d.k] = isFinite(v) ? clampv(v, d.min, d.max) : d.def; }
+  }
+  return P;
+}
+function windowOf(spec, W, H) {
+  const hw = W / 2, hh = H / 2, rect = [-hw, -hh, hw, -hh, hw, hh, -hw, hh], b = spec.boundary || {};
+  if (b.type === 'circle') { const r = b.r > 0 ? b.r : min(W, H) / 2; return { rect, win: clipConvex(circlePoly(r, 128), rect), custom: null }; }
+  if (b.type === 'rrect') {
+    const w = b.w > 0 ? b.w : W, h = b.h > 0 ? b.h : H, rad = b.radius != null ? +b.radius : (b.r != null ? +b.r : 40);
+    return { rect, win: clipConvex(rrectPoly(w, h, rad), rect), custom: null };
+  }
+  if (b.type === 'custom' && Array.isArray(b.pts) && b.pts.length >= 3) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of b.pts) { x0 = min(x0, p[0]); x1 = max(x1, p[0]); y0 = min(y0, p[1]); y1 = max(y1, p[1]); }
+    return { rect, win: clipConvex(rect, [x0, y0, x1, y0, x1, y1, x0, y1]), custom: b.pts };
+  }
+  return { rect, win: rect, custom: null };
+}
+function ctxOf(spec, W, H, wo) { return { W, H, hw: W / 2, hh: H / 2, rad: hypot(W, H) / 2, seed: spec.seed, rect: wo.rect }; }
+function genPoints(spec, P, W, H, wo) {
+  const c = ctxOf(spec, W, H, wo); c.R = rngFor(spec);
+  let pts = GEN[spec.mode](P, c);
+  pts = pts.filter(p => isFinite(p.x) && isFinite(p.y) && (wo.custom ? (abs(p.x) <= c.hw && abs(p.y) <= c.hh && pointInPoly(wo.custom, p.x, p.y)) : inConvex(wo.win, p.x, p.y)));
+  return uniq(pts, 1e-3);
+}
+function points(spec, W, H) {
+  spec = norm(spec); const wo = windowOf(spec, W, H);
+  let pts = genPoints(spec, resolveP(spec), W, H, wo);
+  if (pts.length > GENCAP) { const k = ceil(pts.length / GENCAP); pts = pts.filter((_, i) => i % k === 0); }
+  return pts;
+}
+
+/* ---------- cells ---------- */
+const cellCache = new Map();
+function cells(spec, W, H) {
+  spec = norm(spec);
+  const key = JSON.stringify([spec.mode, spec.seed, spec.p, spec.boundary, W, H]);
+  const hit = cellCache.get(key); if (hit) return hit;
+  const wo = windowOf(spec, W, H), P = resolveP(spec), defs = MODE[spec.mode].params;
+  let pts = genPoints(spec, P, W, H, wo), clamped = false;
+  for (let it = 0; it < 10 && pts.length > MAXC; it++) { // thin density deterministically: scale spacing / count params
+    clamped = true; const f = sqrt(pts.length / (MAXC * 0.9)) * 1.01;
+    for (const d of defs) { if (d.sp) P[d.k] *= f; else if (d.cn) P[d.k] = max(1, floor(P[d.k] / (f * f))); }
+    pts = genPoints(spec, P, W, H, wo);
+  }
+  if (pts.length > MAXC) { clamped = true; const k = pts.length / MAXC; const q = []; for (let i = 0; i < MAXC; i++) q.push(pts[floor(i * k)]); pts = q; }
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y), v = voronoi(xs, ys, wo.win), out = [], remap = new Int32Array(pts.length).fill(-1), half = min(W, H) / 2;
+  for (let i = 0; i < pts.length; i++) {
+    const F = v.polys[i]; if (F.length < 6) continue;
+    const [cx, cy, ar] = areaCentroid(F); if (!(ar > 1e-6)) continue;
+    if (wo.custom && !pointInPoly(wo.custom, cx, cy)) continue;
+    const poly = []; for (let k = 0; k < F.length; k += 2) poly.push([F[k], F[k + 1]]);
+    remap[i] = out.length;
+    const cell = { x: cx, y: cy, poly, r: hypot(cx, cy) / half, a: atan2(cy, cx), i: out.length, px: xs[i], py: ys[i], nb: v.nbs[i], area: ar };
+    if (pts[i].rot != null) cell.rot = pts[i].rot;
+    out.push(cell);
+  }
+  for (const cl of out) cl.nb = cl.nb.map(q => remap[q]).filter(q => q >= 0);
+  out.clamped = clamped;
+  if (cellCache.size > 6) cellCache.clear();
+  cellCache.set(key, out);
+  return out;
+}
+
+/* ---------- fields ---------- */
+function fall(type, s) {
+  if (s <= 0) return 0;
+  if (type === 'linear') return clamp01(s);
+  if (type === 'sharp') return smooth(s / 0.12);
+  return smooth(s);
+}
+function ctlEval(c, T, x, y) {
+  const r = c.r > 0 ? c.r : 150; let d, t;
+  const L = c.kind === 'point' ? null : ctlLine(c);
+  if (!L || L.p.length === 1) { const p = (c.pts && c.pts[0]) || [0, 0]; d = hypot(x - p[0], y - p[1]); t = d / r; }
+  else { const q = lineDist(L, x, y); d = q[0]; t = q[1]; }
+  const f = fall(c.falloff, 1 - d / r), v = c.v == null ? 1 : +c.v;
+  return [f, T.mode === 'range' && c.v2 != null ? lerpv(v, +c.v2, clamp01(t)) * f : v * f, f];
+}
+function targetOf(spec, t) { const s = spec.targets && spec.targets[t]; return s ? Object.assign(defT(t), s, { ctl: Array.isArray(s.ctl) ? s.ctl : [] }) : defT(t); }
+/* combine rule: power-weighted blend (w = influence^4) of each controller's own value*influence; where one controller dominates it
+   equals that controller (SolidVents 'max for overlapping'), ties blend smoothly. Isolated controllers fade to 0 (the base). */
+function field(spec, target, x, y, W, H) {
+  const T = targetOf(spec, target); if (T.on === false) return 0;
+  let num = 0, den = 0;
+  for (const c of T.ctl) { const e = ctlEval(c, T, x, y), w = e[2] * e[2] * e[2] * e[2]; num += w * e[1]; den += w; }
+  let v = den > 1e-12 ? num / den : 0;
+  const nz = clamp01(T.noise || 0);
+  if (nz > 0) {
+    W = W || 300; H = H || 300; const m = max(W, H), sc = T.scale > 0 ? T.scale : 3;
+    const n = fbm((x + W / 2) / m * sc, (y + H / 2) / m * sc, (spec.seed | 0) * 13 + TN.indexOf(target) * 977, 3);
+    v = T.ctl.length ? v + nz * (n - 0.5) : nz * n;
+  }
+  return clamp01(v);
+}
+function gradient(spec, target, x, y, W, H) {
+  const e = max(1, 0.004 * max(W || 300, H || 300));
+  return [(field(spec, target, x + e, y, W, H) - field(spec, target, x - e, y, W, H)) / (2 * e), (field(spec, target, x, y + e, W, H) - field(spec, target, x, y - e, W, H)) / (2 * e)];
+}
+
+/* ---------- sample ---------- */
+const sampleCache = [];
+function sample(spec, W, H) {
+  spec = norm(spec);
+  const key = JSON.stringify([spec, W, H]), hit = sampleCache.find(e => e.key === key); if (hit) return hit.val;
+  const cs = cells(spec, W, H), n = cs.length, Th = spec.targets.height, Ta = spec.targets.angle, Tf = spec.targets.fluidity, Tv = spec.targets.variation;
+  const h = new Float64Array(n), tx = new Float64Array(n), ty = new Float64Array(n), fl = new Float64Array(n), vr = new Float64Array(n), sd = spec.seed | 0;
+  for (let i = 0; i < n; i++) {
+    const c = cs[i];
+    h[i] = lerpv(Th.min, Th.max, field(spec, 'height', c.x, c.y, W, H));
+    const amp = lerpv(Ta.min, Ta.max, field(spec, 'angle', c.x, c.y, W, H)), slope = Math.tan(clampv(amp, 0, 80) * DEG);
+    let dx = 0, dy = 0;
+    if (slope > 0) {
+      let g = gradient(spec, 'angle', c.x, c.y, W, H), gl = hypot(g[0], g[1]);
+      if (!(gl > 1e-6)) { g = gradient(spec, 'height', c.x, c.y, W, H); gl = hypot(g[0], g[1]); }
+      if (gl > 1e-6) { dx = -g[0] / gl; dy = -g[1] / gl; } else { const rl = hypot(c.x, c.y); if (rl > 1e-9) { dx = c.x / rl; dy = c.y / rl; } }
+    }
+    tx[i] = dx * slope; ty[i] = dy * slope;
+    fl[i] = clamp01(lerpv(Tf.min, Tf.max, field(spec, 'fluidity', c.x, c.y, W, H)));
+    vr[i] = clamp01(lerpv(Tv.min, Tv.max, field(spec, 'variation', c.x, c.y, W, H)));
+  }
+  const th = Tf.on !== false || Tf.min > 0;
+  if (th) for (let it = 0; it < 8; it++) {
+    const h2 = h.slice(), x2 = tx.slice(), y2 = ty.slice();
+    for (let i = 0; i < n; i++) {
+      const nb = cs[i].nb; if (!nb.length || fl[i] <= 0) continue;
+      let sh = 0, sx = 0, sy = 0; for (const q of nb) { sh += h[q]; sx += tx[q]; sy += ty[q]; }
+      const w = fl[i] * 0.6 / nb.length;
+      h2[i] = h[i] + (sh - h[i] * nb.length) * w; x2[i] = tx[i] + (sx - tx[i] * nb.length) * w; y2[i] = ty[i] + (sy - ty[i] * nb.length) * w;
+    }
+    h.set(h2); tx.set(x2); ty.set(y2);
+  }
+  const res = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const c = cs[i], u1 = hash2(round(c.x * 10), round(c.y * 10), sd + 1) * 2 - 1, u2 = hash2(round(c.x * 10), round(c.y * 10), sd + 2) * 2 - 1, u3 = hash2(round(c.x * 10), round(c.y * 10), sd + 3) * 2 - 1;
+    const hh = clamp01(h[i] + vr[i] * u1 * 0.3), ax = tx[i] + vr[i] * u2 * 0.15, ay = ty[i] + vr[i] * u3 * 0.15;
+    res[i] = { h: hh, tilt: [ax, ay], ang: Math.atan(hypot(ax, ay)) / DEG, fl: fl[i], vr: vr[i] };
+  }
+  const grid = new Map(); for (let i = 0; i < n; i++) grid.set(round(cs[i].x * 100) + ',' + round(cs[i].y * 100), i);
+  const val = {
+    cells: cs, values: res,
+    at(cell) { // by .i when present (trimmed cells move their centroid, so only px/py are compared), else by position
+      if (cell && cell.i != null && cs[cell.i] && (cell.px == null || (abs(cs[cell.i].px - cell.px) < 1e-3 && abs(cs[cell.i].py - cell.py) < 1e-3))) return res[cell.i];
+      const j = grid.get(round(cell.x * 100) + ',' + round(cell.y * 100)); if (j != null) return res[j];
+      let b = 0, bd = Infinity; for (let i = 0; i < n; i++) { const d = hypot(cs[i].x - cell.x, cs[i].y - cell.y); if (d < bd) { bd = d; b = i; } }
+      return res[b];
+    }
+  };
+  sampleCache.push({ key, val }); if (sampleCache.length > 3) sampleCache.shift();
+  return val;
+}
+
+/* ---------- stats ---------- */
+const MARK = { circle: PI / 4, rrect: 0.95, hex: 0.6495, star: 0.35, slot: 0.4 };
+function stats(spec, W, H) {
+  spec = norm(spec); const cs = cells(spec, W, H), s = spec.style.size || 0; let tot = 0, holes = 0;
+  const ma = (MARK[spec.style.shape] || MARK.circle) * s * s;
+  for (const c of cs) { tot += c.area; holes += min(ma, c.area * 0.9); }
+  return { points: cs.length, holeRatio: tot > 0 ? round(holes / tot * 1000) / 10 : 0 }; // holeRatio in percent of the pattern area
+}
+
+/* ---------- script / parse ---------- */
+const PERF_SHAPE = { circle: ['circle'], rrect: ['cell'], hex: ['poly', 6], star: ['star', 5], slot: ['cell'] };
+function script(spec, base) {
+  spec = norm(spec); const js = JSON.stringify(spec), title = '// Pattern design: ' + MODE[spec.mode].label + '. Edit it in the Pattern panel; the line below stores the design.';
+  const ps = PERF_SHAPE[spec.style.shape] || PERF_SHAPE.circle, u = spec.underside, st = spec.style;
+  const mk = u.holes
+    ? 'perf(c, { h: base + rise * s.h, shape: ' + JSON.stringify(ps[0]) + (ps[1] ? ', n: ' + ps[1] : '') + ', size: ' + (+st.size || 10) + ', rot: ' + (+st.rot || 0) + ', gap, web: ' + (+u.web || 1.2) + ', minHole: ' + (+u.minHole || 2) + ', group: bands(s.h, colours) });'
+    : 'block(c, { h: base + rise * s.h, top, gap, tilt: s.tilt, group: bands(s.h, colours) });';
+  const tail = 'const pspec = Object.assign(' + js + ', { seed: pseed });\n' +
+    'const pfield = PG.sample(pspec, width, height);\n' +
+    'for (const c of PG.cellsFor(pspec, width, height)) {\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
+  // Regenerating from an existing pattern script: keep every slider line (and any edits above the loop), rewrite only the stored design and the loop.
+  if (typeof base === 'string' && /^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(base) && /^const pspec = /m.test(base)) {
+    const head = base.slice(0, base.search(/^const pspec = /m))
+      .replace(/^[ \t]*\/\/[ \t]*@pattern[ \t].*$/m, () => '// @pattern ' + js)
+      .replace(/^\/\/ Pattern design:.*$/m, () => title)
+      .replace(/^(let[ \t]+pseed[ \t]*=[ \t]*)-?\d+/m, (m0, p1) => p1 + spec.seed);
+    return head + tail;
+  }
+  const b = (base && typeof base === 'object') ? base : {}, v = (k, d) => b[k] != null ? b[k] : d;
+  const header = typeof base === 'string' ? base.replace(/\s*$/, '\n') :
+    '/* [Board] */\nlet width  = ' + v('width', 300) + ';  // [200:10:1200] Artwork width (mm)\nlet height = ' + v('height', 300) + ';  // [200:10:1200] Artwork height (mm)\n';
+  return title + '\n// @pattern ' + js + '\n' + header +
+    '/* [Blocks] */\nlet gap    = ' + v('gap', 1) + ';    // [0:0.1:4] Block gap (mm)\n' +
+    'let base   = ' + v('base', 8) + ';    // [2:1:60] Rim / base height (mm)\n' +
+    'let rise   = ' + v('rise', 60) + ';   // [0:1:160] Height range (mm)\n' +
+    'let top    = ' + v('top', 0.85) + '; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)\n' +
+    '/* [Colour] */\nlet colours = ' + v('colours', 4) + ';   // [1:1:6] Colour groups\n' +
+    '/* [Pattern] */\nlet pseed  = ' + spec.seed + ';    // [1:1:999] Pattern seed\n' + tail;
+}
+function parse(text) {
+  if (typeof text !== 'string') return null;
+  const m = /^[ \t]*\/\/[ \t]*@pattern[ \t]+(\{.*\})[ \t]*$/m.exec(text); if (!m) return null;
+  let o; try { o = JSON.parse(m[1]); } catch (e) { return null; }
+  if (!o || typeof o !== 'object' || o.v !== 1 || !MODE[o.mode]) return null;
+  const s = /^[ \t]*let[ \t]+pseed[ \t]*=[ \t]*(-?\d+)/m.exec(text); // the Pattern seed slider wins over the stored seed
+  if (s) o.seed = +s[1];
+  return norm(o);
+}
+
+return {
+  version: 1, MAXCELLS: MAXC, MODES, defaults, points, cells, field, gradient, sample, stats, script, parse,
+  cellsFor: (spec, W, H) => cells(spec, W, H), // the integrator replaces this inside the Generator (wraps each poly with __cell)
+  util: { norm, noise: (x, y, s) => vnoise(x, y, s), fbm, mulberry32, crPoly, voronoi }
+};
+})();
