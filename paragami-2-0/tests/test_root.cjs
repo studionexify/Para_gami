@@ -1,3 +1,6 @@
+const MN=async(page,m,i)=>{await page.click('#menus .mn:nth-child('+m+') .mb');await page.click('#menus .mn:nth-child('+m+') .mp button:has-text("'+i+'")')};
+const VIEW={'#side':'Script panel','#guide':'Print guide','#theme':'Switch Blender'};
+const clk=async(page,id,o)=>VIEW[id]?MN(page,3,VIEW[id]):page.click(id,o);
 const { open } = require('./pw_helper.cjs'); const W = '/tmp/claude-0/s/332193745801/scratchpad/work/';
 (async () => {
   const lab = await open(W + 'lab_new.html');
@@ -6,7 +9,7 @@ const { open } = require('./pw_helper.cjs'); const W = '/tmp/claude-0/s/33219374
   await lab.browser.close();
   const { browser, page, errors } = await open('/home/user/Para_gami/paragami-2-0/index.html');
   await page.waitForTimeout(2500);
-  await page.click('#side'); await page.waitForTimeout(300);
+  await clk(page,'#side'); await page.waitForTimeout(300);
   await page.fill('#code', code); await page.waitForTimeout(6000);
   console.log('err:', await page.$eval('#err', e => e.textContent));
   console.log('summary:', await page.evaluate(() => document.querySelector('#mchip').textContent));

@@ -50,9 +50,10 @@
 [B] .row.sel,[B] .row:has(>select),[B] .row:has(>input[type=text]){grid-template-columns:minmax(0,40%) minmax(0,1fr);margin:0 0 2px}
 [B] .row>label{color:var(--ink)}
 /* --- left panel: vertical icon-only tab strip + panel --- */
-[B] .left{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:#303030;border-right:1px solid #0d0d0d}
-[B] .left>.ptabs{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:center;align-content:flex-start;grid-template-columns:none;gap:2px;padding:4px 2px;background:#282828;border:0;border-right:1px solid #0d0d0d;overflow:visible}
-[B] .left>.pp{grid-column:2;grid-row:1;background:#303030;padding:4px;overflow:auto}
+[B] .left{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#303030;border-right:1px solid #0d0d0d}
+[B] .left>.area{grid-column:1/-1;grid-row:1}
+[B] .left>.ptabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;align-content:flex-start;grid-template-columns:none;gap:2px;padding:4px 2px;background:#282828;border:0;border-right:1px solid #0d0d0d;overflow:visible}
+[B] .left>.pp{grid-column:2;grid-row:2;background:#303030;padding:4px;overflow:auto}
 [B] .ptabs button{position:relative;display:grid;place-items:center;width:26px;height:26px;padding:0;margin:0;border:0;border-radius:4px;background:none;color:#b8b8b8;font-size:0;line-height:0;box-shadow:none}
 [B] .ptabs button svg{width:16px;height:16px}
 [B] .ptabs button:hover:not([aria-selected=true]){background:#3d3d3d;color:#fff}

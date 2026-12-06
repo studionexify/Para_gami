@@ -1,12 +1,15 @@
+const MN=async(page,m,i)=>{await page.click('#menus .mn:nth-child('+m+') .mb');await page.click('#menus .mn:nth-child('+m+') .mp button:has-text("'+i+'")')};
+const VIEW={'#side':'Script panel','#guide':'Print guide','#theme':'Switch Blender'};
+const clk=async(page,id,o)=>VIEW[id]?MN(page,3,VIEW[id]):page.click(id,o);
 const { open } = require('./pw_helper.cjs');
 (async()=>{ const {browser,page}=await open('/home/user/Para_gami/paragami-2-0/index.html'); await page.setViewportSize({width:1600,height:900}); await page.waitForTimeout(4000);
  const th=async()=>{const r=await page.evaluate(()=>document.documentElement.dataset.theme);const f=page.frames().find(x=>x!==page.mainFrame());const l=f?await f.evaluate(()=>document.documentElement.dataset.theme):'noframe';return [r,l]};
  const log=(n,ok)=>console.log((ok?'PASS ':'FAIL ')+n);
  let a=await th(); log('default blender root+lab '+a,a[0]==='blender'&&a[1]==='blender');
- await page.click('#theme'); await page.waitForTimeout(500); a=await th(); log('toggle to light propagates '+a,a[0]==='light'&&a[1]==='light');
+ await clk(page,'#theme'); await page.waitForTimeout(500); a=await th(); log('toggle to light propagates '+a,a[0]==='light'&&a[1]==='light');
  const bg=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor); log('light bg is cream '+bg,bg!=='rgb(29, 29, 29)');
  await page.screenshot({path:'shots/bl_light.png'});
  await page.reload(); await page.waitForTimeout(3500); a=await th(); log('persists after reload '+a,a[0]==='light'&&a[1]==='light');
- await page.click('#theme'); await page.waitForTimeout(400); a=await th(); log('back to blender '+a,a[0]==='blender'&&a[1]==='blender');
+ await clk(page,'#theme'); await page.waitForTimeout(400); a=await th(); log('back to blender '+a,a[0]==='blender'&&a[1]==='blender');
  const tt=await page.evaluate(()=>[...document.querySelectorAll('.ptabs button')].map(b=>b.title)); log('tab tooltips '+tt.join(','),tt.every(Boolean));
  await browser.close();})();
