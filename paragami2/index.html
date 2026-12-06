@@ -751,6 +751,9 @@ function __pshape(sh,n,sd,N,rs){const P=[],poly=V=>{const m=max(1,round(N/V.leng
     case"blob":{const A=[2,3,4].map(h=>[rs(h)*.3/h*2,rs(h+9)*TAU]);pol(t=>1+sd*A.reduce((s,[a,p],i)=>s+a*cos((i+2)*t+p),0));break}
     case"shard":{const k=max(3,n);poly(__rg(0,k).map(i=>{const a=(i+.5*(rs(i)-.5))*TAU/k,r=1-.55*sd*rs(i+20);return[r*cos(a),r*sin(a)]}));break}
     default:pol(()=>1)}
+  // curved outlines: points spaced evenly along the edge, so a sharp tip never packs several points onto one spot (that pinches the mesh)
+  if(/^(leaf|blade|drop|onion|heart)$/.test(sh)){const L=[0];for(let i=1;i<=P.length;i++){const a=P[i-1],b=P[i%P.length];L.push(L[i-1]+hypot(b[0]-a[0],b[1]-a[1]))}const Q=[];let j=0;
+    for(let i=0;i<N;i++){const t=i*L[P.length]/N;while(L[j+1]<t)j++;const a=P[j],b=P[(j+1)%P.length],f=(t-L[j])/((L[j+1]-L[j])||1);Q.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}P.length=0;P.push(...Q)}
   if(__area(P)<0)P.reverse();if(/drop|onion|heart|shard|blob|bean/.test(sh)){const c=__centroid(P);for(const q of P){q[0]-=c[0];q[1]-=c[1]}}
   const R=max(...P.map(q=>hypot(q[0],q[1])));return P.map(q=>[q[0]/R,q[1]/R])}
 function part(c,o={}){if(__out.length>=6000)throw new Error("More than 6000 pieces: raise the cell size or shrink the board");
@@ -780,6 +783,8 @@ function __part(c,o,id){const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw
     Fo=U0.map(u=>[cx+u[0],cy+u[1]]);k=1;morph=0;turn=0}
   else{U0=__pshape(sh,lob,sd,N,rs);const a0=max(asp,min(1,.45/max(size*fr,1)));U0=U0.map(q=>[q[0],q[1]*a0]); // every part stays at least 0.9 mm across
     const th=U0.map(u=>atan2(u[0]*sin(turn)+u[1]*cos(turn),u[0]*cos(turn)-u[1]*sin(turn)));
+    // foot angles must keep rising: a pointed outline (drop, onion) can turn back on itself seen from the centre, which folds the foot into a non-manifold seam
+    {const d=th.map((a,i)=>{const x=((th[(i+1)%th.length]-a)%TAU+3*PI)%TAU-PI;return max(x,.3*TAU/th.length)}),sum=d.reduce((a,b)=>a+b);for(let i=1;i<th.length;i++)th[i]=th[i-1]+d[i-1]*TAU/sum}
     k=size*.97*min(...U0.map((u,i)=>rho(th[i])/max(hypot(u[0],u[1]),1e-6)));Fo=th.map(a=>{const r=rho(a);return[cx+r*cos(a),cy+r*sin(a)]})}
   // side profile: the outline's scale at height share s (1 at the foot, top at s = 1)
   const G={straight:s=>lerp(1,T,s),dome:s=>T+(1-T)*sqrt(max(0,1-s*s)),flare:s=>T+(1-T)*(1-s)*(1-s),"s-curve":s=>lerp(1,T,smoothstep(0,1,s)),
@@ -819,8 +824,9 @@ function __part(c,o,id){const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw
   for(let j=1;j<=M;j++)R[j].pts.forEach((v,i)=>{v[2]=max(v[2],R[j-1].pts[i][2]+(pr==="stepped"?0:.05))});
   // hollow: the wall is wall mm at the foot and wallTop mm at the top (measured square to the slope), changing along wallCurve
   const wb=max(num(o.wall,1.6,"wall"),.8),wt=max(num(o.wallTop,o.wall==null?1.2:+o.wall,"wallTop"),.8),wc=clamp(num(o.wallCurve,1,"wallCurve"),.2,5),wv=s=>max(.8,lerp(wb,wt,pow(s,wc)));
-  const fl=max(num(o.floor,2,"floor"),.8),innerAt=(s,off)=>{const A=ringAt(s),s2=s<.97?s+.03:s-.03,B=ringAt(s2),dz=abs(B.p[2]-A.p[2])||1e-3;let ok=1;
-    const pts=A.pts.map((v,i)=>{const dx=v[0]-A.p[0],dy=v[1]-A.p[1],L=hypot(dx,dy)||1e-6,L2=hypot(B.pts[i][0]-B.p[0],B.pts[i][1]-B.p[1]),fac=min(2.5,sqrt(1+((L2-L)/dz)**2)),nl=L-off*fac;if(nl<.6)ok=0;return[A.p[0]+dx*nl/L,A.p[1]+dy*nl/L,v[2]]});
+  const bore=o.bore==="round",fl=max(num(o.floor,2,"floor"),.8),innerAt=(s,off)=>{const A=ringAt(s),s2=s<.97?s+.03:s-.03,B=ringAt(s2),dz=abs(B.p[2]-A.p[2])||1e-3;let ok=1;
+    const rb=bore?min(...A.pts.map(v=>hypot(v[0]-A.p[0],v[1]-A.p[1])))-off:0; // a round bore: the largest circle that keeps the wall
+    const pts=A.pts.map((v,i)=>{const dx=v[0]-A.p[0],dy=v[1]-A.p[1],L=hypot(dx,dy)||1e-6,L2=hypot(B.pts[i][0]-B.p[0],B.pts[i][1]-B.p[1]),fac=min(2.5,sqrt(1+((L2-L)/dz)**2)),nl=bore?rb:L-off*fac;if(nl<.6)ok=0;return[A.p[0]+dx*nl/L,A.p[1]+dy*nl/L,v[2]]});
     return ok?{p:A.p,pts,s}:null};
   let mode=hol;if(mode==="open"&&apex)mode="closed";let IN=null;
   if(mode==="open"){const sf=clamp(1-num(o.depth,.8,"depth"),fl/h,.95);let n=clamp(round(num(o.terraces,0,"terraces")),0,10);const L=[];
