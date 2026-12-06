@@ -314,9 +314,10 @@ function multigrid(c, N_, size, gam, ang) { // de Bruijn multigrid -> rhombus ce
   return out;
 }
 
-const GEN = {};
+const GEN = {}, TIL = {};
 const MODES = [];
-function mode(id, label, group, params, gen) { MODES.push({ id, label, group, params }); GEN[id] = gen; }
+function mode(id, label, group, params, gen, margin) { MODES.push({ id, label, group, params, margin }); GEN[id] = gen; }
+function tiling(id, label, group, params, fn) { MODES.push({ id, label, group, params }); TIL[id] = fn; } // fn(P, ctx) -> flat convex CCW polygons
 
 /* --- SolidVents set (Classic) --- */
 mode('random', 'Random', 'Classic', [N('n', 'Points', 5, 6000, 1, 300, '', CN), N('minDist', 'Min distance', 0, 100, 0.5, 12, 'mm', SP)], (P, c) => {
@@ -600,7 +601,7 @@ function defaults(id) {
   for (const d of m.params) p[d.k] = clone(d.def);
   const targets = {}; for (const t of TN) targets[t] = defT(t);
   targets.height.on = true; targets.height.ctl = [{ kind: 'point', pts: [[0, 0]], v: 1, falloff: 'linear' }];
-  return { v: 1, seed: 1, mode: m.id, p, boundary: { type: 'none' }, style: { shape: 'circle', size: 19, rot: 0 }, underside: { holes: false, web: 1.2, minHole: 2 }, targets };
+  return { v: 1, seed: 1, mode: m.id, p, boundary: { type: 'none', method: 'center', scale: 1, offset: 0, offx: 0, offy: 0 }, style: { shape: 'circle', size: 19, rot: 0 }, underside: { holes: false, web: 1.2, minHole: 2 }, targets };
 }
 function norm(spec) {
   const s = spec && typeof spec === 'object' ? spec : {}, id = MODE[s.mode] ? s.mode : 'array', d = defaults(id);
@@ -620,60 +621,136 @@ function resolveP(spec) {
   }
   return P;
 }
+const METHODS = ['center', 'area', 'clip'];
+function xform(P, sc, ox, oy) { const o = []; for (let i = 0; i < P.length; i += 2) o.push(P[i] * sc + ox, P[i + 1] * sc + oy); return o; }
+function rotFlat(P, deg) { const c = cos(deg * DEG), s = sin(deg * DEG), o = []; for (let i = 0; i < P.length; i += 2) o.push(P[i] * c - P[i + 1] * s, P[i] * s + P[i + 1] * c); return o; }
+/* Boundary (SolidVents section 9): scale (x min(W,H) diameter for circle, x canvas size for rrect), offset (mm, + shrinks), offx/offy (translate),
+   rrect corner radius (default 20) and rot; method center|area|clip decides which marks/cells survive near the edge. */
 function windowOf(spec, W, H) {
-  const hw = W / 2, hh = H / 2, rect = [-hw, -hh, hw, -hh, hw, hh, -hw, hh], b = spec.boundary || {};
-  if (b.type === 'circle') { const r = b.r > 0 ? b.r : min(W, H) / 2; return { rect, win: clipConvex(circlePoly(r, 128), rect), custom: null }; }
+  const hw = W / 2, hh = H / 2, rect = [-hw, -hh, hw, -hh, hw, hh, -hw, hh], b = spec.boundary || {}, method = METHODS.indexOf(b.method) >= 0 ? b.method : 'center';
+  const sc = isFinite(+b.scale) && b.scale !== '' && b.scale !== null ? max(0, +b.scale) : 1, off = +b.offset || 0, ox = +b.offx || 0, oy = +b.offy || 0;
+  if (b.type === 'circle') { const r = max(0.5, (b.r > 0 ? +b.r : min(W, H) / 2) * sc - off); return { rect, win: clipConvex(xform(circlePoly(r, 128), 1, ox, oy), rect), custom: null, method }; }
   if (b.type === 'rrect') {
-    const w = b.w > 0 ? b.w : W, h = b.h > 0 ? b.h : H, rad = b.radius != null ? +b.radius : (b.r != null ? +b.r : 40);
-    return { rect, win: clipConvex(rrectPoly(w, h, rad), rect), custom: null };
+    const w = max(1, (b.w > 0 ? +b.w : W) * sc - 2 * off), h = max(1, (b.h > 0 ? +b.h : H) * sc - 2 * off), rad = b.radius != null ? +b.radius : (b.r != null ? +b.r : 20);
+    let P = rrectPoly(w, h, rad); if (+b.rot) P = rotFlat(P, +b.rot);
+    return { rect, win: clipConvex(xform(P, 1, ox, oy), rect), custom: null, method };
   }
   if (b.type === 'custom' && Array.isArray(b.pts) && b.pts.length >= 3) {
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const p of b.pts) { x0 = min(x0, p[0]); x1 = max(x1, p[0]); y0 = min(y0, p[1]); y1 = max(y1, p[1]); }
-    return { rect, win: clipConvex(rect, [x0, y0, x1, y0, x1, y1, x0, y1]), custom: b.pts };
+    const pts = b.pts.map(p => [p[0] * sc + ox, p[1] * sc + oy]); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of pts) { x0 = min(x0, p[0]); x1 = max(x1, p[0]); y0 = min(y0, p[1]); y1 = max(y1, p[1]); }
+    return { rect, win: clipConvex(rect, [x0, y0, x1, y0, x1, y1, x0, y1]), custom: pts, method };
   }
-  return { rect, win: rect, custom: null };
+  return { rect, win: rect, custom: null, method: 'center', none: true };
 }
-function ctxOf(spec, W, H, wo) { return { W, H, hw: W / 2, hh: H / 2, rad: hypot(W, H) / 2, seed: spec.seed, rect: wo.rect }; }
-function genPoints(spec, P, W, H, wo) {
-  const c = ctxOf(spec, W, H, wo); c.R = rngFor(spec);
+function outsideDist(P, x, y) { // > 0 outside the convex CCW polygon (distance to the worst edge line), <= 0 inside
+  const n = P.length >> 1; let m = -Infinity;
+  for (let i = 0; i < n; i++) { const ax = P[2 * i], ay = P[2 * i + 1], j = (i + 1) % n, bx = P[2 * j], by = P[2 * j + 1], l = hypot(bx - ax, by - ay) || 1; m = max(m, -((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / l); }
+  return m;
+}
+function ctxOf(spec, W, H, wo, m) { m = m || 0; return { W: W + 2 * m, H: H + 2 * m, hw: W / 2 + m, hh: H / 2 + m, rad: hypot(W + 2 * m, H + 2 * m) / 2, seed: spec.seed, rect: wo.rect }; }
+function genPoints(spec, P, W, H, wo, m) {
+  m = m || 0; const c = ctxOf(spec, W, H, wo, m); c.R = rngFor(spec);
+  const til = TIL[spec.mode];
+  if (til) { // second cell source: the mode returns its own convex polygons (flat CCW arrays); clipped to the window here
+    const out = [];
+    for (const raw of til(P, c)) {
+      if (raw.length < 6) continue;
+      let F = raw; if (areaCentroid(F)[2] < 0) { F = []; for (let i = raw.length - 2; i >= 0; i -= 2) F.push(raw[i], raw[i + 1]); }
+      const oc = areaCentroid(F);
+      if (!wo.none && !wo.custom) {
+        if (wo.method === 'area') { let full = true; for (let i = 0; i < F.length && full; i += 2) if (outsideDist(wo.win, F[i], F[i + 1]) > 1e-7) full = false; if (!full) continue; }
+        else if (wo.method === 'center' && outsideDist(wo.win, oc[0], oc[1]) > 1e-7) continue;
+      }
+      const G = clipConvex(F, wo.win); if (G.length < 6) continue;
+      const g = areaCentroid(G); if (!(g[2] > 1e-6)) continue;
+      if (wo.custom && !pointInPoly(wo.custom, g[0], g[1])) continue;
+      out.push({ x: oc[0], y: oc[1], f: G });
+    }
+    return out;
+  }
   let pts = GEN[spec.mode](P, c);
-  pts = pts.filter(p => isFinite(p.x) && isFinite(p.y) && (wo.custom ? (abs(p.x) <= c.hw && abs(p.y) <= c.hh && pointInPoly(wo.custom, p.x, p.y)) : inConvex(wo.win, p.x, p.y)));
+  pts = pts.filter(p => isFinite(p.x) && isFinite(p.y) && (wo.custom ? (abs(p.x) <= c.hw && abs(p.y) <= c.hh && pointInPoly(wo.custom, p.x, p.y)) : outsideDist(wo.win, p.x, p.y) <= m + 1e-7));
   return uniq(pts, 1e-3);
 }
+function marginOf(spec, P, wo) { // seeds outside the window that still own area inside it (cracks) or marks that stick into it (method clip)
+  const mm = MODE[spec.mode].margin; let m = mm ? mm(P) : 0;
+  if (!wo.none && wo.method === 'clip' && !wo.custom && !TIL[spec.mode]) m = max(m, markExtent(spec.style));
+  return m;
+}
 function points(spec, W, H) {
-  spec = norm(spec); const wo = windowOf(spec, W, H);
-  let pts = genPoints(spec, resolveP(spec), W, H, wo);
+  spec = norm(spec); const wo = windowOf(spec, W, H), P = resolveP(spec);
+  let pts = genPoints(spec, P, W, H, wo, marginOf(spec, P, wo));
   if (pts.length > GENCAP) { const k = ceil(pts.length / GENCAP); pts = pts.filter((_, i) => i % k === 0); }
-  return pts;
+  return pts.map(p => { const o = { x: p.x, y: p.y }; if (p.rot != null) o.rot = p.rot; if (p.s != null) o.s = p.s; if (p.bg) o.bg = true; return o; });
+}
+
+/* ---------- marks (style shapes): polygons, extent, fit ---------- */
+function markPoly(st) { // flat polygon at rotation 0, size = circumscribed diameter
+  const D = +st.size > 0 ? +st.size : 10, R = D / 2, o = [];
+  if (st.shape === 'rrect') return rrectPoly(D, D, D * 0.2);
+  if (st.shape === 'slot') return rrectPoly(D, D / 2, D / 4);
+  if (st.shape === 'hex') { for (let k = 0; k < 6; k++) o.push(R * cos(PI / 2 + k * PI / 3), R * sin(PI / 2 + k * PI / 3)); return o; }
+  if (st.shape === 'star') { for (let k = 0; k < 10; k++) { const r = k & 1 ? R * 0.5 : R, a = PI / 2 + k * PI / 5; o.push(r * cos(a), r * sin(a)); } return o; }
+  for (let k = 0; k < 48; k++) o.push(R * cos(TAU * k / 48), R * sin(TAU * k / 48));
+  return o;
+}
+function markExtent(st) { const P = markPoly(st); let m = 0; for (let i = 0; i < P.length; i += 2) m = max(m, hypot(P[i], P[i + 1])); return m; }
+function markFits(wo, W, H, MP, x, y, rot) { // whole mark inside the canvas (no boundary) or inside the boundary (Complete Area)
+  const c = cos(rot * DEG), s = sin(rot * DEG), hw = W / 2, hh = H / 2;
+  for (let i = 0; i < MP.length; i += 2) {
+    const X = x + MP[i] * c - MP[i + 1] * s, Y = y + MP[i] * s + MP[i + 1] * c;
+    if (wo.none) { if (abs(X) > hw + 1e-9 || abs(Y) > hh + 1e-9) return false; }
+    else if (wo.custom ? !pointInPoly(wo.custom, X, Y) : outsideDist(wo.win, X, Y) > 1e-9) return false;
+  }
+  return true;
 }
 
 /* ---------- cells ---------- */
+function adjacency(fs, cx, cy, rad) { // neighbours = cells sharing >= 2 boundary vertices (handles T-junctions of brick style tilings)
+  const n = fs.length, g = new Map(); let mr = 0; for (const r of rad) mr = max(mr, r);
+  const cs = max(2 * mr, 1e-3), key = (a, b) => a + ',' + b, nbs = new Array(n);
+  for (let i = 0; i < n; i++) { const k = key(floor(cx[i] / cs), floor(cy[i] / cs)); if (g.has(k)) g.get(k).push(i); else g.set(k, [i]); nbs[i] = []; }
+  const onEdge = (px, py, F) => { const m = F.length >> 1; for (let i = 0; i < m; i++) { const ax = F[2 * i], ay = F[2 * i + 1], j = (i + 1) % m, dx = F[2 * j] - ax, dy = F[2 * j + 1] - ay, l2 = dx * dx + dy * dy; if (l2 < 1e-12) continue; const u = clamp01(((px - ax) * dx + (py - ay) * dy) / l2); if (hypot(px - ax - u * dx, py - ay - u * dy) < 2e-3) return true; } return false; };
+  const cnt = (A, B) => { let k = 0; for (let i = 0; i < A.length; i += 2) if (onEdge(A[i], A[i + 1], B)) k++; return k; };
+  for (let i = 0; i < n; i++) {
+    const gx = floor(cx[i] / cs), gy = floor(cy[i] / cs);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = g.get(key(gx + a, gy + b)); if (l) for (const q of l) if (q > i && hypot(cx[q] - cx[i], cy[q] - cy[i]) < rad[i] + rad[q] + 0.01 && (cnt(fs[i], fs[q]) >= 2 || cnt(fs[q], fs[i]) >= 2)) { nbs[i].push(q); nbs[q].push(i); } }
+  }
+  return nbs;
+}
 const cellCache = new Map();
 function cells(spec, W, H) {
   spec = norm(spec);
-  const key = JSON.stringify([spec.mode, spec.seed, spec.p, spec.boundary, W, H]);
+  const key = JSON.stringify([spec.mode, spec.seed, spec.p, spec.boundary, spec.boundary.method === 'center' ? 0 : spec.style, W, H]);
   const hit = cellCache.get(key); if (hit) return hit;
-  const wo = windowOf(spec, W, H), P = resolveP(spec), defs = MODE[spec.mode].params;
-  let pts = genPoints(spec, P, W, H, wo), clamped = false;
+  const wo = windowOf(spec, W, H), P = resolveP(spec), defs = MODE[spec.mode].params, m = marginOf(spec, P, wo);
+  let pts = genPoints(spec, P, W, H, wo, m), clamped = false;
   for (let it = 0; it < 10 && pts.length > MAXC; it++) { // thin density deterministically: scale spacing / count params
     clamped = true; const f = sqrt(pts.length / (MAXC * 0.9)) * 1.01;
     for (const d of defs) { if (d.sp) P[d.k] *= f; else if (d.cn) P[d.k] = max(1, floor(P[d.k] / (f * f))); }
-    pts = genPoints(spec, P, W, H, wo);
+    pts = genPoints(spec, P, W, H, wo, m);
   }
   if (pts.length > MAXC) { clamped = true; const k = pts.length / MAXC; const q = []; for (let i = 0; i < MAXC; i++) q.push(pts[floor(i * k)]); pts = q; }
-  const xs = pts.map(p => p.x), ys = pts.map(p => p.y), v = voronoi(xs, ys, wo.win), out = [], remap = new Int32Array(pts.length).fill(-1), half = min(W, H) / 2;
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y), half = min(W, H) / 2, til = !!TIL[spec.mode], out = [];
+  let polys, nbs;
+  if (til) polys = pts.map(p => p.f); else { const v = voronoi(xs, ys, wo.win); polys = v.polys; nbs = v.nbs; }
+  const MP = wo.method === 'area' && !wo.none && !til ? markPoly(spec.style) : null, remap = new Int32Array(pts.length).fill(-1), fl = [];
   for (let i = 0; i < pts.length; i++) {
-    const F = v.polys[i]; if (F.length < 6) continue;
+    const F = polys[i]; if (!F || F.length < 6) continue;
     const [cx, cy, ar] = areaCentroid(F); if (!(ar > 1e-6)) continue;
     if (wo.custom && !pointInPoly(wo.custom, cx, cy)) continue;
+    if (MP && !markFits(wo, W, H, MP, pts[i].x, pts[i].y, (+spec.style.rot || 0) + (pts[i].rot || 0))) continue;
     const poly = []; for (let k = 0; k < F.length; k += 2) poly.push([F[k], F[k + 1]]);
-    remap[i] = out.length;
-    const cell = { x: cx, y: cy, poly, r: hypot(cx, cy) / half, a: atan2(cy, cx), i: out.length, px: xs[i], py: ys[i], nb: v.nbs[i], area: ar };
+    remap[i] = out.length; fl.push(F);
+    const cell = { x: cx, y: cy, poly, r: hypot(cx, cy) / half, a: atan2(cy, cx), i: out.length, px: xs[i], py: ys[i], nb: til ? [] : nbs[i], area: ar };
     if (pts[i].rot != null) cell.rot = pts[i].rot;
+    if (pts[i].bg) cell.bg = true;
     out.push(cell);
   }
-  for (const cl of out) cl.nb = cl.nb.map(q => remap[q]).filter(q => q >= 0);
+  if (til) {
+    const rad = out.map(c => { let r = 0; for (const q of c.poly) r = max(r, hypot(q[0] - c.x, q[1] - c.y)); return r; }), nb = adjacency(fl, out.map(c => c.x), out.map(c => c.y), rad);
+    out.forEach((c, i) => { c.nb = nb[i]; });
+  } else for (const cl of out) cl.nb = cl.nb.map(q => remap[q]).filter(q => q >= 0);
   out.clamped = clamped;
   if (cellCache.size > 6) cellCache.clear();
   cellCache.set(key, out);
@@ -777,12 +854,36 @@ function sample(spec, W, H) {
 }
 
 /* ---------- stats ---------- */
-const MARK = { circle: PI / 4, rrect: 0.95, hex: 0.6495, star: 0.35, slot: 0.4 };
+function inFlat(F, x, y) { let ins = false; const n = F.length >> 1; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = F[2 * i], yi = F[2 * i + 1], xj = F[2 * j], yj = F[2 * j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
+/* Points = marks that survive the boundary rule (none: the whole mark inside the canvas; else the method). Hole ratio = union area of those marks inside
+   the reference region (canvas or boundary) / its area, percent with one decimal. Background filler cells (bg) are not marks. */
 function stats(spec, W, H) {
-  spec = norm(spec); const cs = cells(spec, W, H), s = spec.style.size || 0; let tot = 0, holes = 0;
-  const ma = (MARK[spec.style.shape] || MARK.circle) * s * s;
-  for (const c of cs) { tot += c.area; holes += min(ma, c.area * 0.9); }
-  return { points: cs.length, holeRatio: tot > 0 ? round(holes / tot * 1000) / 10 : 0 }; // holeRatio in percent of the pattern area
+  spec = norm(spec); const cs = cells(spec, W, H), wo = windowOf(spec, W, H), MP = markPoly(spec.style), ex = markExtent(spec.style), R = (+spec.style.size > 0 ? +spec.style.size : 10) / 2;
+  const circ = !(spec.style.shape === 'rrect' || spec.style.shape === 'hex' || spec.style.shape === 'star' || spec.style.shape === 'slot'), marks = [], til = !!TIL[spec.mode];
+  for (const c of cs) {
+    if (c.bg) continue;
+    const x = til ? c.x : c.px, y = til ? c.y : c.py, rot = (+spec.style.rot || 0) + (c.rot || 0);
+    if (wo.none && !markFits(wo, W, H, MP, x, y, rot)) continue;
+    marks.push([x, y, rot]);
+  }
+  let x0 = -W / 2, y0 = -H / 2, x1 = W / 2, y1 = H / 2, refA = W * H;
+  if (!wo.none) {
+    x0 = Infinity; y0 = Infinity; x1 = -Infinity; y1 = -Infinity;
+    for (let i = 0; i < wo.win.length; i += 2) { x0 = min(x0, wo.win[i]); x1 = max(x1, wo.win[i]); y0 = min(y0, wo.win[i + 1]); y1 = max(y1, wo.win[i + 1]); }
+    refA = wo.custom ? abs(areaCentroid(wo.custom.reduce((a, p) => a.concat(p), []))[2]) : areaCentroid(wo.win)[2];
+  }
+  if (!marks.length || !(refA > 0)) return { points: marks.length, holeRatio: 0 };
+  const px = clampv(sqrt(refA / 300000), 0.2, 5), gw = ceil((x1 - x0) / px), gh = ceil((y1 - y0) / px), ras = new Uint8Array(gw * gh);
+  for (const m of marks) {
+    const c = cos(-m[2] * DEG), s = sin(-m[2] * DEG), ix0 = max(0, floor((m[0] - ex - x0) / px)), ix1 = min(gw - 1, ceil((m[0] + ex - x0) / px)), iy0 = max(0, floor((m[1] - ex - y0) / px)), iy1 = min(gh - 1, ceil((m[1] + ex - y0) / px));
+    for (let iy = iy0; iy <= iy1; iy++) for (let ix = ix0; ix <= ix1; ix++) {
+      const dx = x0 + (ix + 0.5) * px - m[0], dy = y0 + (iy + 0.5) * px - m[1];
+      if (circ ? dx * dx + dy * dy <= R * R : inFlat(MP, dx * c - dy * s, dx * s + dy * c)) ras[iy * gw + ix] = 1;
+    }
+  }
+  let cnt = 0;
+  for (let iy = 0; iy < gh; iy++) for (let ix = 0; ix < gw; ix++) if (ras[iy * gw + ix]) { const X = x0 + (ix + 0.5) * px, Y = y0 + (iy + 0.5) * px; if (wo.none || (wo.custom ? pointInPoly(wo.custom, X, Y) : outsideDist(wo.win, X, Y) <= 0)) cnt++; }
+  return { points: marks.length, holeRatio: round(min(100, cnt * px * px / refA * 100) * 10) / 10 };
 }
 
 /* ---------- script / parse ---------- */
