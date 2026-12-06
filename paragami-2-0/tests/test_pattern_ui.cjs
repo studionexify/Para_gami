@@ -188,6 +188,134 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.screenshot({ path: path.join(SHOTS, 'pattern_ui_light.png') });
   await page.evaluate(() => { document.documentElement.setAttribute('data-theme', 'blender'); host.fire('theme'); });
 
+  // 13d. fit-to-view: the whole board sits inside the canvas with margin on show, resize, board change and 0 / Home
+  const box = () => page.evaluate(() => {
+    const r = document.querySelector('.pgp-cv').getBoundingClientRect(), b = host.getBoard();
+    const a = panel._screen(-b.w / 2, b.h / 2), z = panel._screen(b.w / 2, -b.h / 2);
+    return { t: a.y - r.top, l: a.x - r.left, b: r.height - (z.y - r.top), r: r.width - (z.x - r.left), w: z.x - a.x, h: z.y - a.y };
+  });
+  const fits = (x, tag) => ok(x.t >= 20 && x.l >= 20 && x.b >= 20 && x.r >= 20 && x.w > 100 && x.h > 100, 'board fully inside the canvas with margin ' + tag + ': ' + JSON.stringify(x));
+  fits(await box(), 'at 1280x860');
+  await page.setViewportSize({ width: 900, height: 600 }); await wait(250);
+  fits(await box(), 'after resize to 900x600');
+  await page.setViewportSize({ width: 1920, height: 1000 }); await wait(250);
+  fits(await box(), 'after resize to 1920x1000');
+  await page.evaluate(() => host.setBoard({ w: 200, h: 500 })); await wait(150);
+  fits(await box(), 'after board change to 200x500');
+  await page.evaluate(() => host.setBoard({ w: 300, h: 300 })); await wait(150);
+  const mz = await scr(0, 0); await page.mouse.move(mz.x, mz.y); await page.mouse.wheel(0, -800); await wait(80);
+  const zoomed = await box(); ok(zoomed.w > (await (async () => { await page.focus('.pgp-cv'); await page.keyboard.press('0'); await wait(80); return (await box()).w; })()), 'wheel zoom enlarges, 0 refits');
+  fits(await box(), 'after 0');
+  await page.mouse.move(mz.x, mz.y); await page.mouse.wheel(0, -800); await page.keyboard.press('Home'); await wait(80);
+  fits(await box(), 'after Home');
+  await page.setViewportSize({ width: 1280, height: 860 }); await wait(200);
+
+  // 13e. Gradient Control semantics (SolidVents section 5)
+  await page.click('[data-tab=height]');
+  await page.click('[data-act=clear]');
+  ok(await page.getAttribute('[data-k=noise] input[type=range]', 'max') === '200', 'Noise slider runs 0..200 %');
+  await page.fill('[data-k=noise] input[type=number]', '150'); await page.press('[data-k=noise] input[type=number]', 'Enter');
+  ok(Math.abs((await spec()).targets.height.noise - 1.5) < 1e-6, 'noise 150 % -> targets.height.noise 1.5');
+  await page.fill('[data-k=noise] input[type=number]', '0'); await page.press('[data-k=noise] input[type=number]', 'Enter');
+  ok(await page.getAttribute('[data-act=uvalue]', 'aria-pressed') === 'true' && await page.getAttribute('[data-act=urange]', 'aria-pressed') === 'false', 'Unified Value on / Unify Range off by default');
+  await page.click('[data-tool=point]'); await clickW(-80, 80); await clickW(80, -80); await page.keyboard.press('Escape');
+  await page.focus('.pgp-cv'); await page.keyboard.press('v');
+  s = await spec(); let H = s.targets.height;
+  ok(H.ctl.length === 2 && Math.abs(H.ctl[0].r - 75) < 1 && Math.abs(H.ctl[1].r - 75) < 1, 'new controllers get the default radius 0.25 x min(W,H) = 75: ' + H.ctl.map(c => c.r));
+  await clickW(-80, 80);
+  await page.fill('[data-k=center] input[type=number]', '0.3'); await page.press('[data-k=center] input[type=number]', 'Enter');
+  H = (await spec()).targets.height;
+  ok(H.ctl.every(c => Math.abs(c.v - 0.3) < 1e-6) && Math.abs(H.value - 0.3) < 1e-6, 'Unified Value on: one centre value for every controller (c.v and T.value)');
+  ok(await page.$('[data-badge]') === null, 'no #n badge while Unified Value is on');
+  await page.click('[data-act=uvalue]');
+  ok((await spec()).targets.height.unifyValue === false, 'Unified Value off -> targets.height.unifyValue false');
+  ok((await page.textContent('[data-badge]')) === '#1', 'per-controller #1 badge when Unified Value is off');
+  await page.fill('[data-k=center] input[type=number]', '0.9'); await page.press('[data-k=center] input[type=number]', 'Enter');
+  await clickW(80, -80);
+  ok((await page.textContent('[data-badge]')) === '#2', 'selecting the second controller shows #2');
+  H = (await spec()).targets.height;
+  ok(Math.abs(H.ctl[0].v - 0.9) < 1e-6 && Math.abs(H.ctl[1].v - 0.3) < 1e-6, 'Unified Value off: the field edits only the selected controller (#1 0.9, #2 0.3)');
+  ok(Math.abs((await page.inputValue('[data-k=center] input[type=number]')) - 0.3) < 1e-6, 'centre field shows the selected controller value');
+  await page.click('[data-act=uvalue]');
+  H = (await spec()).targets.height;
+  ok(H.unifyValue === true && H.ctl.every(c => Math.abs(c.v - 0.3) < 1e-6), 'turning Unified Value on copies the selected controller value to all (SolidVents rule)');
+  // radius ring handle on the canvas
+  ok(Math.abs((await spec()).targets.height.ctl[1].r - 75) < 1, 'default radius 75 shown');
+  let rp = await scr(80 + 75, -80); await page.mouse.move(rp.x, rp.y); await page.mouse.down();
+  let rp2 = await scr(80 + 105, -80); await page.mouse.move(rp2.x, rp2.y, { steps: 4 }); await page.mouse.up();
+  H = (await spec()).targets.height;
+  ok(Math.abs(H.ctl[1].r - 105) < 3 && Math.abs(H.ctl[0].r - 75) < 1, 'dragging the ring handle changes only the selected controller radius (105 / 75): ' + H.ctl.map(c => c.r));
+  ok(Math.abs((await page.inputValue('[data-k=ctlr] input[type=number]')) - H.ctl[1].r) < 1, 'radius slider follows the ring');
+  await page.click('[data-act=urange]');
+  H = (await spec()).targets.height;
+  ok(H.unifyRange === true && H.ctl.every(c => Math.abs(c.r - H.ctl[1].r) < 1e-6), 'Unify Range on: every controller takes the selected radius');
+  rp = await scr(80 + H.ctl[1].r, -80); await page.mouse.move(rp.x, rp.y); await page.mouse.down();
+  rp2 = await scr(80 + 50, -80); await page.mouse.move(rp2.x, rp2.y, { steps: 4 }); await page.mouse.up();
+  H = (await spec()).targets.height;
+  ok(H.ctl.every(c => Math.abs(c.r - 50) < 3), 'Unify Range on: dragging one ring moves all radii: ' + H.ctl.map(c => c.r));
+  await page.click('[data-act=urange]');
+  ok((await spec()).targets.height.unifyRange === false, 'Unify Range off');
+  // does the engine in this tree implement the unify fields? (informational: the panel also writes c.v / c.r so either way works)
+  const eng = await page.evaluate(() => {
+    const sp = PGX.defaults('array'); sp.targets.height = { on: true, min: 0, max: 1, noise: 0, mode: 'value', unifyValue: true, value: 0.5, ctl: [{ kind: 'point', pts: [[0, 0]], v: 0, r: 40, falloff: 'smooth' }] };
+    return PGX.field(sp, 'height', 0, 0, 300, 300);
+  });
+  console.log(eng > 0.2 ? 'ok   engine implements targets.<t>.unifyValue (field at the centre ' + eng.toFixed(2) + ')' : 'note engine does not read targets.<t>.unifyValue yet (the panel also writes every controller v, so the result is the same)');
+  // Value / Range and Clear keep working
+  await page.click('[data-act=range]'); ok((await spec()).targets.height.mode === 'range', 'Range mode'); await page.click('[data-act=value]');
+  await page.click('[data-act=clear]'); ok(await ctlLen() === 0, 'Clear removes all controllers');
+  await page.focus('.pgp-cv'); await page.keyboard.press('Control+z'); ok(await ctlLen() === 2, 'undo of Clear');
+  await page.click('[data-act=clear]');
+
+  // 13f. Boundary panel: type, Determination Method, Scale, Offset
+  await page.click('[data-b=circle]');
+  ok(await page.$('[data-k=b-method] select') !== null && await page.$('[data-k=b-scale]') !== null && await page.$('[data-k=b-offx]') !== null && await page.$('[data-k=b-offy]') !== null, 'boundary shows Determination Method, Scale and Offset X/Y');
+  const mopts = await page.$$eval('[data-k=b-method] option', o => o.map(x => x.value + ':' + x.textContent));
+  ok(mopts.join() === 'center:Center Point,area:Complete Area,clip:Boundary Clipping', 'method options: ' + mopts.join());
+  await page.selectOption('[data-k=b-method] select', 'clip');
+  await page.fill('[data-k=b-scale] input[type=number]', '0.5'); await page.press('[data-k=b-scale] input[type=number]', 'Enter');
+  await page.fill('[data-k=b-offx] input[type=number]', '20'); await page.press('[data-k=b-offx] input[type=number]', 'Enter');
+  await page.fill('[data-k=b-offy] input[type=number]', '-10'); await page.press('[data-k=b-offy] input[type=number]', 'Enter');
+  const bo = (await spec()).boundary;
+  ok(bo.type === 'circle' && bo.method === 'clip' && Math.abs(bo.scale - 0.5) < 1e-6 && bo.offx === 20 && bo.offy === -10, 'boundary.method/scale/offx/offy written: ' + JSON.stringify(bo));
+  await wait(200);
+  ok(await page.evaluate(() => { const q = PGX.parse(host.getScript()); return q && q.boundary && q.boundary.method === 'clip' && q.boundary.scale === 0.5; }), 'boundary fields survive the script round trip');
+  await page.click('[data-b=rrect]');
+  await page.selectOption('[data-k=b-method] select', 'area');
+  ok((await spec()).boundary.method === 'area', 'rounded rect: method area');
+  await page.click('[data-b=none]');
+  ok(await page.$('[data-k=b-method]') === null, 'no method row for boundary None');
+
+  // 13g. Reset to Defaults / Randomize Parameters (undoable) and the view toggles
+  await page.click('[data-act=mode]'); await page.click('.pgp-pop [data-id=array]');
+  await page.fill('[data-k=p-xSpacing] input[type=number]', '25'); await page.press('[data-k=p-xSpacing] input[type=number]', 'Enter');
+  const before = await spec();
+  await page.click('[data-act=dice]');
+  let rz = await spec();
+  const arr0 = await page.evaluate(() => PGX.MODES.filter(m => m.id === 'array')[0].params);
+  ok(JSON.stringify(rz.p) !== JSON.stringify(before.p) && rz.seed !== before.seed, 'Randomize changes parameters and seed');
+  ok(arr0.filter(q => q.type !== 'select' && q.type !== 'bool' && q.type !== 'pts' && !q.options).every(q => rz.p[q.k] >= q.min - 1e-9 && rz.p[q.k] <= q.max + 1e-9), 'random values stay inside each param min/max');
+  ok(rz.mode === 'array', 'Randomize keeps the mode');
+  await page.focus('.pgp-cv'); await page.keyboard.press('Control+z');
+  ok(JSON.stringify((await spec()).p) === JSON.stringify(before.p), 'undo restores the parameters before Randomize');
+  await page.click('[data-act=reset]');
+  const dflt = await page.evaluate(() => PGX.defaults('array'));
+  s = await spec();
+  ok(JSON.stringify(s.p) === JSON.stringify(dflt.p) && s.mode === 'array' && s.style.size === dflt.style.size, 'Reset = PG.defaults(current mode)');
+  await page.focus('.pgp-cv'); await page.keyboard.press('Control+z');
+  ok(JSON.stringify((await spec()).p) === JSON.stringify(before.p), 'undo of Reset');
+  ok(await page.getAttribute('[data-act=cells]', 'aria-pressed') === 'true', 'Show cells is on by default');
+  const px = (x, y) => page.evaluate(([x, y]) => { const c = document.querySelector('.pgp-cv'), d = c.getContext('2d').getImageData(x * (c.width / c.getBoundingClientRect().width), y * (c.height / c.getBoundingClientRect().height), 1, 1).data; return [d[0], d[1], d[2]].join(','); }, [x, y]);
+  const cvr = await page.evaluate(() => document.querySelector('.pgp-cv').getBoundingClientRect().toJSON());
+  const sp0 = await scr(-30, 40); const pa = await px(sp0.x - cvr.left + 3, sp0.y - cvr.top + 17);
+  await page.click('[data-act=cells]');
+  ok(await page.getAttribute('[data-act=cells]', 'aria-pressed') === 'false', 'Show cells toggles off');
+  await wait(60); const pb = await px(sp0.x - cvr.left + 3, sp0.y - cvr.top + 17);
+  ok(pa !== pb, 'cell shading disappears when Show cells is off (' + pa + ' -> ' + pb + ')');
+  await page.click('[data-act=cells]');
+  await page.click('[data-act=sizefx]'); ok(await page.getAttribute('[data-act=sizefx]', 'aria-pressed') === 'false', 'size preview toggles off'); await page.click('[data-act=sizefx]');
+  await page.screenshot({ path: path.join(SHOTS, 'pattern_ui_gradient.png') });
+
   // 14. host script reload + empty state
   await page.evaluate(() => { const s = PGX.defaults('random'); window.host.setScript(PGX.script(s)); });
   await wait(200);

@@ -360,7 +360,7 @@ html[data-theme=blender] :focus-visible{outline:1px solid #7aa3e8;outline-offset
 .pgp-readout{position:absolute;right:10px;bottom:28px;z-index:2;padding:3px 10px;border-radius:12px;background:var(--pane,#303030);border:1px solid var(--line,#1d1d1d);color:var(--mute,#a8a8a8);font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none}
 .pgp-readout b{color:var(--ink);font-weight:600}
 .pgp-readout em{color:var(--pri,#e87d0d);font-style:normal;font-weight:600}
-.pgp-hint{position:absolute;left:10px;bottom:10px;z-index:2;max-width:55%;color:var(--mute,#a8a8a8);font-size:11px;pointer-events:none}
+.pgp-hint{position:absolute;left:10px;bottom:30px;z-index:2;max-width:55%;color:var(--mute,#a8a8a8);font-size:11px;pointer-events:none}
 .pgp-hint:empty{display:none}
 .pgp-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;color:var(--mute,#a8a8a8)}
 .pgp-2d>.pgp-empty{position:absolute;inset:0;z-index:3;background:var(--pgp-bg)}
@@ -410,6 +410,7 @@ html[data-theme=blender] :focus-visible{outline:1px solid #7aa3e8;outline-offset
 .pgp-card .pgp-th.ic .pgp-ic{width:24px;height:24px}
 .pgp-card:focus-visible,.pgp-tab:focus-visible,.pgp-tb .btn:focus-visible{outline:2px solid var(--acc,#7aa3e8);outline-offset:1px}
 #pgcol:focus{outline:none}
+.pgp-badge{display:inline-block;margin-left:6px;padding:0 5px;border-radius:8px;background:var(--pri,#e87d0d);color:#fff;font-size:10px;font-weight:600;line-height:15px}
 </style></head>
 <body class="splitm">
 <header class="bar">
@@ -3915,7 +3916,10 @@ var PGPanel = (function () {
     preset: '<path d="M6 4h12v17l-6-4-6 4z"/>',
     style: '<circle cx="9" cy="9" r="4"/><rect x="12" y="12" width="8" height="8" rx="1"/>',
     chev: '<path d="M6 9l6 6 6-6"/>',
-    x: '<path d="M6 6l12 12M18 6L6 18"/>'
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    reset: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>',
+    cells: '<path d="M4 4h16v16H4zM4 11l7-3 9 4M11 8V4M11 8l-2 7 5 5"/>',
+    sizefx: '<circle cx="7" cy="12" r="2"/><circle cx="14" cy="12" r="4"/><circle cx="19" cy="12" r="1" class="f"/>'
   };
 
   /* ---------- tiny helpers ---------- */
@@ -3978,7 +3982,7 @@ var PGPanel = (function () {
     var alive = true, spec = null, cur = 'height', tool = 'select', sel = null;
     var draft = null, bdraft = null, ruler = null, mouse = null, drag = null, spaceDown = false;
     var lastEcho = '', hist = [], fut = [], lastKey = null, lastT = 0, tmr = 0, raf = 0, lastTxt = '', dirty = true;
-    var view = { z: 1, px: 0, py: 0 }, newV = {}, newV2 = {};
+    var view = { z: 1, px: 0, py: 0 }, newV = {}, newV2 = {}, showCells = true, sizeFx = true, rzN = 0;
     var lay = { key: '', sk: '', cells: null, pts: null, st: null }, fld = { key: '', vals: null };
     var cv, ctx, dpr = 1, cw = 0, ch = 0, pop = null, thumbs = {}, cols = null, ro = null;
     var refs = {}, listeners = [];
@@ -4090,6 +4094,13 @@ var PGPanel = (function () {
     tb.appendChild(h('span', 'dv'));
     tbBtn('Undo', 'undo', 'Ctrl+Z', undo);
     tbBtn('Redo', 'redo', 'Ctrl+Shift+Z', redo);
+    tb.appendChild(h('span', 'dv'));
+    tbBtn('Reset to defaults', 'reset', '', function () { resetDefaults(); });
+    tbBtn('Randomize parameters', 'dice', '', function () { randomize(); });
+    tb.appendChild(h('span', 'dv'));
+    var bCells = tbBtn('Show cells', 'cells', '', function () { showCells = !showCells; pressed(bCells, showCells); redraw(); });
+    var bSize = tbBtn('Preview size gradient (marks shrink where the Height field is high; export size is the Point Style size)', 'sizefx', '', function () { sizeFx = !sizeFx; pressed(bSize, sizeFx); redraw(); });
+    bCells.dataset.act = 'cells'; bSize.dataset.act = 'sizefx'; pressed(bCells, true); pressed(bSize, true);
     tb.appendChild(h('span', 'dv'));
     tbBtn('3D view', 'cube', '', function () { if (host.view) host.view('3d'); });
 
@@ -4230,8 +4241,10 @@ var PGPanel = (function () {
     function disp(v) { var T = tgt(); return cur === 'angle' ? T.min + v * (T.max - T.min) : v; }
     function undisp(d) { var T = tgt(); return cur === 'angle' ? (d - T.min) / ((T.max - T.min) || 1) : d; }
 
+    function allCtl(fn) { tgt().ctl.forEach(fn); }
     function renderGrad() {
       var b = refs.grad, T = tgt(), ti = tabInfo(), c = selC(), bd = board();
+      var uv = T.unifyValue !== false, ur = !!T.unifyRange;
       b.textContent = '';
       var tabs = h('div', 'pgp-tabs', null, { role: 'tablist', 'aria-label': 'Gradient target' });
       TABS.forEach(function (t) {
@@ -4245,9 +4258,10 @@ var PGPanel = (function () {
       var angle = cur === 'angle', hi = angle ? 90 : 1, st = angle ? 1 : .01;
       b.appendChild(row('min', angle ? 'Min angle (°)' : 'Min', 0, hi, st, T.min, function (v) { mutate(function () { T.min = v; }, 'min' + cur); }));
       b.appendChild(row('max', angle ? 'Max angle (°)' : 'Max', 0, hi, st, T.max, function (v) { mutate(function () { T.max = v; }, 'max' + cur); }));
+      // Noise 0..200 % (SolidVents slider range) + dice that re-seeds the noise (and random layouts)
       var nl = h('div', 'pgp-line');
-      nl.appendChild(row('noise', 'Noise (%)', 0, 100, 1, Math.round((T.noise || 0) * 100), function (v) { mutate(function () { T.noise = v / 100; }, 'noise' + cur); }));
-      var dice = btn('', 'dice', { 'aria-label': 'Randomize seed', title: 'Randomize seed (also reshuffles random layouts)', 'data-act': 'seed' });
+      nl.appendChild(row('noise', 'Noise (%)', 0, 200, 1, Math.round((T.noise || 0) * 100), function (v) { mutate(function () { T.noise = v / 100; }, 'noise' + cur); }));
+      var dice = btn('', 'dice', { 'aria-label': 'Randomize noise pattern', title: 'Randomize noise pattern (new seed)', 'data-act': 'seed' });
       dice.onclick = function () { mutate(function () { spec.seed = 1 + Math.floor(Math.random() * 999); }); renderMode(); };
       nl.appendChild(dice); b.appendChild(nl);
       b.appendChild(h('div', 'pgp-lbl', 'Controls'));
@@ -4258,11 +4272,18 @@ var PGPanel = (function () {
         seg.appendChild(x);
       });
       b.appendChild(seg);
-      var lb = h('div', 'pgp-lbl'); lb.appendChild(h('span', null, c ? 'Selected value' : 'Center value')); lb.appendChild(h('small', null, ti.unit)); b.appendChild(lb);
+      // centre value: shared (Unified Value on) or per controller with a #n badge (off)
+      var per = !!c && !uv, lb = h('div', 'pgp-lbl');
+      var ls = h('span', null, angle ? 'Center angle' : 'Center value');
+      if (per) ls.appendChild(h('span', 'pgp-badge', '#' + (sel.ci + 1), { 'data-badge': '1' }));
+      lb.appendChild(ls); lb.appendChild(h('small', null, ti.unit)); b.appendChild(lb);
       var lo = angle ? T.min : 0, hiV = angle ? Math.max(T.max, T.min + 1) : 1;
-      b.appendChild(row('center', angle ? 'Center angle' : 'Center value', lo, hiV, angle ? 1 : .01, disp(c ? c.v : newV[cur]), function (d) {
+      var cval = per ? c.v : uv ? (T.value != null ? T.value : c ? c.v : newV[cur]) : newV[cur];
+      b.appendChild(row('center', angle ? 'Center angle' : 'Center value', lo, hiV, angle ? 1 : .01, disp(cval), function (d) {
         var v = clamp(undisp(d), 0, 1);
-        if (c) mutate(function () { c.v = v; }, 'cv'); else newV[cur] = v;
+        if (uv) mutate(function () { T.value = v; newV[cur] = v; allCtl(function (k) { k.v = v; }); }, 'cv');
+        else if (c) mutate(function () { c.v = v; }, 'cv');
+        else newV[cur] = v;
       }));
       if (T.mode === 'range') {
         b.appendChild(row('center2', angle ? 'Range end (°)' : 'Range end', lo, hiV, angle ? 1 : .01, disp(c && c.v2 != null ? c.v2 : newV2[cur]), function (d) {
@@ -4271,7 +4292,7 @@ var PGPanel = (function () {
         }));
       }
       var vr = h('div', 'pgp-seg', null, { role: 'group', 'aria-label': 'Value or range' });
-      var bv = btn('Value', 'value', { 'data-act': 'value' }), br = btn('Range', 'range', { 'data-act': 'range' }), bc = btn('Clear', 'trash', { 'data-act': 'clear' });
+      var bv = btn('Value', 'value', { 'data-act': 'value', title: 'One value per controller' }), br = btn('Range', 'range', { 'data-act': 'range', title: 'Value changes from the first to the second end (along a line or out from a point)' }), bc = btn('Clear', 'trash', { 'data-act': 'clear', 'aria-label': 'Clear controls', title: 'Remove all controllers of this tab' });
       pressed(bv, T.mode !== 'range'); pressed(br, T.mode === 'range'); bc.classList.add('pgp-del');
       bv.onclick = function () { mutate(function () { T.mode = 'value'; }); renderGrad(); };
       br.onclick = function () {
@@ -4279,12 +4300,34 @@ var PGPanel = (function () {
       };
       bc.onclick = function () { mutate(function () { T.ctl = []; }); sel = null; renderGrad(); };
       vr.appendChild(bv); vr.appendChild(br); vr.appendChild(bc); b.appendChild(vr);
+      // Unified Value (default on) and Unify Range (default off), SolidVents section 5.2
+      var tv = h('div', 'pgp-seg', null, { role: 'group', 'aria-label': 'Unify' });
+      var uvb = btn('Unified Value', null, { 'data-act': 'uvalue', 'aria-label': 'Unified Value', title: 'On: one centre value for every controller. Off: each controller keeps its own value (#n)' });
+      var urb = btn('Unify Range', null, { 'data-act': 'urange', 'aria-label': 'Unify Range', title: 'On: all controllers share one radius. Off: each has its own ring handle' });
+      pressed(uvb, uv); pressed(urb, ur);
+      uvb.onclick = function () {
+        mutate(function () {
+          if (uv) { T.unifyValue = false; return; }
+          var v = c ? c.v : T.value != null ? T.value : newV[cur];
+          T.unifyValue = true; T.value = v; newV[cur] = v; allCtl(function (k) { k.v = v; });
+        }); renderGrad();
+      };
+      urb.onclick = function () {
+        mutate(function () {
+          if (ur) { T.unifyRange = false; return; }
+          var r = c && c.r > 0 ? c.r : T.range > 0 ? T.range : defR();
+          T.unifyRange = true; T.range = r; allCtl(function (k) { k.r = r; });
+        }); renderGrad();
+      };
+      tv.appendChild(uvb); tv.appendChild(urb); b.appendChild(tv);
       if (c) {
-        b.appendChild(h('div', 'pgp-sub', 'Selected controller'));
-        b.appendChild(row('ctlr', 'Radius (mm)', 1, Math.round(Math.max(bd.w, bd.h)), 1, c.r || Math.round(Math.min(bd.w, bd.h) / 4), function (v) { mutate(function () { c.r = v; }, 'ctlr'); }));
+        b.appendChild(h('div', 'pgp-sub', 'Selected controller #' + (sel.ci + 1) + ' (' + c.kind + ')'));
+        b.appendChild(row('ctlr', 'Radius (mm)', 1, Math.round(Math.max(bd.w, bd.h)), 1, c.r || defR(), function (v) {
+          mutate(function () { if (ur) { T.range = v; allCtl(function (k) { k.r = v; }); } else c.r = v; }, 'ctlr');
+        }));
         b.appendChild(selRow('falloff', 'Falloff', [['smooth', 'Smooth'], ['linear', 'Linear'], ['sharp', 'Sharp']], c.falloff || 'smooth', function (v) { mutate(function () { c.falloff = v; }); }));
       }
-      b.appendChild(h('div', 'pgp-note', T.ctl.length + ' controller' + (T.ctl.length === 1 ? '' : 's') + '. Right-click a line or curve to add a point; Delete removes the selection.'));
+      b.appendChild(h('div', 'pgp-note', T.ctl.length + ' controller' + (T.ctl.length === 1 ? '' : 's') + '. Drag the ring to change a radius. Right-click a line or curve to add a point; Delete removes the selection.'));
     }
 
     function renderStyle() {
@@ -4390,6 +4433,13 @@ var PGPanel = (function () {
         seg.appendChild(x);
       });
       b.appendChild(seg);
+      if (bo.type !== 'none' && !(bo.type === 'custom' && !(bo.pts && bo.pts.length > 2))) {
+        // SolidVents section 9: Determination Method (center|area|clip), Scale, Offset. Written to boundary.method / scale / offx / offy.
+        b.appendChild(selRow('b-method', 'Determination Method', [['center', 'Center Point'], ['area', 'Complete Area'], ['clip', 'Boundary Clipping']], bo.method || 'center', function (v) { mutate(function () { bo.method = v; }); }));
+        if (bo.type !== 'custom') b.appendChild(row('b-scale', 'Scale', .1, 2, .01, bo.scale != null ? bo.scale : 1, function (v) { mutate(function () { bo.scale = v; }, 'bscale'); }));
+        b.appendChild(row('b-offx', 'Offset X (mm)', -Math.round(bd.w / 2), Math.round(bd.w / 2), 1, bo.offx || 0, function (v) { mutate(function () { bo.offx = v; }, 'boffx'); }));
+        b.appendChild(row('b-offy', 'Offset Y (mm)', -Math.round(bd.h / 2), Math.round(bd.h / 2), 1, bo.offy || 0, function (v) { mutate(function () { bo.offy = v; }, 'boffy'); }));
+      }
       if (bo.type === 'circle') b.appendChild(row('b-r', 'Radius (mm)', 5, mx, 1, bo.r || mx / 2, function (v) { mutate(function () { bo.r = v; }, 'br'); }));
       if (bo.type === 'rrect') b.appendChild(row('b-radius', 'Corner radius (mm)', 0, Math.round(Math.min(bd.w, bd.h) / 2), 1, bo.radius || 0, function (v) { mutate(function () { bo.radius = v; }, 'bradius'); }));
       if (bo.type === 'custom' || tool === 'boundary') {
@@ -4451,6 +4501,36 @@ var PGPanel = (function () {
       });
     }
 
+    function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    function hsl(hu, sa, li) {
+      var k = function (n) { var a = sa * Math.min(li, 1 - li), q = (n + hu / 30) % 12; return li - a * Math.max(-1, Math.min(q - 3, 9 - q, 1)); };
+      return '#' + [k(0), k(8), k(4)].map(function (x) { return ('0' + Math.round(x * 255).toString(16)).slice(-2); }).join('');
+    }
+    function resetDefaults() { /* PG.defaults(current mode), undoable; the board size stays */
+      var m = spec.mode;
+      mutate(function () { spec = norm(defaultsOf(m)); });
+      sel = null; draft = null; bdraft = null; TABS.forEach(function (t) { newV[t.k] = .8; newV2[t.k] = .2; });
+      if (tool !== 'select') tool = 'select';
+      lay.key = ''; fit(); renderAll();
+    }
+    function randomize() { /* seeded random parameters of the current mode, within each param's min/max; undoable */
+      mutate(function () {
+        var r = rng((spec.seed * 7919 + (++rzN) * 104729) | 0), m = modeInfo(spec.mode);
+        (m ? m.params : []).forEach(function (q) {
+          if (q.type === 'pts') return;
+          var os = opts(q);
+          if (q.type === 'bool' || q.type === 'check') spec.p[q.k] = r() < .5;
+          else if (os.length) spec.p[q.k] = os[Math.floor(r() * os.length)][0];
+          else { var st = q.step || 1, v = Math.round((q.min + r() * (q.max - q.min)) / st) * st; spec.p[q.k] = +clamp(v, q.min, q.max).toFixed(4); }
+        });
+        spec.style.shape = SHAPES[Math.floor(r() * SHAPES.length)][0];
+        spec.style.size = Math.round(6 + r() * 26);
+        spec.style.color = hsl(Math.floor(r() * 360), .75, .55);
+        spec.seed = 1 + Math.floor(r() * 999);
+      });
+      lay.key = ''; renderAll();
+    }
+
     /* ---------- tools ---------- */
     var HINTS = {
       point: 'Click to add a point controller', line: 'Drag to draw a line controller',
@@ -4472,13 +4552,16 @@ var PGPanel = (function () {
     }
 
     /* ---------- geometry ---------- */
-    function S() { var b = board(); return Math.min((cw - 40) / b.w, (ch - 40) / b.h) * view.z; }
-    function toS(x, y, s) { s = s || S(); return [cw / 2 + (x - view.px) * s, ch / 2 - (y - view.py) * s]; }
-    function fromS(sx, sy) { var s = S(); return [view.px + (sx - cw / 2) / s, view.py - (sy - ch / 2) / s]; }
+    // fit-to-view: the whole board plus a margin for the toolbar (top), the page status bar and readout (bottom); zoom 1 = fit
+    var MX = 28, MT = 44, MB = 48;
+    function S() { var b = board(); return Math.max(.01, Math.min((cw - 2 * MX) / b.w, (ch - MT - MB) / b.h)) * view.z; }
+    function cy0() { return MT + (ch - MT - MB) / 2; }
+    function toS(x, y, s) { s = s || S(); return [cw / 2 + (x - view.px) * s, cy0() - (y - view.py) * s]; }
+    function fromS(sx, sy) { var s = S(); return [view.px + (sx - cw / 2) / s, view.py - (sy - cy0()) / s]; }
     function fit() { view.z = 1; view.px = 0; view.py = 0; redraw(); }
     function zoomAt(sx, sy, f) {
       var w = fromS(sx, sy); view.z = clamp(view.z * f, .25, 40);
-      var s = S(); view.px = w[0] - (sx - cw / 2) / s; view.py = w[1] + (sy - ch / 2) / s; redraw();
+      var s = S(); view.px = w[0] - (sx - cw / 2) / s; view.py = w[1] + (sy - cy0()) / s; redraw();
     }
     function evPos(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
     function clampW(w) { var b = board(); return [clamp(w[0], -b.w / 2, b.w / 2), clamp(w[1], -b.h / 2, b.h / 2)]; }
@@ -4510,11 +4593,27 @@ var PGPanel = (function () {
       });
       return best;
     }
+    function ctlDist(c, w) { /* distance from w to the controller geometry */
+      if (c.kind === 'point' || c.pts.length < 2) return Math.hypot(w[0] - c.pts[0][0], w[1] - c.pts[0][1]);
+      var best = Infinity;
+      for (var i = 0; i < c.pts.length - 1; i++) {
+        var a = c.pts[i], b = c.pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((w[0] - a[0]) * dx + (w[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+        best = Math.min(best, Math.hypot(w[0] - a[0] - t * dx, w[1] - a[1] - t * dy));
+      }
+      return best;
+    }
+    function ringPos(c) { /* where the radius handle sits: right of a point, beside the middle of the first segment of a line/curve */
+      var r = c.r > 0 ? c.r : defR(), a = c.pts[0];
+      if (c.kind === 'point' || c.pts.length < 2) return [a[0] + r, a[1]];
+      var b = c.pts[1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      return [(a[0] + b[0]) / 2 - dy / L * r, (a[1] + b[1]) / 2 + dx / L * r];
+    }
     function mkCtl(kind, pts) {
-      var T = tgt(), bd = board(), c = { kind: kind, pts: pts, v: newV[cur], falloff: 'smooth', r: Math.round(Math.min(bd.w, bd.h) / 4) };
+      var T = tgt(), c = { kind: kind, pts: pts, v: T.unifyValue !== false && T.value != null ? T.value : newV[cur], falloff: 'smooth', r: T.unifyRange && T.range > 0 ? T.range : defR() };
       if (T.mode === 'range') c.v2 = newV2[cur];
       return c;
     }
+    function defR() { var bd = board(); return Math.round(Math.min(bd.w, bd.h) / 4 * 10) / 10; } // SolidVents default radius: 0.25 x min(W,H)
     function addCtl(c, key) {
       mutate(function () { var T = tgt(); T.on = true; T.ctl.push(c); }, key || 'add');
       sel = { k: 'c', ci: tgt().ctl.length - 1, pi: c.pts.length - 1 };
@@ -4571,6 +4670,8 @@ var PGPanel = (function () {
         draft.push(w); redraw(); return;
       }
       if (tool === 'boundary') { if (!bdraft) bdraft = []; bdraft.push(w); renderBound(); redraw(); return; }
+      var rc = selC();
+      if (rc) { var rp = toS.apply(null, ringPos(rc)); if (Math.hypot(rp[0] - q[0], rp[1] - q[1]) <= 9) { drag = { t: 'ring' }; lastKey = null; return; } }
       var hd = hitHandle(q[0], q[1]);
       if (hd) {
         sel = hd; drag = { t: 'ctl' }; renderGrad(); redraw();
@@ -4587,6 +4688,11 @@ var PGPanel = (function () {
       if (drag.t === 'pan') {
         var s = S(); view.px = drag.px - (q[0] - drag.q[0]) / s; view.py = drag.py + (q[1] - drag.q[1]) / s; redraw();
       } else if (drag.t === 'ruler') { ruler.b = w; redraw(); }
+      else if (drag.t === 'ring' && selC()) {
+        var rcc = selC(), fw = fromS(q[0], q[1]), rr = clamp(Math.round(ctlDist(rcc, fw) * 10) / 10, 1, Math.max(board().w, board().h)), TT = tgt();
+        mutate(function () { if (TT.unifyRange) { TT.range = rr; TT.ctl.forEach(function (k) { k.r = rr; }); } else rcc.r = rr; }, 'dragr');
+        refs.grad.querySelectorAll('[data-k=ctlr] input').forEach(function (i) { i.value = rr; });
+      }
       else if (drag.t === 'ctl' && sel) {
         mutate(function () {
           if (sel.k === 'c') { var c = tgt().ctl[sel.ci]; if (c) c.pts[sel.pi] = w; }
@@ -4654,6 +4760,7 @@ var PGPanel = (function () {
       var r = el2d.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
       var w = Math.round(r.width), hh = Math.round(r.height);
       if (w === cw && hh === ch && cv.width === Math.round(w * dpr)) return;
+      if (!cw || !ch) fit(); // first show after display:none: always start fitted
       cw = w; ch = hh; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); redraw();
     }
     function colors() {
@@ -4683,6 +4790,11 @@ var PGPanel = (function () {
         var v = new Float32Array(lay.cells.length);
         for (var i = 0; i < v.length; i++) v[i] = PG.field(spec, cur, lay.cells[i].x, lay.cells[i].y, b.w, b.h);
         fld.vals = v;
+      }
+      var zk = lay.key + JSON.stringify(spec.targets.height) + spec.seed + '|' + sizeFx;
+      if (zk !== fld.zk) { /* per-mark Height field for the size preview (scale = 1 - 0.6 f) */
+        fld.zk = zk; fld.sz = new Float32Array(lay.pts.length);
+        if (sizeFx) for (var zi = 0; zi < lay.pts.length; zi++) fld.sz[zi] = PG.field(spec, 'height', lay.pts[zi].x, lay.pts[zi].y, b.w, b.h);
       }
     }
     function mark(x, y, px, rotDeg, shape) {
@@ -4715,10 +4827,11 @@ var PGPanel = (function () {
         P.closePath();
       }
       ctx.strokeStyle = C.board; ctx.lineWidth = .75; ctx.lineJoin = 'round';
-      for (i = 0; i < N; i++) { ctx.fillStyle = ramp((i + .5) / N); ctx.fill(paths[i]); ctx.stroke(paths[i]); }
+      if (showCells) for (i = 0; i < N; i++) { ctx.fillStyle = ramp((i + .5) / N); ctx.fill(paths[i]); ctx.stroke(paths[i]); }
       var st = spec.style, pts = lay.pts;
       ctx.globalAlpha = .92; ctx.fillStyle = st.color || '#f7bb3b'; ctx.beginPath();
-      for (i = 0; i < pts.length; i++) { var m = toS(pts[i].x, pts[i].y, s); mark(m[0], m[1], Math.max(1.5, st.size * (pts[i].s || 1) * s), (st.rot || 0) + (pts[i].rot || 0), st.shape); }
+      var zv = sizeFx ? fld.sz : null;
+      for (i = 0; i < pts.length; i++) { var m = toS(pts[i].x, pts[i].y, s); mark(m[0], m[1], Math.max(1.5, st.size * (pts[i].s || 1) * (zv ? 1 - .6 * zv[i] : 1) * s), (st.rot || 0) + (pts[i].rot || 0), st.shape); }
       ctx.fill(); ctx.globalAlpha = 1;
       ctx.restore();
       ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(a[0] + .5, a[1] + .5, z[0] - a[0], z[1] - a[1]);
@@ -4733,10 +4846,20 @@ var PGPanel = (function () {
         ctx.fillStyle = '#fff'; ctx.fillText(tx, mx - tw / 2, my - 5);
       }
     }
+    var caps = null;
+    function engineCaps() { /* does the engine apply boundary.scale? (the engine agent adds it; draw the outline accordingly) */
+      if (caps) return caps;
+      caps = { scale: false };
+      try {
+        var a = defaultsOf('array'), c = clone(a); a.boundary = { type: 'circle', r: 100 }; c.boundary = { type: 'circle', r: 100, scale: .5 };
+        caps.scale = PG.points(a, 300, 300).length !== PG.points(c, 300, 300).length;
+      } catch (e) { /* keep false */ }
+      return caps;
+    }
     function drawBoundary(C, s, b) {
-      var bo = spec.boundary, c0 = toS(0, 0, s);
+      var bo = spec.boundary, ks = engineCaps().scale && bo.scale > 0 ? bo.scale : 1, ox = engineCaps().scale ? bo.offx || 0 : 0, oy = engineCaps().scale ? bo.offy || 0 : 0, c0 = toS(ox, oy, s);
       ctx.save(); ctx.strokeStyle = C.pri; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.beginPath();
-      if (bo.type === 'circle') ctx.arc(c0[0], c0[1], (bo.r || Math.min(b.w, b.h) / 2) * s, 0, 6.2832);
+      if (bo.type === 'circle') ctx.arc(c0[0], c0[1], (bo.r || Math.min(b.w, b.h) / 2) * ks * s, 0, 6.2832);
       else if (bo.type === 'rrect') {
         var rr = clamp(bo.radius || 0, 0, Math.min(b.w, b.h) / 2) * s, a = toS(-b.w / 2, b.h / 2, s), z = toS(b.w / 2, -b.h / 2, s);
         ctx.moveTo(a[0] + rr, a[1]); ctx.arcTo(z[0], a[1], z[0], z[1], rr); ctx.arcTo(z[0], z[1], a[0], z[1], rr); ctx.arcTo(a[0], z[1], a[0], a[1], rr); ctx.arcTo(a[0], a[1], z[0], a[1], rr); ctx.closePath();
@@ -4757,21 +4880,37 @@ var PGPanel = (function () {
       ctx.fill(); ctx.stroke();
     }
     function drawCtl(C, s) {
-      var T = tgt();
+      var T = tgt(), uv = T.unifyValue !== false;
       T.ctl.forEach(function (c, ci) {
-        var isSel = sel && sel.k === 'c' && sel.ci === ci, q = c.pts.map(function (p) { return toS(p[0], p[1], s); });
+        var isSel = sel && sel.k === 'c' && sel.ci === ci, q = c.pts.map(function (p) { return toS(p[0], p[1], s); }), R = (c.r > 0 ? c.r : defR()) * s;
         ctx.save();
-        if (c.kind === 'point' && c.r) { ctx.strokeStyle = C.acc; ctx.globalAlpha = .5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(q[0][0], q[0][1], c.r * s, 0, 6.2832); ctx.stroke(); }
-        ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.strokeStyle = isSel ? '#fff' : C.acc; ctx.lineWidth = isSel ? 2.5 : 2;
-        if (c.kind !== 'point' && q.length > 1) {
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        // influence: a ring around a point, a capsule around a line / curve
+        if (c.kind === 'point' || q.length < 2) {
+          ctx.strokeStyle = C.acc; ctx.globalAlpha = isSel ? .9 : .6; ctx.lineWidth = isSel ? 1.5 : 1; ctx.setLineDash(isSel ? [] : [3, 3]);
+          ctx.beginPath(); ctx.arc(q[0][0], q[0][1], R, 0, 6.2832); ctx.stroke();
+          if (isSel) { ctx.globalAlpha = .08; ctx.fillStyle = C.acc; ctx.fill(); }
+        } else {
+          ctx.strokeStyle = C.acc; ctx.globalAlpha = isSel ? .16 : .07; ctx.lineWidth = 2 * R; ctx.setLineDash([]);
           ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]);
           if (c.kind === 'curve' && q.length > 2) {
             for (var i = 1; i < q.length - 1; i++) ctx.quadraticCurveTo(q[i][0], q[i][1], (q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2);
             ctx.lineTo(q[q.length - 1][0], q[q.length - 1][1]);
           } else for (var k = 1; k < q.length; k++) ctx.lineTo(q[k][0], q[k][1]);
           ctx.stroke();
+          ctx.globalAlpha = 1; ctx.lineWidth = isSel ? 2.5 : 2; ctx.strokeStyle = isSel ? '#fff' : C.acc; ctx.stroke();
         }
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
         q.forEach(function (p, pi) { dot(p, isSel && sel.pi === pi, C, false); });
+        if (T.ctl.length > 1 || !uv) { // #n badge, SolidVents numbering = creation order
+          ctx.font = '600 10px Inter,system-ui,sans-serif'; ctx.fillStyle = C.ink; ctx.textBaseline = 'middle';
+          ctx.fillText('#' + (ci + 1), q[0][0] + 9, q[0][1] - 9);
+        }
+        if (isSel) { // draggable radius handle at the controller's radius
+          var rp = toS.apply(null, ringPos(c).concat([s]));
+          ctx.setLineDash([2, 3]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); ctx.lineTo(rp[0], rp[1]); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = C.acc; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(rp[0] - 5, rp[1] - 5, 10, 10); ctx.fill(); ctx.stroke();
+        }
         ctx.restore();
       });
       if (draft && draft.length) {
@@ -4783,7 +4922,7 @@ var PGPanel = (function () {
     }
 
     /* ---------- host wiring ---------- */
-    var onBoard = function () { if (!alive) return; lay.key = ''; if (spec) { renderBoard(); renderBound(); } redraw(); };
+    var onBoard = function () { if (!alive) return; lay.key = ''; fit(); if (spec) { renderBoard(); renderBound(); } redraw(); };
     var onTheme = function () { cols = null; thumbs = {}; redraw(); };
     host.on('script', onScript); host.on('board', onBoard); host.on('theme', onTheme);
     if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(function () { redraw(); }); ro.observe(el2d); }
