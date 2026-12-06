@@ -824,9 +824,9 @@ function __part(c,o,id){const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw
   for(let j=1;j<=M;j++)R[j].pts.forEach((v,i)=>{v[2]=max(v[2],R[j-1].pts[i][2]+(pr==="stepped"?0:.05))});
   // hollow: the wall is wall mm at the foot and wallTop mm at the top (measured square to the slope), changing along wallCurve
   const wb=max(num(o.wall,1.6,"wall"),.8),wt=max(num(o.wallTop,o.wall==null?1.2:+o.wall,"wallTop"),.8),wc=clamp(num(o.wallCurve,1,"wallCurve"),.2,5),wv=s=>max(.8,lerp(wb,wt,pow(s,wc)));
-  const bore=o.bore==="round",fl=max(num(o.floor,2,"floor"),.8),innerAt=(s,off)=>{const A=ringAt(s),s2=s<.97?s+.03:s-.03,B=ringAt(s2),dz=abs(B.p[2]-A.p[2])||1e-3;let ok=1;
-    const rb=bore?min(...A.pts.map(v=>hypot(v[0]-A.p[0],v[1]-A.p[1])))-off:0; // a round bore: the largest circle that keeps the wall
-    const pts=A.pts.map((v,i)=>{const dx=v[0]-A.p[0],dy=v[1]-A.p[1],L=hypot(dx,dy)||1e-6,L2=hypot(B.pts[i][0]-B.p[0],B.pts[i][1]-B.p[1]),fac=min(2.5,sqrt(1+((L2-L)/dz)**2)),nl=bore?rb:L-off*fac;if(nl<.6)ok=0;return[A.p[0]+dx*nl/L,A.p[1]+dy*nl/L,v[2]]});
+  // a round bore is one straight cylinder, the widest that keeps the wall all the way up (so it never overhangs)
+  const bore=o.bore==="round",rB=bore?min(...R.map(r=>min(...r.pts.map(v=>hypot(v[0]-r.p[0],v[1]-r.p[1])))))-max(wb,wt):0,fl=max(num(o.floor,2,"floor"),.8),innerAt=(s,off)=>{const A=ringAt(s),s2=s<.97?s+.03:s-.03,B=ringAt(s2),dz=abs(B.p[2]-A.p[2])||1e-3;let ok=1;
+    const pts=A.pts.map((v,i)=>{const dx=v[0]-A.p[0],dy=v[1]-A.p[1],L=hypot(dx,dy)||1e-6,L2=hypot(B.pts[i][0]-B.p[0],B.pts[i][1]-B.p[1]),fac=min(2.5,sqrt(1+((L2-L)/dz)**2)),nl=bore?rB:L-off*fac;if(nl<.6)ok=0;return[A.p[0]+dx*nl/L,A.p[1]+dy*nl/L,v[2]]});
     return ok?{p:A.p,pts,s}:null};
   let mode=hol;if(mode==="open"&&apex)mode="closed";let IN=null;
   if(mode==="open"){const sf=clamp(1-num(o.depth,.8,"depth"),fl/h,.95);let n=clamp(round(num(o.terraces,0,"terraces")),0,10);const L=[];

@@ -46,9 +46,9 @@ button,select,summary,label,input[type=range],input[type=checkbox],input[type=co
 .tog input:focus-visible+.knob{outline:2px solid var(--acc);outline-offset:2px}
 #status{position:absolute;top:54px;left:50%;transform:translateX(-50%);z-index:4;max-width:min(520px,calc(100% - 24px));padding:7px 14px;border-radius:12px;background:#1e293bf0;color:#fff;font-size:12px;font-weight:500;text-align:center;box-shadow:0 8px 24px #0f172a33}#status:empty{display:none}
 /* sliders: chunky thumb on a track filled up to the value (--p set from JS) */
-input[type=range]{-webkit-appearance:none;appearance:none;height:20px;margin:0;background:none}
-input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--pri) var(--p,50%),#f3e2d0 var(--p,50%))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#fff;border:3px solid var(--pri);box-shadow:0 2px 3px #7c2d1233;transition:transform .15s}
+input[type=range]{-webkit-appearance:none;appearance:none;height:18px;margin:0;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--pri) var(--p,50%),#f3e2d0 var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff;border:2.5px solid var(--pri);box-shadow:0 2px 3px #7c2d1233;transition:transform .15s}
 input[type=range]:hover::-webkit-slider-thumb,input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
 input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:#f3e2d0}
 input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--pri)}
@@ -76,63 +76,63 @@ body.labm .bar{position:absolute;top:0;left:0;z-index:30;border-bottom:0;backgro
 .pane{background:var(--pane);overflow:auto;min-height:0}
 .left{border-right:2px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
 /* control tabs: one section at a time, so the panel rarely scrolls */
-.ptabs{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:8px 8px 0;border-bottom:2px solid var(--line);background:var(--pane2)}
-.ptabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 7px;border:0;border-radius:10px 10px 0 0;background:none;color:var(--mute);font-size:12px;font-weight:500;line-height:1.2;transition:background-color .15s,color .15s}
+.ptabs{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:1px;padding:6px 6px 0;border-bottom:2px solid var(--line);background:var(--pane2)}
+.ptabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 6px;border:0;border-radius:9px 9px 0 0;background:none;color:var(--mute);font-size:11.5px;font-weight:500;line-height:1.2;transition:background-color .15s,color .15s}
 .ptabs button:hover{background:#ffe9d2;color:var(--ink)}
-.ptabs button svg{width:18px;height:18px}
+.ptabs button svg{width:17px;height:17px}
 .ptabs button[aria-selected=true]{background:var(--pane);color:var(--ink);font-weight:600;box-shadow:inset 0 -3px 0 var(--pri)}
-.ptabs .cnt{position:absolute;top:3px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center}
+.ptabs .cnt{position:absolute;top:2px;right:calc(50% - 18px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center}
 .ptabs .cnt.warn{background:#d97706}
-.pp{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}.pp[hidden]{display:none}
+.pp{flex:1;min-height:0;overflow:auto;padding:8px 10px 12px;display:flex;flex-direction:column;gap:8px}.pp[hidden]{display:none}
 .grp{display:flex;flex-direction:column}
 .row.off,.row.xtra{display:none}
-.subh{margin:0 0 8px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}.sub{order:2;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}.grp>.more{order:1}
+.subh{margin:2px 0 6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}.sub{order:2;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}.grp>.more{order:1}
 .more{align-self:flex-start;margin:0 0 4px;padding:4px 10px;border:0;border-radius:8px;background:var(--accs);color:var(--acc);font-size:12px;font-weight:600}.more:hover{background:#dbe7ff}.more[hidden]{display:none}
 .blk:has(#num:not(:checked)) .nszr{opacity:.45}
-.blk h4{margin:0 0 8px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
-.blk+.blk{padding-top:12px;border-top:1px solid var(--line)}
+.blk h4{margin:0 0 6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
+.blk+.blk{padding-top:8px;border-top:1px solid var(--line)}
 .blk .tog{padding:0 0 10px}
 .photorow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px dashed var(--line);border-radius:12px;font-size:12px;color:var(--mute)}.photorow[hidden]{display:none}.photorow .btn{margin-left:auto;flex:none}
 .mchip{position:absolute;left:10px;bottom:10px;z-index:2;max-width:calc(100% - 20px);display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:5px 12px;border:1px solid #d5dfeb;border-radius:20px;background:#ffffffe0;color:#334155;font-size:12px;text-align:left;box-shadow:0 4px 14px #1e3a8a14}
 .mchip:hover{border-color:#a9c4f7}.mchip:empty{display:none}.mchip b{font-weight:600;color:var(--ink)}.mchip em{font-style:normal;font-weight:600;color:#b45309}
-.sec{flex:none;background:var(--card);border:2px solid var(--line);border-radius:16px;box-shadow:var(--sh)}
-.sec>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:9px 12px;font-weight:600;font-size:13px;border-radius:14px}
+.sec{flex:none;background:var(--card);border:1.5px solid var(--line);border-radius:12px}
+.sec>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:7px 10px;font-weight:600;font-size:12.5px;border-radius:12px}
 .sec>summary::-webkit-details-marker{display:none}
 .sec>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-2px) rotate(45deg);transition:transform .2s}
 .sec:not([open])>summary::after{transform:rotate(-45deg)}
-.sec>summary i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff;background:var(--c,#f97316)}
-.in{padding:0 12px 6px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:2px 8px;align-items:center;margin:0 0 8px}
-.row label{font-size:12px;line-height:1.3;color:var(--mute)}
-.row output{text-align:right;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
-.row.sel{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.row.sel select{grid-column:auto;margin:0}
-.rs{display:none;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:none;color:var(--pri);cursor:pointer;align-items:center;justify-content:center}.rs:hover{background:var(--accs)}.rs svg{width:14px;height:14px}
-.row.chg{grid-template-columns:minmax(0,1fr) 22px 60px;box-shadow:-6px 0 0 -3px var(--pri)}.row.chg.sel{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 22px}.row.chg .rs{display:inline-flex}.row.chg>label{color:var(--ink,inherit);font-weight:600}.row.chg input[type=number],.row.chg select,.row.chg input[type=text]{border-color:var(--pri)}.row.chg.sel .rs{order:3}
-.row input[type=range]{grid-column:1/-1;width:100%}
-.row input[type=number]{width:100%;height:26px;border:2px solid var(--line);border-radius:8px;background:var(--pane2);text-align:right;padding:0 6px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
-.row input[type=text]{grid-column:1/-1;width:100%;height:30px;margin-top:2px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:0 8px;font-size:12px;box-sizing:border-box}
+.sec>summary i{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff;background:var(--c,#f97316)}
+.in{padding:0 10px 4px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(56px,1fr) 16px 46px;gap:3px 5px;align-items:center;margin:0 0 5px;min-height:24px}
+.row label{grid-column:1;font-size:11.5px;line-height:1.2;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.row output{grid-column:3/5;grid-row:1;text-align:right;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.row label.sw1{grid-column:2;grid-row:1;padding:0;display:inline-flex;overflow:visible}.row input[type=number]::-webkit-inner-spin-button{display:none}.row.sel select{grid-column:2/5;grid-row:1;margin:0}.row.chg.sel select{grid-column:2/4}.row.sel .rs{grid-column:4}
+.rs{display:none;grid-column:3;grid-row:1;width:16px;height:22px;padding:0;border:0;border-radius:6px;background:none;color:var(--pri);cursor:pointer;align-items:center;justify-content:center}.rs:hover{background:var(--accs)}.rs svg{width:14px;height:14px}
+.row.chg{box-shadow:-6px 0 0 -3px var(--pri)}.row.chg .rs{display:inline-flex}.row.chg>label{color:var(--ink,inherit);font-weight:600}.row.chg input[type=number],.row.chg select,.row.chg input[type=text]{border-color:var(--pri)}
+.row input[type=range]{grid-column:2;grid-row:1;width:100%;min-width:0}
+.row input[type=number]{grid-column:4;grid-row:1;width:100%;height:24px;border:1.5px solid var(--line);border-radius:7px;background:var(--pane2);text-align:right;padding:0 4px;font-size:11.5px;-moz-appearance:textfield;font-weight:600;font-variant-numeric:tabular-nums}
+.row input[type=text]{grid-column:1/-1;width:100%;height:26px;border:1.5px solid var(--line);border-radius:7px;background:var(--pane2);padding:0 8px;font-size:12px;box-sizing:border-box}
 .xm{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:340px;max-width:calc(100vw - 24px);background:var(--pane);border:2px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
 .xm p{margin:6px 8px 2px;font-size:12px;font-weight:600;opacity:.65}
 .xm button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:8px;font-size:12px}
 .xm button:hover,.xm button:focus-visible{background:var(--pane2)}
 .xm b{display:inline-block;min-width:42px}
 .xm .ps{display:flex;align-items:center;gap:6px;margin:2px 8px 4px;font-size:12px}.xm .ps select,.xm .ps input{font:inherit;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:var(--pane)}.xm .ps input{width:44px}
-.pcv svg{width:100%;height:auto;display:block;background:var(--pane2);border:2px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
-.pcv svg circle{cursor:grab}.pcr{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:11.5px}.pcr label{display:flex;gap:4px;align-items:center;flex:1}.pcr input{width:100%;min-width:0;height:26px;border:2px solid var(--line);border-radius:7px;padding:0 5px;background:var(--pane2)}
-.pcb{height:26px;padding:0 9px;border:2px solid var(--line);border-radius:999px;background:var(--card);font-size:11.5px;font-weight:600}.pcb[aria-pressed=true]{background:#bbf7d0;border-color:#16a34a}
-.psel{grid-column:1/-1;display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin-top:2px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:3px 8px 3px 4px;font-size:12px;font-weight:600;text-align:left}
+.pcv{margin:0 0 8px}.pcv svg{width:100%;height:auto;display:block;background:var(--pane2);border:1.5px solid var(--line);border-radius:9px;touch-action:none;cursor:crosshair}
+.pcv svg circle{cursor:grab}.pcr[hidden]{display:none}.pcr{display:flex;gap:4px;align-items:center;margin-top:5px;font-size:11px}.pcr label{display:flex;gap:4px;align-items:center;flex:1}.pcr input{width:100%;min-width:0;height:24px;border:2px solid var(--line);border-radius:7px;padding:0 5px;background:var(--pane2)}
+.pcb{height:24px;padding:0 7px;border:2px solid var(--line);border-radius:999px;background:var(--card);font-size:11.5px;font-weight:600}.pcb[aria-pressed=true]{background:#bbf7d0;border-color:#16a34a}
+.row.pt{grid-template-columns:1fr}.row.pt>label{display:none}.psel{grid-column:1/-1;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:3px 8px 3px 4px;font-size:12px;font-weight:600;text-align:left}
 .psel .pth{width:44px;height:34px;flex:none;border-radius:6px;background:var(--card);overflow:hidden;display:grid;place-items:center}.psel .pth svg,.pgal .th svg{width:100%;height:100%}
 .psel span{flex:1}.psel::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 .pgal{width:min(600px,calc(100vw - 24px))}.pgal .cards{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.pgal .card{font-size:12px}
-.row select{grid-column:1/-1;width:100%;height:30px;margin-top:2px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:0 8px;font-size:12px}
-.pals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.row select{grid-column:1/-1;width:100%;height:26px;border:1.5px solid var(--line);border-radius:7px;background:var(--pane2);padding:0 6px;font-size:11.5px}
+.pals{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}
 .pals button{padding:4px 4px 3px;border:2px solid var(--line);border-radius:10px;background:var(--card);font-size:12px;font-weight:500;display:flex;flex-direction:column;gap:3px;transition:transform .15s,border-color .15s}
 .pals button:hover{transform:translateY(-1px);border-color:var(--lineh)}
 .pals button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 .strip{display:flex;height:12px;border-radius:5px;overflow:hidden}.strip i{flex:1}
-.pal{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:6px}
+.pal{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;padding-bottom:6px}.pal #addcol{height:28px}
 .sw{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute)}
-.sw .hex{width:74px;height:28px;padding:0 6px;font:12px ui-monospace,monospace}.sw input[type=color]{width:28px;height:28px;padding:2px;border:2px solid var(--line);border-radius:9px;background:var(--card)}
+.sw .hex{width:100%;min-width:0;height:26px;padding:0 5px;font:11.5px ui-monospace,monospace;border:1.5px solid var(--line);border-radius:7px;background:var(--pane2)}.sw .btn.ic{width:24px;height:26px;flex:none}.sw input[type=color]{flex:none;width:26px;height:26px;padding:2px;border:2px solid var(--line);border-radius:9px;background:var(--card)}
 dl.st{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0 0 6px;font-size:12px}
 dl.st dt{color:var(--mute)}dl.st dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
 .note{font-size:12px;color:var(--mute);margin:0 4px}
@@ -268,7 +268,7 @@ th{font-weight:600}
       <section class="blk"><h4>Base &amp; printer</h4>
         <div class="row"><label for="bh">Base thickness (mm)</label><input type="number" id="bhn" min="1" max="20" step="0.5" aria-label="Base thickness (mm)"><input type="range" id="bh" min="1" max="20" step="0.5"></div>
         <div class="row"><label for="bed">Printer bed (mm)</label><input type="number" id="bedn" min="120" max="500" step="1" aria-label="Printer bed (mm)"><input type="range" id="bed" min="120" max="500" step="1"></div>
-        <p class="note" style="margin:0">The base is drawn in the preview and used by the whole-board export. There the plate can be split (Export menu: off, auto to the bed, or a grid of parts); cuts run only through the gaps between pieces.</p></section>
+        <p class="note" style="margin:0" title="The base is drawn in the preview and used by the whole-board export. There the plate can be split (Export menu: off, auto to the bed, or a grid of parts); cuts run only through the gaps between pieces.">Plate split for the bed is in the Export menu.</p></section>
       <section class="blk"><h4>Model</h4><dl class="st" id="stats"></dl></section>
     </div>
   </aside>
@@ -1018,9 +1018,9 @@ function __part(c,o,id){const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw
   for(let j=1;j<=M;j++)R[j].pts.forEach((v,i)=>{v[2]=max(v[2],R[j-1].pts[i][2]+(pr==="stepped"?0:.05))});
   // hollow: the wall is wall mm at the foot and wallTop mm at the top (measured square to the slope), changing along wallCurve
   const wb=max(num(o.wall,1.6,"wall"),.8),wt=max(num(o.wallTop,o.wall==null?1.2:+o.wall,"wallTop"),.8),wc=clamp(num(o.wallCurve,1,"wallCurve"),.2,5),wv=s=>max(.8,lerp(wb,wt,pow(s,wc)));
-  const bore=o.bore==="round",fl=max(num(o.floor,2,"floor"),.8),innerAt=(s,off)=>{const A=ringAt(s),s2=s<.97?s+.03:s-.03,B=ringAt(s2),dz=abs(B.p[2]-A.p[2])||1e-3;let ok=1;
-    const rb=bore?min(...A.pts.map(v=>hypot(v[0]-A.p[0],v[1]-A.p[1])))-off:0; // a round bore: the largest circle that keeps the wall
-    const pts=A.pts.map((v,i)=>{const dx=v[0]-A.p[0],dy=v[1]-A.p[1],L=hypot(dx,dy)||1e-6,L2=hypot(B.pts[i][0]-B.p[0],B.pts[i][1]-B.p[1]),fac=min(2.5,sqrt(1+((L2-L)/dz)**2)),nl=bore?rb:L-off*fac;if(nl<.6)ok=0;return[A.p[0]+dx*nl/L,A.p[1]+dy*nl/L,v[2]]});
+  // a round bore is one straight cylinder, the widest that keeps the wall all the way up (so it never overhangs)
+  const bore=o.bore==="round",rB=bore?min(...R.map(r=>min(...r.pts.map(v=>hypot(v[0]-r.p[0],v[1]-r.p[1])))))-max(wb,wt):0,fl=max(num(o.floor,2,"floor"),.8),innerAt=(s,off)=>{const A=ringAt(s),s2=s<.97?s+.03:s-.03,B=ringAt(s2),dz=abs(B.p[2]-A.p[2])||1e-3;let ok=1;
+    const pts=A.pts.map((v,i)=>{const dx=v[0]-A.p[0],dy=v[1]-A.p[1],L=hypot(dx,dy)||1e-6,L2=hypot(B.pts[i][0]-B.p[0],B.pts[i][1]-B.p[1]),fac=min(2.5,sqrt(1+((L2-L)/dz)**2)),nl=bore?rB:L-off*fac;if(nl<.6)ok=0;return[A.p[0]+dx*nl/L,A.p[1]+dy*nl/L,v[2]]});
     return ok?{p:A.p,pts,s}:null};
   let mode=hol;if(mode==="open"&&apex)mode="closed";let IN=null;
   if(mode==="open"){const sf=clamp(1-num(o.depth,.8,"depth"),fl/h,.95);let n=clamp(round(num(o.terraces,0,"terraces")),0,10);const L=[];
@@ -1398,15 +1398,15 @@ const STARTERS={
   'Polyp':{partOutline:'flower',partLobes:8,partSharp:.4,partProfile:'bulb',partTop:.9,partHollow:'open',partDepth:.6,partLean:.2},
   'Coral tube':{partOutline:'wavy',partLobes:6,partSharp:.7,partTop:1.05,partHollow:'open',partDepth:.85,partLean:.6,partCurl:1.6,partSize:.7},
   // CAD: machined parts, exact and parametric
-  'Hex boss':{partOutline:'hexagon',partProfile:'chamfer',partBulge:.05,partTop:.8,partLean:0,partSurface:'faceted',partHeight:.5,partMorph:0},
-  'Hex nut':{partOutline:'hexagon',partProfile:'chamfer',partBulge:.05,partTop:.85,partLean:0,partSurface:'faceted',partHeight:.4,partMorph:0,partHollow:'open',partBore:'round',partDepth:.85,partWall:3,partWallTop:3},
+  'Hex boss':{partOutline:'hexagon',partProfile:'chamfer',partBulge:.4,partTop:.85,partLean:0,partSurface:'faceted',partHeight:.5,partMorph:0},
+  'Hex nut':{partOutline:'hexagon',partProfile:'chamfer',partBulge:.4,partTop:.88,partLean:0,partSurface:'faceted',partHeight:.6,partMorph:0,partHollow:'open',partBore:'round',partDepth:.85,partWall:3,partWallTop:3},
   'Round boss':{partProfile:'column',partTop:.8,partLean:0,partHeight:.5,partMorph:0},
   'Counterbored boss':{partProfile:'column',partTop:.85,partLean:0,partHeight:.55,partMorph:0,partHollow:'open',partBore:'round',partDepth:.9,partTerraces:1,partWall:2.2,partWallTop:2.2},
   'Knurled knob':{partOutline:'gear',partLobes:16,partSharp:.3,partProfile:'column',partTop:.85,partTwist:20,partLean:0,partHeight:.6,partMorph:0},
   'Spur gear':{partOutline:'gear',partLobes:12,partSharp:.8,partTop:1,partLean:0,partSurface:'faceted',partHeight:.3,partMorph:0,partHollow:'open',partBore:'round',partDepth:.9,partWall:5,partWallTop:5},
   'Stepped boss':{partProfile:'stepped',partSteps:3,partTop:.45,partLean:0,partHeight:.6,partMorph:0},
   'Cross-head screw':{partProfile:'column',partTop:.9,partLean:0,partHeight:.35,partMorph:0,partCarve:'cross',partCarveWidth:.08,partCarveDepth:2},
-  'Tube socket':{partOutline:'square',partProfile:'chamfer',partBulge:.1,partTop:.85,partLean:0,partSurface:'faceted',partHeight:.5,partMorph:0,partHollow:'open',partBore:'round',partDepth:.9,partWall:2,partWallTop:2},
+  'Tube socket':{partOutline:'square',partProfile:'chamfer',partBulge:.4,partTop:.88,partLean:0,partSurface:'faceted',partHeight:.5,partMorph:0,partHollow:'open',partBore:'round',partDepth:.9,partWall:2,partWallTop:2},
   'Slotted block':{partOutline:'cell',partTop:1,partLean:0,partSurface:'faceted',partRound:.1,partHeight:.35,partCarve:'ridges',partCarveSize:12,partCarveWidth:.25,partCarveDepth:3},
   'Custom':{}};
 // settings the current part ignores stay out of sight
@@ -1820,7 +1820,7 @@ function params(src=code.value){let grp='Parameters';return src.split('\n').map(
 const lit=(p,v)=>p.pre+(p.range||!isNaN(+v)&&p.opts.every(o=>!isNaN(+o))?String(+v):JSON.stringify(v))+p.post;
 // ---- profile graph: the part's side profile as points (scale across, height up); dragging one makes the profile "custom" ----
 // shortcut: the preset profiles are copied from the engine's part() to draw them here; keep both in step if one changes
-const PCX=x=>140+x*90,PCY=y=>196-y*178,PCi=(X,Y)=>[(X-140)/90,(196-Y)/178],PG={drag:-1,sel:-1,P:null};
+const PCX=x=>140+x*90,PCY=y=>136-y*124,PCi=(X,Y)=>[(X-140)/90,(136-Y)/124],PG={drag:-1,sel:-1,P:null};
 const pcI=(P,mode,s)=>{let i=0;while(i<P.length-2&&s>P[i+1][1])i++;const a=P[i],b=P[i+1],t=Math.min(1,Math.max(0,(s-a[1])/((b[1]-a[1])||1)));if(mode==='straight')return a[0]+(b[0]-a[0])*t;
   const p0=(P[i-1]||a)[0],p1=a[0],p2=b[0],p3=(P[i+2]||b)[0],t2=t*t,t3=t2*t;return Math.max(0,.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3))};
 const pcP=(str,T)=>{let P=String(str||'').trim().split(/\s+/).map(q=>q.split(',').map(Number)).filter(q=>q.length===2&&q.every(isFinite)).map(q=>[Math.min(1.5,Math.max(0,q[0])),Math.min(1,Math.max(0,q[1]))]).sort((a,b)=>a[1]-b[1]);
@@ -1836,18 +1836,18 @@ function pcWrite(P,draft,extra={}){const o=Object.assign({partCurve:P.map(q=>q[0
 function drawPC(v){const g=document.getElementById('pcg');if(!g)return;const sec=document.getElementById('pcsec');if(sec)sec.hidden=v.partType==="Design's own"||v.partCurve==null;if(sec&&sec.hidden)return;
   const pr=pcProf(v),P=PG.drag>=0&&PG.P?PG.P:pr.P,f=PG.drag>=0&&PG.P?(s=>pcI(P,v.partProfile==='custom'?pr.m:'curve',s)):pr.f;PG.P=P.map(q=>q.slice());if(PG.sel>=P.length)PG.sel=-1;
   let h='';for(const y of[0,.25,.5,.75,1])h+=`<line x1="10" x2="270" y1="${PCY(y)}" y2="${PCY(y)}" stroke="#0001"/><text x="4" y="${PCY(y)-2}" font-size="8" fill="#0007">${y*100}%</text>`;
-  for(const x of[.5,1,1.5])h+=`<line x1="${PCX(x)}" x2="${PCX(x)}" y1="14" y2="198" stroke="#0001"/><text x="${PCX(x)-6}" y="208" font-size="8" fill="#0007">${x}</text>`;
-  h+=`<line x1="140" x2="140" y1="14" y2="198" stroke="#0003" stroke-dasharray="3 3"/><text x="143" y="22" font-size="8" fill="#0007">axis</text>`;
+  for(const x of[.5,1,1.5])h+=`<line x1="${PCX(x)}" x2="${PCX(x)}" y1="8" y2="138" stroke="#0001"/><text x="${PCX(x)-6}" y="147" font-size="8" fill="#0007">${x}</text>`;
+  h+=`<line x1="140" x2="140" y1="8" y2="138" stroke="#0003" stroke-dasharray="3 3"/><text x="143" y="16" font-size="8" fill="#0007">axis</text>`;
   const S=[];for(let i=0;i<=60;i++){const s=i/60;S.push([f(s),s])}
   h+=`<polygon points="${[...S.map(([x,y])=>PCX(x)+','+PCY(y)),...S.slice().reverse().map(([x,y])=>PCX(-x)+','+PCY(y))].join(' ')}" fill="#bbf7d0aa"/>`;
   h+=`<polyline points="${S.map(([x,y])=>PCX(-x)+','+PCY(y)).join(' ')}" fill="none" stroke="#16a34a55" stroke-width="1.5"/><polyline points="${S.map(([x,y])=>PCX(x)+','+PCY(y)).join(' ')}" fill="none" stroke="#166534" stroke-width="2"/>`;
   P.forEach(([x,y],i)=>h+=`<circle data-i="${i}" cx="${PCX(x)}" cy="${PCY(y)}" r="${i===PG.sel?6:5}" fill="${i===PG.sel?'#166534':'#fff'}" stroke="#166534" stroke-width="2"/>`);
   if(PG.sel>=0)h+=`<text x="${Math.min(PCX(P[PG.sel][0])+8,236)}" y="${PCY(P[PG.sel][1])-8}" font-size="9" font-weight="600" fill="#166534">${P[PG.sel][0].toFixed(2)} · ${Math.round(P[PG.sel][1]*100)}%</text>`;
   g.innerHTML=h;const x=document.getElementById('pcx'),y=document.getElementById('pcy'),sp=PG.sel>=0?P[PG.sel]:null;
-  for(const e of[x,y])e.disabled=!sp;if(sp&&document.activeElement!==x)x.value=sp[0].toFixed(2);if(sp&&document.activeElement!==y)y.value=Math.round(sp[1]*100);if(!sp){x.value='';y.value=''}
+  for(const e of[x,y])e.disabled=!sp;x.closest('.pcr').hidden=!sp;if(sp&&document.activeElement!==x)x.value=sp[0].toFixed(2);if(sp&&document.activeElement!==y)y.value=Math.round(sp[1]*100);if(!sp){x.value='';y.value=''}
   y.disabled=!sp||PG.sel===0||PG.sel===P.length-1;
   for(const b of document.querySelectorAll('.pcb[data-m]'))b.setAttribute('aria-pressed',v.partProfile==='custom'&&(v.partCurveMode||'curve')===b.dataset.m)}
-function pcWire(box){const g=box.querySelector('svg'),at=e=>{const r=g.getBoundingClientRect();return PCi((e.clientX-r.left)*280/r.width,(e.clientY-r.top)*214/r.height)},
+function pcWire(box){const g=box.querySelector('svg'),at=e=>{const r=g.getBoundingClientRect();return PCi((e.clientX-r.left)*280/r.width,(e.clientY-r.top)*150/r.height)},
     clampPt=(P,i,[x,y])=>{x=Math.min(1.5,Math.max(0,x));if(i===0)y=0;else if(i===P.length-1)y=1;else y=Math.min(P[i+1][1]-.01,Math.max(P[i-1][1]+.01,y));return[+x.toFixed(3),+y.toFixed(3)]};
   g.onpointerdown=e=>{const c=e.target.closest('circle');let P=PG.P||[[1,0],[0,1]];if(c){PG.sel=+c.dataset.i}else{const[x,y]=at(e);if(y<=.01||y>=.99)return;
       const i=P.findIndex(q=>q[1]>y);P=[...P.slice(0,i),[Math.max(0,x),y],...P.slice(i)];PG.P=P;PG.sel=i;pcWrite(P,true)}
@@ -1871,21 +1871,25 @@ const GC={Board:['#2563eb','▦'],Shape:['#f97316','◆'],Flow:['#f97316','〰']
 const TABOF=g=>g==='Board'?'board':g==='Colour'?'colour':/^(Part|Walls|Carve)$/.test(g)?'part':'shape';
 // board-shape settings that only change some outlines; the rest stay out of sight
 const BSH={boardDepth:'rounded squircle star cross ring crescent leaf drop flower cloud gear wavy blob pebble coast photo',boardLobes:'star flower cloud gear wavy',boardSeed:'blob pebble coast',boardOutline:'custom'};
-const relevant=(n,v)=>{if(v.partType==="Design's own"&&n.startsWith('part')&&n!=='partType')return false;if(PREL[n]&&v.partType!=null)return PREL[n](v);const sh=v.boardShape;if(sh==null)return true;if(n in BSH)return BSH[n].split(' ').includes(sh);if(n==='boardTurn')return!['rectangle','circle','rounded','stadium','squircle'].includes(sh);return true};
+const FDET=/^(chladni|strange attractor|moire|hilbert|gosper|complex map|gielis)$/,FSIZE=/^(flat|vortex|radial|attractor|chladni|strange attractor|hilbert|gosper)$/;
+const VREL={jitter:v=>v.tile==null||/^(voronoi|quad)$/.test(v.tile),opt:v=>v.tile==null||/^(voronoi|quad)$/.test(v.tile),topPattern:v=>+v.topRipple>0,topWave:v=>+v.topRipple>0,topSmooth:v=>+v.topFlow>0,
+  detail:v=>v.flow==null||FDET.test(v.flow),size:v=>v.flow==null||!FSIZE.test(v.flow),angle:v=>v.flow==null||(v.follow!=null&&+v.follow<1)||/^(flat|wave|dunes|noise)$/.test(v.flow),
+  plate:v=>v.footing==null||v.footing==='plate',lobes:v=>v.opening==null||v.opening==='super'};
+const relevant=(n,v)=>{if(VREL[n]&&!VREL[n](v))return false;if(v.partType==="Design's own"&&n.startsWith('part')&&n!=='partType')return false;if(PREL[n]&&v.partType!=null)return PREL[n](v);const sh=v.boardShape;if(sh==null)return true;if(n in BSH)return BSH[n].split(' ').includes(sh);if(n==='boardTurn')return!['rectangle','circle','rounded','stadium','squircle'].includes(sh);return true};
 function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(p.opts||'')).join('|');
-  if(s===sig){for(const p of P){for(const el of document.querySelectorAll(`[data-p="${p.name}"]`)){if(el.classList.contains('psel')){const sp=el.querySelector('span');if(sp.textContent!==p.val){sp.textContent=p.val;el.firstChild.textContent='';pthumb(p.val).then(B=>{if(B&&sp.textContent===p.val)el.firstChild.innerHTML=isoSvg(B)})}}else if(el!==document.activeElement){el.value=p.val;if(el.type==='range')fill(el)}}}tidy(P);return}
+  if(s===sig){for(const p of P){for(const el of document.querySelectorAll(`[data-p="${p.name}"]`)){if(el.classList.contains('psel')){const sp=el.querySelector('span');if(sp.textContent!==p.val){sp.textContent=p.val;el.firstChild.textContent='';pthumb(p.val).then(B=>{if(B&&sp.textContent===p.val)el.firstChild.innerHTML=isoSvg(B)})}}else if(el.type==='checkbox')el.checked=p.val==='1';else if(el!==document.activeElement){el.value=p.val;if(el.type==='range')fill(el)}}}tidy(P);return}
   sig=s;for(const t of['part','shape','board','colour'])$('#g-'+t).textContent=''; // below, a design's main group (Relief in lab designs) comes first and opens
   if(!P.length){$('#g-shape').innerHTML='<p class="note">No slider lines in the script.</p>';tidy(P);return}
   if(!P.some(p=>TABOF(p.grp)==='part'))$('#g-part').innerHTML='<p class="note">This design is made of standing ribbons or slices, so there is no single part to shape. Every other design has a Part tab: pick a part there to replace its pieces.</p>';
-  const grps=[...new Set(P.map(p=>p.grp))].sort((a,b)=>/^(Shape|Relief)$/.test(b)-/^(Shape|Relief)$/.test(a)),per={},secs=new Map();for(const g of grps)(per[TABOF(g)]||(per[TABOF(g)]=[])).push(g);
+  const rk=g=>/^(Shape|Relief|Flow)$/.test(g)?0:g==='Top surface'?2:1,grps=[...new Set(P.map(p=>p.grp))].sort((a,b)=>rk(a)-rk(b)),per={},secs=new Map();for(const g of grps)(per[TABOF(g)]||(per[TABOF(g)]=[])).push(g);
   for(const g of grps){const t=TABOF(g),box=$('#g-'+t);let inn=document.createElement('div');inn.className='grp';inn.dataset.g=g;
     if(per[t].length===1)box.append(inn); // alone in its tab: the tab is its heading
     else{const d=document.createElement('details'),sm=document.createElement('summary'),i=document.createElement('i'),c=GC[g]||['#7c3aed','◇'];
-      d.className='sec';d.style.marginBottom='10px';d.open=fold.has(g)?fold.get(g):per[t][0]===g;d.ontoggle=()=>fold.set(g,d.open);i.style.setProperty('--c',c[0]);i.textContent=c[1];i.setAttribute('aria-hidden','true');
+      d.className='sec';d.style.marginBottom='10px';d.open=fold.has(g)?fold.get(g):g!=='Top surface';d.ontoggle=()=>fold.set(g,d.open);i.style.setProperty('--c',c[0]);i.textContent=c[1];i.setAttribute('aria-hidden','true');
       sm.append(i,g);inn.classList.add('in');d.append(sm,inn);box.append(d)}
     secs.set(g,inn)}
-  for(const p of P){const row=document.createElement('div');row.className='row';row.dataset.n=p.name;const id='p-'+p.name;
-    const lab=document.createElement('label');lab.htmlFor=id;lab.textContent=p.label;row.append(lab);
+  for(const p of P){if(!p.range&&p.opts.length===1&&p.opts[0]!=='text')continue;const row=document.createElement('div');row.className='row';row.dataset.n=p.name;const id='p-'+p.name;
+    const lab=document.createElement('label');lab.htmlFor=id;lab.title=p.label;lab.textContent=p.label.replace(/\s*\((mm|degrees|°|%)\)$/,' ($1)').replace(/\s*\((?!mm\)|degrees\)|°\)|%\))[^)]*\)/g,'').replace('(degrees)','(°)');row.append(lab);
     const rs=document.createElement('button');rs.type='button';rs.className='rs';rs.title='Reset to the design\'s default';rs.setAttribute('aria-label','Reset '+p.label);rs.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
     rs.onclick=()=>{const d=DEF()[p.name];if(d!=null)setParam(params().find(q=>q.name===p.name),d)};if(!p.range&&!(p.opts.length===1&&p.opts[0]==='text'))row.dataset.sl='1';else row.append(rs);
     if(p.range){const r=document.createElement('input'),nb=document.createElement('input');
@@ -1897,8 +1901,10 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
     else if(p.opts.length===1&&p.opts[0]==='text'){const tx=document.createElement('input');Object.assign(tx,{type:'text',id,value:p.val,spellcheck:false});tx.dataset.p=p.name;
       tx.onchange=()=>setParam(params().find(q=>q.name===p.name),tx.value);row.append(tx)}
     else if(p.name==='partType'){const b=document.createElement('button');b.type='button';b.id=id;b.className='psel';b.dataset.p=p.name;b.setAttribute('aria-haspopup','dialog');
-      b.innerHTML='<i class="pth"></i><span></span>';b.querySelector('span').textContent=p.val;pthumb(p.val).then(B=>{if(B&&b.querySelector('span').textContent===p.val)b.firstChild.innerHTML=isoSvg(B)});
-      b.onclick=()=>openPgal(b);row.classList.add('sel');row.append(b,rs)}
+      b.setAttribute('aria-label','Starting part: '+p.val);b.innerHTML='<i class="pth"></i><span></span>';b.querySelector('span').textContent=p.val;pthumb(p.val).then(B=>{if(B&&b.querySelector('span').textContent===p.val)b.firstChild.innerHTML=isoSvg(B)});
+      b.onclick=()=>openPgal(b);row.classList.add('pt');row.append(b)}
+    else if(p.opts.length===2&&p.opts[0]==='0'&&p.opts[1]==='1'){const t=document.createElement('label'),cb=document.createElement('input'),k=document.createElement('span');t.className='tog sw1';k.className='knob';
+      cb.type='checkbox';cb.id=id;cb.checked=p.val==='1';cb.dataset.p=p.name;cb.onchange=()=>setParam(params().find(q=>q.name===p.name),cb.checked?'1':'0');t.append(cb,k);lab.htmlFor='';row.classList.add('sel');row.append(t,rs)}
     else{const se=document.createElement('select');se.id=id;se.dataset.p=p.name;row.classList.add('sel');
       for(const o of p.opts){const op=document.createElement('option');op.textContent=o;se.append(op)}se.value=p.val;
       se.onchange=()=>setParam(params().find(q=>q.name===p.name),se.value);row.append(se,rs)}
@@ -1906,25 +1912,18 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
   // the board tab reads as two short lists, size and tiling first, then the outline and its own settings
   const bg=secs.get('Board'),bo=bg&&[...bg.children].filter(r=>r.dataset.n.startsWith('board'));
   if(bo&&bo.length&&bo.length<bg.children.length){const h=t=>{const e=document.createElement('h4');e.className='subh';e.textContent=t;return e},o=document.createElement('div');o.className='sub';o.append(h('Outline'),...bo);bg.prepend(h('Size & tiling'));bg.append(o)}
-  if(P.some(p=>p.name==='partCurve')){const pg=secs.get('Part'),d=document.createElement('details'),sm=document.createElement('summary'),i=document.createElement('i');
-    d.className='sec';d.id='pcsec';d.style.marginBottom='10px';d.open=fold.has('Profile graph')?fold.get('Profile graph'):true;d.ontoggle=()=>fold.set('Profile graph',d.open);i.style.setProperty('--c','#16a34a');i.textContent='⌇';sm.append(i,'Profile graph');
-    const box=document.createElement('div');box.className='grp in pcv';box.innerHTML=`<svg id="pcg" viewBox="0 0 280 214" role="img" aria-label="Side profile of the part: drag the points"></svg>
-      <div class="pcr"><label>Scale <input type="number" id="pcx" step="0.01" min="0" max="1.5"></label><label>Height % <input type="number" id="pcy" step="1" min="0" max="100"></label></div>
-      <div class="pcr"><button type="button" class="pcb" data-m="curve">All curve</button><button type="button" class="pcb" data-m="straight">All straight</button><span style="flex:1"></span>
-      <button type="button" class="pcb" id="pcadd" title="Add a point" aria-label="Add a point">+</button><button type="button" class="pcb" id="pcdel" title="Remove the point" aria-label="Remove the point">−</button><button type="button" class="pcb" id="pcrst" title="Back to the part's own profile" aria-label="Reset the profile">↺</button></div>
-      <p class="note" style="margin:4px 2px 0">Drag a point, or click the graph to add one. Scale 1 is the foot; the top point is the top size.</p>`;
-    d.append(sm,box);(pg.closest('details.sec')||pg).after(d);pcWire(box)}
-  for(const inn of secs.values()){const b=document.createElement('button');b.type='button';b.className='more';const g=inn.dataset.g;
-    b.onclick=()=>{more.has(g)?more.delete(g):more.add(g);tidy(params());if(!more.has(g))b.scrollIntoView({block:'nearest'})};inn.append(b)}
+  if(P.some(p=>p.name==='partCurve')){const pr=secs.get('Part').querySelector('.row.pt'),box=document.createElement('div');box.className='pcv';box.id='pcsec';
+    box.innerHTML=`<svg id="pcg" viewBox="0 0 280 150" role="img" aria-label="Side profile of the part: drag a point, click to add one"></svg>
+      <div class="pcr"><button type="button" class="pcb" data-m="curve" title="Join the points with curves">Curve</button><button type="button" class="pcb" data-m="straight" title="Join the points with straight lines">Straight</button><span style="flex:1"></span><button type="button" class="pcb" id="pcadd" title="Add a point" aria-label="Add a point">+</button><button type="button" class="pcb" id="pcdel" title="Remove the point" aria-label="Remove the point">−</button><button type="button" class="pcb" id="pcrst" title="Back to the part's own profile" aria-label="Reset the profile">↺</button></div>
+      <div class="pcr"><label title="Width at the chosen point: 1 is the foot">Width <input type="number" id="pcx" step="0.01" min="0" max="1.5"></label><label title="Height of the chosen point, % of the part">Height <input type="number" id="pcy" step="1" min="0" max="100"></label></div>`;
+    (pr||secs.get('Part').firstChild).after(box);pcWire(box)}
   tidy(P)}
 // progressive disclosure: hide settings the current choices ignore, fold long groups after their first seven
 // defaults come from the design's own script; a row whose value differs is marked and gets a reset button
 let defK='',defV={};const DEF=()=>{const k=name+'\0'+(PRESETS[name]||'').length;if(k!==defK){defK=k;defV=PRESETS[name]?Object.fromEntries(params(PRESETS[name]).map(p=>[p.name,p.val])):{}}return defV};
 function tidy(P){const v=Object.fromEntries(P.map(p=>[p.name,p.val])),D=DEF();
   for(const r of document.querySelectorAll('.grp .row[data-n]')){const n=r.dataset.n,d=D[n],c=v[n];r.classList.toggle('chg',d!=null&&c!=null&&(isNaN(+d)||isNaN(+c)?String(d)!==String(c):+d!==+c))}
-  for(const inn of document.querySelectorAll('.grp[data-g]')){const g=inn.dataset.g;for(const r of inn.querySelectorAll('.row'))r.classList.toggle('off',!relevant(r.dataset.n,v));const vis=[...inn.querySelectorAll(':scope>.row:not(.off)')];
-    const long=vis.length>9,all=more.has(g),b=inn.querySelector(':scope>.more');vis.forEach((r,i)=>r.classList.toggle('xtra',long&&!all&&i>=7));
-    b.hidden=!long;b.setAttribute('aria-expanded',all);b.textContent=all?'Fewer settings':`More settings (${vis.length-7})`;const sec=inn.closest('details.sec');if(sec&&inn.dataset.g!=='Part')sec.hidden=!vis.length}
+  for(const inn of document.querySelectorAll('.grp[data-g]')){const g=inn.dataset.g;for(const r of inn.querySelectorAll('.row'))r.classList.toggle('off',!relevant(r.dataset.n,v));const vis=[...inn.querySelectorAll(':scope>.row:not(.off)')];const sec=inn.closest('details.sec');if(sec&&inn.dataset.g!=='Part')sec.hidden=!vis.length}
   drawPC(v);
   $('#photorow').hidden=!(/\bphoto\s*\(/.test(code.value.replace(/\/\/.*$/gm,''))||v.boardShape==='photo')}
 
