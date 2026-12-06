@@ -74,7 +74,7 @@ for (const m of PG.MODES) {
   });
 }
 t('seed changes random-driven modes', () => {
-  for (const id of ['random', 'poisson', 'voronoi', 'cracks', 'flow', 'blobs', 'turing']) {
+  for (const id of ['random', 'poisson', 'voronoi', 'cracks', 'streams', 'blobs', 'turing']) {
     const a = PG.defaults(id), b = PG.defaults(id); b.seed = 2;
     assert.notDeepStrictEqual(PG.points(a, W, H), PG.points(b, W, H), id);
   }
@@ -83,7 +83,12 @@ t('array diamond 17 x 18 on 500 x 500 gives 391 points', () => assert.strictEqua
 t('array arrangements, spin and offsets', () => {
   const s = PG.defaults('array'); s.p.arrangement = 'square'; assert.strictEqual(PG.points(s, W, H).length, 29 * 27);
   s.p.arrangement = 'hex'; s.p.crossRowSpin = 30; s.p.spinBy = 'checker';
-  const pts = PG.points(s, W, H); assert(pts.some(p => p.rot === 30) && pts.some(p => p.rot === 0));
+  const pts = PG.points(s, W, H); assert(pts.some(p => p.rot === 60) && pts.some(p => p.rot === 0));
+  const sq = PG.defaults('array'); sq.p.arrangement = 'square'; sq.p.xSpacing = 50; sq.p.zSpacing = 50; sq.p.crossRowSpin = 20; sq.p.spinBy = 'row';
+  const sp = PG.points(sq, W, H); assert(sp.every(p => Math.abs(p.rot - 20 * Math.round(p.y / 50)) < 1e-9), 'cumulative index x spin (centre row 0)');
+  const hx = PG.defaults('array'); hx.p.arrangement = 'hex'; hx.p.xSpacing = 60; hx.p.zSpacing = 50;
+  const hp = PG.points(hx, W, H).filter(p => Math.abs(p.y) < 1e-9).map(p => p.x).sort((a, b) => a - b); assert(Math.abs(hp[1] - hp[0] - 120) < 1e-9, 'hex: in-row pitch 2X');
+  assert(PG.points(hx, W, H).some(p => Math.abs(p.y - 25) < 1e-9), 'hex: row pitch Z/2');
   s.p.gridOffsetX = 5; const q = PG.points(s, W, H); assert(Math.abs(q[0].x - pts[0].x) > 1e-6 || q.length !== pts.length);
 });
 t('structure checks: hex cells are hexagons, cairo are pentagons', () => {
@@ -114,14 +119,14 @@ t('custom boundary: cells inside bbox, centroids inside polygon', () => {
 
 // cap and clamp
 t('cap: tiny spacing clamps to <= 6000 and flags .clamped', () => {
-  for (const [id, key, v] of [['array', 'xSpacing', 4], ['hex', 'size', 6], ['fibonacci', 'spacing', 5], ['poisson', 'radius', 6], ['voronoi', 'size', 8]]) {
-    const s = PG.defaults(id); s.p[key] = v; if (id === 'array') s.p.zSpacing = 4;
+  for (const [id, key, v] of [['array', 'xSpacing', 4], ['hex', 'size', 6], ['fibonacci', 'density', 3], ['poisson', 'radius', 6], ['voronoi', 'size', 8]]) {
+    const s = PG.defaults(id); s.p[key] = v; if (id === 'array') s.p.zSpacing = 4; if (id === 'fibonacci') s.p.n = 100000;
     const cs = PG.cells(s, 800, 800); assert(cs.length <= 6000, id + ' ' + cs.length); assert(cs.clamped === true, id + ' clamped flag ' + cs.length);
     assert(cs.length > 2000, id + ' thinned too far: ' + cs.length);
   }
 });
 t('performance: ~6000 points in < 300 ms', () => {
-  const s = PG.defaults('fibonacci'); s.p.spacing = 6.5; s.seed = 99;
+  const s = PG.defaults('fibonacci'); s.p.density = 3.8; s.p.n = 100000; s.seed = 99;
   const n = PG.points(s, W, H).length; assert(n > 5000 && n <= 6000, 'points ' + n);
   const t0 = process.hrtime.bigint(); const cs = PG.cells(s, W, H); const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   assert(cs.length === n, 'cells ' + cs.length); assert(ms < 300, ms.toFixed(0) + ' ms'); console.log('  6000 cells in ' + ms.toFixed(0) + ' ms');
@@ -160,6 +165,65 @@ t('value vs range mode, off target, noise and combine', () => {
 });
 t('gradient helper points uphill', () => {
   const s = PG.defaults('array'), g = PG.gradient(s, 'height', 50, 0, W, H); assert(g[0] < 0 && Math.abs(g[1]) < 1e-9, JSON.stringify(g));
+});
+
+
+// ---- SolidVents fidelity (docs/solidvents-behavior.md) ----
+t('spec point counts on 500 x 500 (circle d=25): classic modes', () => {
+  const want = { array: 169, path: 50, spiral: 200, concentric: 102, fibonacci: 300, cross: 145, flow: 41 };
+  for (const id in want) {
+    const s = PG.defaults(id); s.style = { shape: 'circle', size: 25, rot: 0 };
+    if (id === 'array') { s.p.arrangement = 'square'; s.p.xSpacing = 35; s.p.zSpacing = 35; }
+    assert.strictEqual(PG.stats(s, W, H).points, want[id], id);
+  }
+  const c = PG.defaults('cracks'); assert(Math.abs(PG.stats(c, W, H).points - 105) <= 4, 'cracks ' + PG.stats(c, W, H).points);
+  const r = PG.defaults('random'); r.style = { shape: 'circle', size: 25, rot: 0 }; const rp = PG.stats(r, W, H).points; assert(rp >= 70 && rp <= 100, 'random ' + rp);
+  assert.strictEqual(PG.stats(PG.defaults('array'), W, H).points, 391, 'demo state 17 x 18 diamond');
+});
+t('flow lines: rotation 15 gives 51 lines, hole ratio = line area', () => {
+  const s = PG.defaults('flow'); s.p.rotation = 15; assert.strictEqual(PG.stats(s, W, H).points, 51);
+  s.p.rotation = 0; s.p.width = 8; assert(Math.abs(PG.stats(s, W, H).holeRatio - 65.6) < 0.5);
+});
+t('hole ratio is a union (overlap removed) and uses the boundary area', () => {
+  const s = PG.defaults('free'); s.p.pts = [[0, 0]]; s.style = { shape: 'circle', size: 50, rot: 0 };
+  assert(Math.abs(PG.stats(s, 100, 100).holeRatio - 19.6) < 0.4, 'd=50 on 100x100 ' + PG.stats(s, 100, 100).holeRatio);
+  s.style.size = 120; assert.deepStrictEqual(PG.stats(s, 100, 100), { points: 0, holeRatio: 0 }, 'does not fit');
+  s.style.size = 100; s.boundary = { type: 'circle', scale: 1 }; assert(Math.abs(PG.stats(s, 500, 500).holeRatio - 4.0) < 0.15, 'boundary area denominator');
+  const a = PG.defaults('array'); a.p.arrangement = 'square'; a.p.xSpacing = 35; a.p.zSpacing = 35; a.style = { shape: 'circle', size: 40, rot: 0 };
+  assert(Math.abs(PG.stats(a, W, H).holeRatio - 76.6) < 1.5, 'd=40 on 35 grid ' + PG.stats(a, W, H).holeRatio);
+});
+t('boundary methods: complete area <= center point <= boundary clipping; scale, offset, offx', () => {
+  const mk = m => { const s = PG.defaults('array'); s.p.arrangement = 'square'; s.p.xSpacing = 35; s.p.zSpacing = 35; s.style = { shape: 'circle', size: 25, rot: 0 }; s.boundary = { type: 'circle', method: m }; return PG.stats(s, W, H).points; };
+  const a = mk('area'), c = mk('center'), k = mk('clip'); assert(a < c && c < k, a + ' ' + c + ' ' + k);
+  assert(Math.abs(c - 161) <= 8 && Math.abs(a - 145) <= 8 && Math.abs(k - 177) <= 8, 'near the observed 145/161/177: ' + [a, c, k]);
+  const s = PG.defaults('hex'); s.boundary = { type: 'circle', scale: 0.5 }; const cs = PG.cells(s, W, H), ar = cs.reduce((p, q) => p + q.area, 0); assert(Math.abs(ar / (Math.PI * 125 * 125) - 1) < 0.01, 'scale 0.5');
+  s.boundary = { type: 'circle', offset: 50 }; assert(Math.abs(PG.cells(s, W, H).reduce((p, q) => p + q.area, 0) / (Math.PI * 200 * 200) - 1) < 0.01, 'offset shrinks');
+  s.boundary = { type: 'circle', r: 100, offx: 80, offy: -40 }; const o = PG.cells(s, W, H); assert(Math.abs(o.reduce((p, q) => p + q.x * q.area, 0) / o.reduce((p, q) => p + q.area, 0) - 80) < 3, 'offx');
+  s.boundary = { type: 'rrect', scale: 0.5 }; assert(Math.abs(PG.cells(s, W, H).reduce((p, q) => p + q.area, 0) / (250 * 250 - (4 - Math.PI) * 400) - 1) < 0.02, 'rrect scale, default corner 20');
+  for (const m of ['area', 'clip']) { const q = PG.defaults('hex'); q.boundary = { type: 'circle', method: m }; const cc = PG.cells(q, W, H); assert(cc.length > 100); for (const c2 of cc) for (const p of c2.poly) assert(Math.hypot(p[0], p[1]) <= 250.5, 'inside ' + m); }
+});
+t('controller law: default radius 0.25 min(W,H), smaller d/R wins, Size law with base 1, unify toggles', () => {
+  const s = PG.defaults('array'); s.targets.height = { on: true, min: 0, max: 1, noise: 0, mode: 'value', ctl: [{ kind: 'point', pts: [[0, 0]], v: 1, falloff: 'linear' }] };
+  assert(Math.abs(PG.field(s, 'height', 62.5, 0, 500, 500) - 0.5) < 1e-9 && PG.field(s, 'height', 125, 0, 500, 500) === 0, 'radius 125 on 500x500');
+  assert(Math.abs(PG.field(s, 'height', 31.25, 0, 250, 400) - 0.5) < 1e-9, 'min(W,H) of a non square canvas');
+  s.targets.height.ctl = [{ kind: 'point', pts: [[0, 0]], v: 0, r: 200, falloff: 'linear' }, { kind: 'point', pts: [[100, 0]], v: 1, r: 100, falloff: 'linear' }]; s.targets.height.base = 1;
+  // Size law s = v + (1 - v) t; at (60,0): t1 = .3, t2 = .4 -> controller 1 wins -> 0.3 (a blend or product would differ)
+  assert(Math.abs(PG.field(s, 'height', 60, 0, 500, 500) - 0.3) < 1e-9, 'size law, nearest wins ' + PG.field(s, 'height', 60, 0, 500, 500));
+  assert.strictEqual(PG.field(s, 'height', 0, 400, 500, 500), 1, 'far = neutral');
+  s.targets.height.base = 0; s.targets.height.ctl = [{ kind: 'point', pts: [[0, 0]], v: 1, r: 100 }, { kind: 'point', pts: [[100, 0]], v: 0.5, r: 100 }];
+  assert(Math.abs(PG.field(s, 'height', 40, 0) - 0.6) < 1e-9, 'angle law v(1-t), no blending');
+  s.targets.height.unifyValue = true; s.targets.height.value = 0.8; assert(Math.abs(PG.field(s, 'height', 100, 0) - 0.8) < 1e-9, 'one centre value for all controllers');
+  s.targets.height.value = null; s.targets.height.ctl[0].r = 50; s.targets.height.ctl[1].r = 100; assert(Math.abs(PG.field(s, 'height', 0, 25) - 0.5) < 1e-9, 'own radius');
+  s.targets.height.unifyRange = true; s.targets.height.sel = 1; assert(Math.abs(PG.field(s, 'height', 0, 25) - 0.75) < 1e-9, 'unifyRange: every controller takes the radius of the selected one');
+  assert(PG.util.norm(s).targets.angle.unifyValue === true && PG.util.norm(s).targets.angle.unifyRange === false, 'defaults');
+});
+t('noise 0..2: size law, deterministic, per seed, clamped to 2', () => {
+  const s = PG.defaults('array'); s.targets.height = { on: true, min: 0, max: 1, noise: 0, mode: 'value', ctl: [{ kind: 'point', pts: [[0, 0]], v: 1, r: 1000, falloff: 'linear' }] };
+  const f0 = gridXY.map(([x, y]) => PG.field(s, 'height', x, y, 500, 500)), ratio = n => { s.targets.height.noise = n; return gridXY.map(([x, y], i) => PG.field(s, 'height', x, y, 500, 500) / f0[i]); };
+  const r1 = ratio(1), r2 = ratio(2), sd = a => { const m = a.reduce((p, q) => p + q, 0) / a.length; return Math.sqrt(a.reduce((p, q) => p + (q - m) ** 2, 0) / a.length); };
+  assert(r1.every(v => v >= 0.5 - 1e-9 && v <= 1.5 + 1e-9), 'N=1: factor 1 + N*u in 0.5..1.5'); assert(Math.max(...r1) > 1.3 && Math.min(...r1) < 0.7, 'covers the range');
+  assert(sd(r2) > sd(r1), 'N=2 spreads more'); assert.deepStrictEqual(ratio(1), r1, 'deterministic'); assert.deepStrictEqual(ratio(5), r2, 'clamped to 2');
+  s.seed = 4; assert.notDeepStrictEqual(ratio(1), r1, 'per seed');
 });
 
 // sample

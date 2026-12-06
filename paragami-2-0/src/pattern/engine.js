@@ -220,7 +220,7 @@ function ctlLine(c) {
 
 /* ---------- point-set generators ---------- */
 const N = (k, label, mn, mx, step, def, unit, f) => Object.assign({ k, label, type: 'number', min: mn, max: mx, step, def, unit: unit || '' }, f || null);
-const SEL = (k, label, opts, def) => ({ k, label, type: 'select', opts, def });
+const SEL = (k, label, opts, def, optLabels) => { const o = { k, label, type: 'select', opts, def }; if (optLabels) o.optLabels = optLabels; return o; };
 const BOL = (k, label, def) => ({ k, label, type: 'bool', def });
 const PTS = (k, label, def) => ({ k, label, type: 'pts', def });
 const SP = { sp: 1 }, CN = { cn: 1 };
@@ -279,12 +279,12 @@ function poissonConst(c, r, R, cap) {
   const f = max(1, sqrt(c.W * c.H / (r * r * 0.7) / cap)); r *= f;
   return poissonVar(c, () => r, r, R, cap);
 }
-function fillBg(c, out, sp, R, keep) { // jittered hex fill where keep(x,y) allows it (sparse modes)
+function fillBg(c, out, sp, R, keep, flag) { // jittered hex fill where keep(x,y) allows it (sparse modes)
   if (!(sp > 0)) return;
   const f = max(1, sqrt(c.W * c.H / (sp * sp * 0.87) / 8000)); sp *= f;
   for (const p of lattice(c, sp, 0, sp / 2, sp * SQ3 / 2, [[0, 0]], 0, 0, 0)) {
     const x = p.x + (R() - 0.5) * sp * 0.35, y = p.y + (R() - 0.5) * sp * 0.35;
-    if (abs(x) <= c.hw && abs(y) <= c.hh && keep(x, y)) out.push({ x, y });
+    if (abs(x) <= c.hw && abs(y) <= c.hh && keep(x, y)) out.push(flag ? { x, y, bg: true } : { x, y });
   }
 }
 function near(grid, cell, x, y, d, ok) { // any point within d? grid is Map of 'ix,iy' -> [index]
@@ -319,164 +319,164 @@ const MODES = [];
 function mode(id, label, group, params, gen, margin) { MODES.push({ id, label, group, params, margin }); GEN[id] = gen; }
 function tiling(id, label, group, params, fn) { MODES.push({ id, label, group, params }); TIL[id] = fn; } // fn(P, ctx) -> flat convex CCW polygons
 
-/* --- SolidVents set (Classic) --- */
-mode('random', 'Random', 'Classic', [N('n', 'Points', 5, 6000, 1, 300, '', CN), N('minDist', 'Min distance', 0, 100, 0.5, 12, 'mm', SP)], (P, c) => {
+/* --- SolidVents set (Classic): names, defaults, ranges follow docs/solidvents-behavior.md section 4 --- */
+mode('random', 'Random', 'Classic', [N('n', 'Count', 1, 20000, 1, 100, '', CN), N('minDist', 'Min Dist', 0.1, 200, 0.1, 20, 'mm', SP)], (P, c) => {
   const R = c.R, out = [], cell = max(P.minDist, 1), grid = mkGrid(cell);
-  for (let t = 0; t < P.n * 40 && out.length < P.n; t++) {
+  for (let t = 0; t < P.n * 40 && out.length < P.n; t++) { // dart throwing, prefix stable for a given seed
     const x = (R() - 0.5) * c.W, y = (R() - 0.5) * c.H;
-    if (P.minDist > 0 && near(grid, cell, x, y, P.minDist)) continue;
+    if (near(grid, cell, x, y, P.minDist)) continue;
     const p = { x, y }; grid.add(p); out.push(p);
   }
   return out;
 });
 mode('array', 'Array', 'Classic', [
-  SEL('arrangement', 'Arrangement', ['square', 'diamond', 'hex'], 'diamond'),
-  N('xSpacing', 'X spacing', 4, 200, 0.5, 17, 'mm', SP), N('zSpacing', 'Z spacing', 4, 200, 0.5, 18, 'mm', SP),
-  N('gridOffsetX', 'Grid offset X', -100, 100, 0.5, 0, 'mm'), N('gridOffsetZ', 'Grid offset Z', -100, 100, 0.5, 0, 'mm'),
-  N('gridAngle', 'Grid angle', -90, 90, 1, 0, 'deg'), N('rotation', 'Mark rotation', -180, 180, 1, 0, 'deg'),
-  N('crossRowSpin', 'Cross-row spin', -180, 180, 1, 0, 'deg'), SEL('spinBy', 'Spin by', ['row', 'column', 'checker'], 'row')
+  SEL('arrangement', 'Arrangement', ['square', 'diamond', 'hex'], 'diamond', ['Square', 'Diamond', 'Hex']),
+  N('xSpacing', 'X Spacing', 0.1, 300, 0.1, 17, 'mm', SP), N('zSpacing', 'Z Spacing', 0.1, 300, 0.1, 18, 'mm', SP),
+  N('gridOffsetX', 'Grid Offset X', -250, 250, 0.5, 0, 'mm'), N('gridOffsetZ', 'Grid Offset Z', -250, 250, 0.5, 0, 'mm'),
+  N('gridAngle', 'Rotation', -180, 180, 1, 0, 'deg'), N('rotation', 'Shape rotation', -180, 180, 1, 0, 'deg'),
+  N('crossRowSpin', 'Cross-Row Spin', -360, 360, 1, 0, 'deg'), SEL('spinBy', 'Spin By', ['row', 'column', 'checker'], 'row', ['Row', 'Column', 'Both (checker)'])
 ], (P, c) => {
+  // square (i*X, j*Z); diamond = (i+j) even of that; hex = (i+j) even of (i*X, j*Z/2): in-row pitch 2X, row pitch Z/2 (spec 4.1)
   let xs = P.xSpacing, zs = P.zSpacing;
-  const est = c.W * c.H / (xs * zs) * (P.arrangement === 'diamond' ? 0.5 : 1);
+  const sq = P.arrangement === 'square', est = c.W * c.H / (xs * zs) * (sq ? 1 : P.arrangement === 'hex' ? 1 : 0.5) * (P.arrangement === 'hex' ? 2 : 1);
   if (est > GENCAP) { const f = sqrt(est / GENCAP); xs *= f; zs *= f; }
-  const ca = cos(P.gridAngle * DEG), sa = sin(P.gridAngle * DEG), K = ceil((c.rad + hypot(P.gridOffsetX, P.gridOffsetZ)) / min(xs, zs)) + 1, out = [];
+  const zr = P.arrangement === 'hex' ? zs / 2 : zs, ca = cos(P.gridAngle * DEG), sa = sin(P.gridAngle * DEG), K = ceil((c.rad + hypot(P.gridOffsetX, P.gridOffsetZ)) / min(xs, zr)) + 1, out = [];
   for (let j = -K; j <= K; j++) for (let i = -K; i <= K; i++) {
-    let x, y;
-    if (P.arrangement === 'diamond') { if ((i + j) & 1) continue; x = i * xs; y = j * zs; }
-    else if (P.arrangement === 'hex') { x = i * xs + ((j & 1) ? xs / 2 : 0); y = j * zs; }
-    else { x = i * xs; y = j * zs; }
-    const X = x * ca - y * sa + P.gridOffsetX, Y = x * sa + y * ca + P.gridOffsetZ;
+    if (!sq && ((i + j) & 1)) continue;
+    const x = i * xs, y = j * zr, X = x * ca - y * sa + P.gridOffsetX, Y = x * sa + y * ca + P.gridOffsetZ;
     if (abs(X) > c.hw + 1e-9 || abs(Y) > c.hh + 1e-9) continue;
-    const par = P.spinBy === 'row' ? (j & 1) : P.spinBy === 'column' ? (i & 1) : ((i + j) & 1);
-    out.push({ x: X, y: Y, rot: P.rotation + (par ? P.crossRowSpin : 0) });
+    const idx = P.spinBy === 'row' ? j : P.spinBy === 'column' ? i : i + j;
+    out.push({ x: X, y: Y, rot: P.rotation + idx * P.crossRowSpin });
   }
   return out;
 });
-mode('path', 'Path', 'Classic', [
-  PTS('pts', 'Path points', [[-130, -60], [-50, 60], [50, -60], [130, 60]]), BOL('smooth', 'Smooth curve', true),
-  N('step', 'Step along path', 4, 100, 0.5, 14, 'mm', SP), N('rows', 'Rows', 1, 12, 1, 3, ''), N('rowGap', 'Row gap', 3, 80, 0.5, 14, 'mm', SP),
-  BOL('stagger', 'Stagger rows', true), N('bg', 'Background spacing (0 = none)', 0, 120, 1, 38, 'mm', SP)
-], (P, c) => {
-  const pts = P.pts.length ? P.pts : [[0, 0]], L = prepLine(P.smooth && pts.length > 2 ? crPoly(pts, 16) : pts.map(p => [p[0], p[1]])), out = [];
-  const half = (P.rows - 1) / 2 * P.rowGap;
-  for (let k = 0; k < P.rows; k++) {
-    const off = (k - half / P.rowGap) * P.rowGap, ph = P.stagger && (k & 1) ? P.step / 2 : 0;
-    if (L.p.length === 1) { out.push({ x: L.p[0][0] + off, y: L.p[0][1] }); continue; }
-    walkLine(L, P.step, ph, (x, y, tx, ty) => out.push({ x: x - ty * off, y: y + tx * off }));
+function crClosed(pts, seg) { // closed Catmull-Rom through pts (last point repeats the first)
+  const n = pts.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    for (let s = 0; s < seg; s++) {
+      const t = s / seg, t2 = t * t, t3 = t2 * t, o = [0, 0];
+      for (let d = 0; d < 2; d++) o[d] = 0.5 * (2 * p1[d] + (-p0[d] + p2[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * t3);
+      out.push(o);
+    }
   }
-  fillBg(c, out, P.bg, c.R, (x, y) => lineDist(L, x, y)[0] > half + P.bg * 0.6);
+  out.push([out[0][0], out[0][1]]);
+  return out;
+}
+function segAt(L, s) { let lo = 0, hi = L.p.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (L.cum[m] <= s) lo = m; else hi = m - 1; } return lo; }
+function sampleLine(L, n, closed, shift) { // n points at equal arc length -> [x,y,tx,ty]
+  const out = [], tot = L.total, st = closed ? tot / n : (n > 1 ? tot / (n - 1) : 0);
+  for (let k = 0; k < n; k++) {
+    let s = k * st + shift; s = closed ? ((s % tot) + tot) % tot : clampv(s, 0, tot);
+    const i = segAt(L, s), a = L.p[i], b = L.p[i + 1], l = L.cum[i + 1] - L.cum[i] || 1, u = clamp01((s - L.cum[i]) / l);
+    out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, (b[0] - a[0]) / l, (b[1] - a[1]) / l]);
+  }
+  return out;
+}
+function offsetLine(L, off) { // shift every vertex along the left normal (inward for a CCW closed path)
+  const p = L.p, n = p.length, q = [];
+  for (let i = 0; i < n; i++) {
+    const a = p[max(i - 1, 0)], b = p[min(i + 1, n - 1)]; let tx = b[0] - a[0], ty = b[1] - a[1]; const l = hypot(tx, ty) || 1; tx /= l; ty /= l;
+    q.push([p[i][0] - ty * off, p[i][1] + tx * off]);
+  }
+  return prepLine(q);
+}
+const CIRCLE24 = []; for (let k = 0; k < 24; k++) CIRCLE24.push([round(150 * cos(TAU * k / 24) * 10) / 10, round(150 * sin(TAU * k / 24) * 10) / 10]);
+mode('path', 'Path', 'Classic', [
+  PTS('pts', 'Path', CIRCLE24), BOL('closed', 'Closed path', true), BOL('smooth', 'Smooth curve', true),
+  N('n', 'Total Count', 1, 50000, 1, 50, '', CN), N('layers', 'Path Layers', 1, 200, 1, 1, ''), BOL('rotatePath', 'Rotate to Path', false),
+  N('layerOffset', 'Layer Offset', -200, 200, 0.5, 20, 'mm'), N('layerShift', 'Layer Shift', -200, 200, 0.5, 0, 'mm'), N('spacingInc', 'Spacing Inc.', -50, 50, 0.1, 0, 'mm'),
+  SEL('layerDist', 'Layer Dist.', ['density', 'count'], 'density', ['Keep Density', 'Keep Count']), N('bg', 'Background spacing (0 = none)', 0, 120, 1, 38, 'mm', SP)
+], (P, c) => {
+  const pts = P.pts.length ? P.pts : [[0, 0]], out = [], one = pts.length === 1, closed = P.closed && pts.length > 2;
+  const base = one ? null : prepLine(P.smooth && pts.length > 2 ? (closed ? crClosed(pts, 16) : crPoly(pts, 16)) : (closed ? pts.concat([pts[0]]) : pts).map(p => [p[0], p[1]]));
+  let extent = 0;
+  for (let k = 0; k < P.layers; k++) {
+    const off = k * P.layerOffset;
+    if (one) { out.push({ x: pts[0][0] + off, y: pts[0][1] }); extent = max(extent, abs(off)); continue; }
+    const L = k ? offsetLine(base, off) : base; extent = max(extent, abs(off));
+    let n = P.n; if (P.layerDist === 'density') { const sp0 = base.total / P.n + k * P.spacingInc; n = max(1, round(L.total / max(sp0, 0.05))); }
+    if (n > GENCAP) n = GENCAP;
+    for (const q of sampleLine(L, n, closed, k * P.layerShift)) out.push(P.rotatePath ? { x: q[0], y: q[1], rot: atan2(q[3], q[2]) / DEG } : { x: q[0], y: q[1] });
+  }
+  if (P.bg > 0) { const B = base || prepLine([pts[0], pts[0]]); fillBg(c, out, P.bg, c.R, (x, y) => lineDist(B, x, y)[0] > extent + P.bg * 0.6, true); }
   return out;
 });
 mode('spiral', 'Spiral', 'Classic', [
-  N('arms', 'Arms', 1, 8, 1, 1, ''), N('pitch', 'Pitch (arm spacing)', 6, 100, 0.5, 24, 'mm', SP), N('step', 'Step along arm', 5, 60, 0.5, 16, 'mm', SP),
-  N('bias', 'Radial bias', -0.8, 2, 0.05, 0, ''), N('bg', 'Corner fill spacing (0 = none)', 0, 120, 1, 0, 'mm', SP)
+  N('radius', 'Radius', 1, 1000, 1, 220, 'mm', SP), N('loops', 'Loops', 0.1, 50, 0.1, 5, ''), N('inner', 'Inner Radius', 0, 500, 1, 0, 'mm'), N('bias', 'Radial Bias', 0.05, 5, 0.05, 1, ''),
+  N('n', 'Count', 1, 50000, 1, 200, '', CN), N('rotation', 'Rotation', -360, 360, 1, 0, 'deg'), BOL('even', 'Even Spacing', true), BOL('rotatePath', 'Rotate to Path', false),
+  N('bg', 'Corner fill spacing (0 = none)', 0, 120, 1, 0, 'mm', SP)
 ], (P, c) => {
-  const out = [{ x: 0, y: 0 }], b = P.arms * P.pitch / TAU;
-  for (let a = 0; a < P.arms; a++) {
-    let th = 0.6 * P.pitch / b, guard = 0;
-    for (;;) {
-      const r = b * th, ang = th + TAU * a / P.arms;
-      if (r > c.rad || ++guard > 20000) break;
-      out.push({ x: r * cos(ang), y: r * sin(ang) });
-      const st = max(P.step * 0.3, P.step * (1 + P.bias * min(1, r / c.rad)));
-      th += st / sqrt(r * r + b * b);
-    }
+  // r(theta) = Rin + (R - Rin) (theta/Theta)^bias, Theta = 2 pi loops; node k of N at t = k/(N-1) (Rin > 0) or (k+1)/N (Rin = 0); t is an arc length fraction when even
+  const Th = TAU * P.loops, Rin = min(P.inner, P.radius), R = P.radius, out = [], M = 2000, bi = P.bias;
+  const rr = th => Rin + (R - Rin) * pow(max(th, 0) / Th, bi), tab = [0];
+  if (P.even) for (let j = 1; j <= M; j++) { const t0 = Th * (j - 1) / M, t1 = Th * j / M, rm = rr((t0 + t1) / 2); tab.push(tab[j - 1] + hypot(rr(t1) - rr(t0), rm * (t1 - t0))); }
+  for (let k = 0; k < P.n; k++) {
+    const t = Rin > 0 ? (P.n > 1 ? k / (P.n - 1) : 0) : (k + 1) / P.n; let th = t * Th;
+    if (P.even && tab[M] > 0) { const s = t * tab[M]; let lo = 0, hi = M; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tab[m] <= s) lo = m; else hi = m; } th = Th * (lo + (s - tab[lo]) / ((tab[hi] - tab[lo]) || 1)) / M; }
+    const r = rr(th), ang = th + P.rotation * DEG, o = { x: r * cos(ang), y: r * sin(ang) };
+    if (P.rotatePath) { const e = Th * 1e-4, dr = (rr(th + e) - rr(max(th - e, 0))) / (th + e - max(th - e, 0)); o.rot = (ang + atan2(r, dr)) / DEG; }
+    out.push(o);
   }
-  fillBg(c, out, P.bg, c.R, () => true);
+  fillBg(c, out, P.bg, c.R, () => true, true);
   return out;
 });
 mode('concentric', 'Concentric', 'Classic', [
-  N('ring', 'Ring spacing', 6, 100, 0.5, 20, 'mm', SP), N('step', 'Step along ring', 5, 60, 0.5, 16, 'mm', SP),
-  BOL('stagger', 'Stagger rings', true), BOL('centre', 'Centre point', true)
+  N('rings', 'Rings', 1, 1000, 1, 4, ''), N('pointSpacing', 'Point Spacing', 0.1, 200, 0.1, 30, 'mm', SP), N('ringSpacing', 'Ring Spacing', 0.1, 200, 0.1, 50, 'mm', SP),
+  N('rotation', 'Rotation', -360, 360, 1, 0, 'deg'), BOL('rotatePath', 'Rotate to Path', false)
 ], (P, c) => {
-  const out = []; if (P.centre) out.push({ x: 0, y: 0 });
-  for (let k = 1; k * P.ring <= c.rad && out.length < GENCAP; k++) {
-    const r = k * P.ring, n = max(6, round(TAU * r / P.step)), off = P.stagger && (k & 1) ? PI / n : 0;
-    for (let i = 0; i < n; i++) out.push({ x: r * cos(TAU * i / n + off), y: r * sin(TAU * i / n + off) });
+  const out = [];
+  for (let i = 1; i <= P.rings && out.length < GENCAP; i++) {
+    const r = i * P.ringSpacing, n = floor(TAU * r / P.pointSpacing);
+    for (let k = 0; k < n && out.length < GENCAP; k++) { const a = P.rotation * DEG + TAU * k / n, o = { x: r * cos(a), y: r * sin(a) }; if (P.rotatePath) o.rot = a / DEG + 90; out.push(o); }
   }
   return out;
 });
 mode('fibonacci', 'Fibonacci', 'Classic', [
-  N('spacing', 'Spacing', 5, 80, 0.5, 18, 'mm', SP), N('angle', 'Divergence angle', 125, 150, 0.01, 137.508, 'deg'), N('power', 'Radial power', 0.42, 0.7, 0.01, 0.5, '')
+  N('n', 'Count', 1, 100000, 1, 300, '', CN), N('angle', 'Angle', -360, 360, 0.01, 137.5, 'deg'), N('density', 'Density', 0.1, 100, 0.1, 12, 'mm', SP)
 ], (P, c) => {
-  const out = [], k = P.spacing / sqrt(PI), ga = P.angle * DEG;
-  for (let n = 0; n < GENCAP; n++) {
-    const r = k * pow(n, P.power); if (r > c.rad) break;
-    out.push({ x: r * cos(n * ga), y: r * sin(n * ga) });
-  }
+  const out = [];
+  for (let k = 1; k <= P.n; k++) { const r = P.density * sqrt(k), a = k * P.angle * DEG; if (r > c.rad * 1.01) break; out.push({ x: r * cos(a), y: r * sin(a) }); }
   return out;
 });
-mode('cross', 'Cross lines', 'Classic', [
-  N('angle1', 'Angle 1', -90, 90, 1, 30, 'deg'), N('angle2', 'Angle 2', -90, 90, 1, -30, 'deg'),
-  N('spacing1', 'Line spacing 1', 6, 100, 0.5, 26, 'mm', SP), N('spacing2', 'Line spacing 2', 6, 100, 0.5, 26, 'mm', SP), N('step', 'Step along line', 5, 60, 0.5, 14, 'mm', SP)
+mode('cross', 'Cross Lines', 'Classic', [
+  N('angle1', 'Left Angle', -180, 180, 1, 45, 'deg'), N('angle2', 'Right Angle', -180, 180, 1, -45, 'deg'),
+  N('spacing1', 'Left Spacing', 0.1, 300, 0.1, 40, 'mm', SP), N('spacing2', 'Right Spacing', 0.1, 300, 0.1, 40, 'mm', SP),
+  N('rotation', 'Rotation', -180, 180, 1, 0, 'deg'), N('crossRowSpin', 'Cross-Row Spin', -360, 360, 1, 0, 'deg'), SEL('spinBy', 'Spin By', ['left', 'right', 'both'], 'right', ['Left Lines', 'Right Lines', 'Both (checker)'])
 ], (P, c) => {
-  const out = [], R = c.rad;
-  const f = max(1, sqrt((2 * R / P.spacing1 + 2 * R / P.spacing2) * (2 * R / P.step) / GENCAP));
-  for (const [ang, sp] of [[P.angle1, P.spacing1], [P.angle2, P.spacing2]]) {
-    const dx = cos(ang * DEG), dy = sin(ang * DEG), st = P.step * f, sg = sp * f;
-    for (let t = -ceil(R / sg), li = 0; t <= ceil(R / sg); t++, li++) {
-      for (let u = -R + ((li & 1) ? st / 2 : 0); u <= R; u += st) {
-        const x = t * sg * -dy + u * dx, y = t * sg * dx + u * dy;
-        if (abs(x) <= c.hw && abs(y) <= c.hh) out.push({ x, y });
-      }
-    }
+  // two families of lines through the centre, perpendicular spacing; one node per intersection (spec 4.7)
+  const a1 = (P.angle1 + P.rotation) * DEG, a2 = (P.angle2 + P.rotation) * DEG, nA = [-sin(a1), cos(a1)], nB = [-sin(a2), cos(a2)], det = nA[0] * nB[1] - nA[1] * nB[0], out = [];
+  if (abs(det) < 1e-6) return out;
+  const f = max(1, sqrt((2 * c.rad / P.spacing1 + 1) * (2 * c.rad / P.spacing2 + 1) / GENCAP)), s1 = P.spacing1 * f, s2 = P.spacing2 * f, K1 = ceil(c.rad / s1), K2 = ceil(c.rad / s2);
+  for (let i = -K1; i <= K1; i++) for (let j = -K2; j <= K2; j++) {
+    const A = i * s1, B = j * s2, x = (A * nB[1] - B * nA[1]) / det, y = (nA[0] * B - nB[0] * A) / det;
+    if (abs(x) > c.hw + 1e-9 || abs(y) > c.hh + 1e-9) continue;
+    out.push({ x, y, rot: (P.spinBy === 'left' ? i : P.spinBy === 'right' ? j : i + j) * P.crossRowSpin });
   }
-  return uniq(out, P.step * 0.4);
+  return out;
 });
 mode('cracks', 'Cracks', 'Classic', [
-  N('seeds', 'Crack seeds', 1, 40, 1, 7, '', CN), N('step', 'Step', 4, 60, 0.5, 12, 'mm', SP), N('turn', 'Wobble', 0, 1.5, 0.05, 0.45, ''),
-  N('branch', 'Branching', 0, 1, 0.05, 0.4, ''), N('bg', 'Background spacing (0 = none)', 0, 120, 1, 34, 'mm', SP)
-], (P, c) => {
-  const R = c.R, out = [], g = mkGrid(P.step), stack = [];
-  for (let i = 0; i < P.seeds; i++) {
-    const x = (R() - 0.5) * c.W * 0.9, y = (R() - 0.5) * c.H * 0.9, a = R() * TAU; out.push({ x, y }); g.add(out[out.length - 1]);
-    stack.push([x, y, a], [x, y, a + PI]);
-  }
-  while (stack.length && out.length < 4000) {
-    let [x, y, a] = stack.pop();
-    for (let s = 0; s < 120 && out.length < 4000; s++) {
-      x += cos(a) * P.step; y += sin(a) * P.step;
-      if (abs(x) > c.hw || abs(y) > c.hh || near(g, P.step, x, y, P.step * 0.55)) break;
-      const p = { x, y }; g.add(p); out.push(p);
-      a += (R() - 0.5) * P.turn * 1.2;
-      if (R() < P.branch * 0.12) stack.push([x, y, a + (R() < 0.5 ? -1 : 1) * (0.5 + R() * 0.7)]);
-    }
-  }
-  fillBg(c, out, P.bg, R, (x, y) => !near(g, P.step, x, y, P.bg * 0.65));
+  N('size', 'Cell Size', 2, 500, 1, 60, 'mm', SP), N('irregularity', 'Irregularity', 0, 100, 1, 60, '%'), N('width', 'Crack Width', 0, 100, 0.5, 5, 'mm'),
+  N('corner', 'Corner Radius', 0, 50, 0.5, 2, 'mm'), N('rotation', 'Rotation', -180, 180, 1, 0, 'deg')
+], (P, c) => { // Voronoi stones: jittered hex seeds, nearest neighbour distance = cell size (spec 4.8); seeds one cell outside the canvas keep the edge cells exact
+  const R = c.R, out = [], s = P.size, j = P.irregularity / 100;
+  for (const p of lattice(c, s, 0, s / 2, s * SQ3 / 2, [[0, 0]], P.rotation, 0, 0)) out.push({ x: p.x + (R() - 0.5) * s * j, y: p.y + (R() - 0.5) * s * j });
   return out;
-});
-mode('flow', 'Flow lines', 'Classic', [
-  N('lineGap', 'Line gap', 6, 80, 0.5, 22, 'mm', SP), N('step', 'Step along line', 4, 60, 0.5, 14, 'mm', SP),
-  N('turb', 'Turbulence', 0, 1.5, 0.05, 0.6, ''), N('scale', 'Flow scale', 40, 600, 5, 220, 'mm'), N('angle', 'Base angle', -90, 90, 1, 20, 'deg')
-], (P, c) => {
-  const R = c.R, sd = (c.seed | 0) * 7 + 3, out = [], lid = [], idx = [], cell = P.lineGap * 0.5, g = mkGrid(cell);
-  const dirAt = (x, y) => P.angle * DEG + P.turb * PI * 2 * (fbm((x + c.hw) / P.scale, (y + c.hh) / P.scale, sd, 3) - 0.5);
-  const seeds = []; fillBgSeeds(c, seeds, P.lineGap, R);
-  const addPt = (x, y, L, i) => { const p = { x, y }; lid.push(L); idx.push(i); g.add(p); out.push(p); };
-  let L = 0;
-  for (const s of seeds) {
-    if (out.length > GENCAP) break;
-    if (near(g, cell, s.x, s.y, P.lineGap * 0.9)) continue;
-    L++; addPt(s.x, s.y, L, 0);
-    for (const sgn of [1, -1]) {
-      let x = s.x, y = s.y;
-      for (let k = 1; k < 500; k++) {
-        const a1 = dirAt(x, y), mx = x + sgn * cos(a1) * P.step / 2, my = y + sgn * sin(a1) * P.step / 2, a2 = dirAt(mx, my);
-        x += sgn * cos(a2) * P.step; y += sgn * sin(a2) * P.step;
-        if (abs(x) > c.hw || abs(y) > c.hh) break;
-        if (near(g, cell, x, y, P.lineGap * 0.5, q => lid[q] !== L || abs(idx[q]) < k - 3)) break;
-        addPt(x, y, L, sgn * k);
-      }
-    }
+}, P => P.size * 1.2);
+tiling('flow', 'Flow Lines', 'Classic', [
+  N('gap', 'Line Spacing', 0.5, 300, 0.5, 12, 'mm', SP), N('width', 'Line Width', 0.1, 100, 0.1, 4, 'mm'), N('rotation', 'Rotation', -180, 180, 1, 0, 'deg'), N('seg', 'Split length (0 = whole line)', 0, 500, 5, 0, 'mm')
+], (P, c) => { // one strip cell per line; the mark is the line (width) along the strip centre
+  const a = P.rotation * DEG, ca = cos(a), sa = sin(a), hn = c.hw * abs(sa) + c.hh * abs(ca), g = P.gap, Kn = ceil((hn - g / 2) / g), L = c.rad + 1, out = [];
+  let seg = P.seg > 0 ? P.seg : 0; if (seg && (2 * Kn + 1) * (2 * L / seg + 1) > GENCAP) seg = 2 * L * (2 * Kn + 1) / GENCAP;
+  const q = (t, o) => [t * ca - o * sa, t * sa + o * ca];
+  for (let k = -Kn; k <= Kn; k++) {
+    const o0 = k * g - g / 2, o1 = k * g + g / 2;
+    if (!seg) { out.push([].concat(q(-L, o0), q(L, o0), q(L, o1), q(-L, o1))); continue; }
+    for (let j = -ceil(L / seg); j <= ceil(L / seg); j++) { const t0 = j * seg - seg / 2, t1 = j * seg + seg / 2; if (t1 < -L || t0 > L) continue; out.push([].concat(q(t0, o0), q(t1, o0), q(t1, o1), q(t0, o1))); }
   }
   return out;
 });
-function fillBgSeeds(c, out, sp, R) { // shuffled jittered grid, used as streamline seeds
-  const f = max(1, sqrt(c.W * c.H / (sp * sp) / 6000)); sp *= f;
-  for (let y = -c.hh + sp / 2; y < c.hh; y += sp) for (let x = -c.hw + sp / 2; x < c.hw; x += sp) out.push({ x: x + (R() - 0.5) * sp * 0.8, y: y + (R() - 0.5) * sp * 0.8 });
-  for (let i = out.length - 1; i > 0; i--) { const j = floor(R() * (i + 1)), t = out[i]; out[i] = out[j]; out[j] = t; }
-}
-mode('free', 'Free canvas', 'Classic', [PTS('pts', 'Points', (function () {
+mode('free', 'Free Canvas', 'Classic', [PTS('pts', 'Points', (function () {
   const o = []; for (let n = 1; n <= 40; n++) { const r = 20 * sqrt(n), a = n * 137.508 * DEG; o.push([round(r * cos(a) * 10) / 10, round(r * sin(a) * 10) / 10]); } return o;
 })())], (P) => P.pts.map(p => ({ x: p[0], y: p[1] })));
 
@@ -509,6 +509,37 @@ mode('turing', 'Turing spots', 'Organic', [
   const rmin = P.size * 0.55, rmax = P.size * (1 + 2 * P.contrast), f = max(1, sqrt(c.W * c.H / (rmin * rmin * 0.7) / GENCAP));
   return poissonVar(c, noiseRad(c, P, rmin * f, rmax * f, P.scale, 0.18), rmin * f, c.R, GENCAP);
 });
+mode('streams', 'Flow streamlines', 'Organic', [
+  N('lineGap', 'Line gap', 6, 80, 0.5, 22, 'mm', SP), N('step', 'Step along line', 4, 60, 0.5, 14, 'mm', SP),
+  N('turb', 'Turbulence', 0, 1.5, 0.05, 0.6, ''), N('scale', 'Flow scale', 40, 600, 5, 220, 'mm'), N('angle', 'Base angle', -90, 90, 1, 20, 'deg')
+], (P, c) => {
+  const R = c.R, sd = (c.seed | 0) * 7 + 3, out = [], lid = [], idx = [], cell = P.lineGap * 0.5, g = mkGrid(cell);
+  const dirAt = (x, y) => P.angle * DEG + P.turb * PI * 2 * (fbm((x + c.hw) / P.scale, (y + c.hh) / P.scale, sd, 3) - 0.5);
+  const seeds = []; fillBgSeeds(c, seeds, P.lineGap, R);
+  const addPt = (x, y, L, i) => { const p = { x, y }; lid.push(L); idx.push(i); g.add(p); out.push(p); };
+  let L = 0;
+  for (const s of seeds) {
+    if (out.length > GENCAP) break;
+    if (near(g, cell, s.x, s.y, P.lineGap * 0.9)) continue;
+    L++; addPt(s.x, s.y, L, 0);
+    for (const sgn of [1, -1]) {
+      let x = s.x, y = s.y;
+      for (let k = 1; k < 500; k++) {
+        const a1 = dirAt(x, y), mx = x + sgn * cos(a1) * P.step / 2, my = y + sgn * sin(a1) * P.step / 2, a2 = dirAt(mx, my);
+        x += sgn * cos(a2) * P.step; y += sgn * sin(a2) * P.step;
+        if (abs(x) > c.hw || abs(y) > c.hh) break;
+        if (near(g, cell, x, y, P.lineGap * 0.5, q => lid[q] !== L || abs(idx[q]) < k - 3)) break;
+        addPt(x, y, L, sgn * k);
+      }
+    }
+  }
+  return out;
+});
+function fillBgSeeds(c, out, sp, R) { // shuffled jittered grid, used as streamline seeds
+  const f = max(1, sqrt(c.W * c.H / (sp * sp) / 6000)); sp *= f;
+  for (let y = -c.hh + sp / 2; y < c.hh; y += sp) for (let x = -c.hw + sp / 2; x < c.hw; x += sp) out.push({ x: x + (R() - 0.5) * sp * 0.8, y: y + (R() - 0.5) * sp * 0.8 });
+  for (let i = out.length - 1; i > 0; i--) { const j = floor(R() * (i + 1)), t = out[i]; out[i] = out[j]; out[j] = t; }
+}
 mode('wave', 'Wave rows', 'Organic', [
   N('rowGap', 'Row gap', 6, 100, 0.5, 22, 'mm', SP), N('step', 'Step along row', 5, 80, 0.5, 16, 'mm', SP), N('amp', 'Amplitude', 0, 80, 0.5, 18, 'mm'),
   N('length', 'Wavelength', 40, 600, 5, 170, 'mm'), N('phase', 'Phase shift per row', -3, 3, 0.05, 0.5, 'rad')
@@ -871,6 +902,18 @@ function stats(spec, W, H) {
     x0 = Infinity; y0 = Infinity; x1 = -Infinity; y1 = -Infinity;
     for (let i = 0; i < wo.win.length; i += 2) { x0 = min(x0, wo.win[i]); x1 = max(x1, wo.win[i]); y0 = min(y0, wo.win[i + 1]); y1 = max(y1, wo.win[i + 1]); }
     refA = wo.custom ? abs(areaCentroid(wo.custom.reduce((a, p) => a.concat(p), []))[2]) : areaCentroid(wo.win)[2];
+  }
+  if (spec.mode === 'cracks' || spec.mode === 'flow') { // the marks are the cells themselves: crack stones inset by half the crack width, flow lines = a band of Line Width on each strip
+    const P = resolveP(spec), hw2 = P.width / 2, a = (P.rotation || 0) * DEG, nx = -sin(a), ny = cos(a); let pts = 0, ar = 0;
+    let lo = Infinity, hi = -Infinity; for (let i = 0; i < wo.win.length; i += 2) { const d = nx * wo.win[i] + ny * wo.win[i + 1]; lo = min(lo, d); hi = max(hi, d); }
+    for (const c of cs) {
+      let F = []; for (const q of c.poly) F.push(q[0], q[1]);
+      if (spec.mode === 'flow') { const d = nx * c.px + ny * c.py; if (d < lo - 1e-7 || d > hi + 1e-7) continue; } // only lines whose centre line crosses the canvas
+      if (spec.mode === 'cracks') { const n = F.length >> 1, G0 = F; for (let i = 0; i < n && F.length; i++) { const ax = G0[2 * i], ay = G0[2 * i + 1], j = (i + 1) % n, ex2 = G0[2 * j] - ax, ey2 = G0[2 * j + 1] - ay, l = hypot(ex2, ey2) || 1, ux = ey2 / l, uy = -ex2 / l; F = clipHP(F, ux, uy, ux * ax + uy * ay - hw2); } }
+      else { F = clipHP(F, nx, ny, nx * c.px + ny * c.py + hw2); F = clipHP(F, -nx, -ny, -(nx * c.px + ny * c.py) + hw2); }
+      const q = F.length >= 6 ? areaCentroid(F)[2] : 0; if (q > 1e-6) { pts++; ar += q; }
+    }
+    return { points: pts, holeRatio: round(min(100, ar / refA * 100) * 10) / 10 };
   }
   if (!marks.length || !(refA > 0)) return { points: marks.length, holeRatio: 0 };
   const px = clampv(sqrt(refA / 300000), 0.2, 5), gw = ceil((x1 - x0) / px), gh = ceil((y1 - y0) / px), ras = new Uint8Array(gw * gh);
