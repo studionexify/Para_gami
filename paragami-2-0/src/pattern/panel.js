@@ -151,7 +151,7 @@ var PGPanel = (function () {
       tmr = 0;
       // keep the user's sliders: regenerate on top of the current script when it is already a pattern design
       var cur0 = host.getScript(), b = board();
-      lastTxt = PG.script(spec, typeof cur0 === 'string' && PG.parse(cur0) ? cur0 : { width: b.w, height: b.h });
+      lastTxt = PG.script(spec, typeof cur0 === 'string' && PG.parse(cur0) && /^const pspec = /m.test(cur0) ? cur0 : { width: b.w, height: b.h });
       var ep = PG.parse(lastTxt); lastEcho = ep ? JSON.stringify(norm(ep)) : ''; // what the host will hand back to load()
       var m = modeInfo(spec.mode);
       host.setScript(lastTxt, 'Pattern: ' + (m ? m.label : spec.mode));
@@ -164,7 +164,14 @@ var PGPanel = (function () {
       if (!fut.length || !spec) return;
       hist.push(snap()); spec = norm(JSON.parse(fut.pop())); afterJump();
     }
-    function afterJump() { lastKey = null; sel = null; draft = null; bdraft = null; renderAll(); changed(); }
+    function afterJump() {
+      var had = el2d.contains(document.activeElement) || elProps.contains(document.activeElement);
+      lastKey = null; sel = null; draft = null; bdraft = null; renderAll(); changed();
+      // renderAll() rebuilt the controls: keep keyboard focus inside the panel so a following Ctrl+Shift+Z is still ours
+      if (had && !el2d.contains(document.activeElement) && !elProps.contains(document.activeElement)) {
+        var f = cv.offsetParent ? cv : elProps; if (!f.hasAttribute('tabindex')) f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true });
+      }
+    }
 
     function load(s) {
       if (!alive) return;
@@ -747,8 +754,9 @@ var PGPanel = (function () {
       if (!spec) return;
       var t = e.target, typing = t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName);
       var mod = e.ctrlKey || e.metaKey, k = e.key;
-      if (mod && (k === 'z' || k === 'Z')) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
-      if (mod && (k === 'y' || k === 'Y')) { e.preventDefault(); redo(); return; }
+      // stopPropagation: the Generator has its own window-level Ctrl+Z; inside the panel only the panel's history may react
+      if (mod && (k === 'z' || k === 'Z')) { e.preventDefault(); e.stopPropagation(); if (e.shiftKey) redo(); else undo(); return; }
+      if (mod && (k === 'y' || k === 'Y')) { e.preventDefault(); e.stopPropagation(); redo(); return; }
       if (typing || mod || e.altKey) return;
       if (k === ' ') { if (t === cv) spaceDown = true; return; }
       if (k === 'Enter') { if (tool === 'curve') finishCurve(); else if (tool === 'boundary') finishBoundary(); return; }

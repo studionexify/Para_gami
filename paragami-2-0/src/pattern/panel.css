@@ -7,7 +7,7 @@
 .pgp-tb .btn:hover{background:var(--fieldh,var(--pane2,#656565))}
 .pgp-tb .btn[aria-pressed=true]{background:var(--fill,var(--acc,#4772b3));color:#fff}
 .pgp-tb .dv{width:1px;height:14px;margin:0 3px;background:var(--line,#1d1d1d)}
-.pgp-readout{position:absolute;right:10px;bottom:10px;z-index:2;padding:3px 10px;border-radius:12px;background:var(--pane,#303030);border:1px solid var(--line,#1d1d1d);color:var(--mute,#a8a8a8);font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none}
+.pgp-readout{position:absolute;right:10px;bottom:28px;z-index:2;padding:3px 10px;border-radius:12px;background:var(--pane,#303030);border:1px solid var(--line,#1d1d1d);color:var(--mute,#a8a8a8);font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none}
 .pgp-readout b{color:var(--ink);font-weight:600}
 .pgp-readout em{color:var(--pri,#e87d0d);font-style:normal;font-weight:600}
 .pgp-hint{position:absolute;left:10px;bottom:10px;z-index:2;max-width:55%;color:var(--mute,#a8a8a8);font-size:11px;pointer-events:none}
@@ -59,3 +59,4 @@
 .pgp-card canvas,.pgp-card .pgp-th{width:56px;height:44px;border-radius:3px;background:var(--bg,#1d1d1d)}
 .pgp-card .pgp-th.ic .pgp-ic{width:24px;height:24px}
 .pgp-card:focus-visible,.pgp-tab:focus-visible,.pgp-tb .btn:focus-visible{outline:2px solid var(--acc,#7aa3e8);outline-offset:1px}
+#pgcol:focus{outline:none}
