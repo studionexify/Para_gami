@@ -243,7 +243,7 @@ t('tilings: parameter extremes + rotation keep convex CCW cells that tile the bo
 });
 t('tilings: points() are the cell centres, deterministic, neighbours symmetric, structure', () => {
   for (const id of TIL) {
-    const s = PG.defaults(id), a = PG.points(s, W, H), b = PG.points(s, W, H); assert.deepStrictEqual(a, b); assert(a.length > 20, id);
+    const s = PG.defaults(id), a = PG.points(s, W, H), b = PG.points(s, W, H); assert.deepStrictEqual(a, b); assert(a.length > 20, id); for (const q of a) assert(Math.abs(q.x) <= 250 + 1e-6 && Math.abs(q.y) <= 250 + 1e-6, id + ' point inside the board');
     const cs = PG.cells(s, W, H); let asym = 0, tot = 0;
     for (const c of cs) for (const q of c.nb) { tot++; if (!cs[q].nb.includes(c.i)) asym++; }
     assert(tot > cs.length && asym === 0, id + ' nb ' + tot + ' asym ' + asym);
@@ -263,7 +263,7 @@ t('tilings: boundaries, methods, clamp and speed', () => {
   }
   for (const [id, key] of [['brick', 'size'], ['truncsq', 'size'], ['tri', 'size'], ['grid', 'size'], ['polarbrick', 'ring']]) {
     const s = PG.defaults(id); s.p[key] = 10; if (id === 'polarbrick') { s.p.ring = 6; s.p.segments = 48; } const t0 = process.hrtime.bigint(), cs = PG.cells(s, 800, 800), ms = Number(process.hrtime.bigint() - t0) / 1e6;
-    assert(cs.length <= 6000 && cs.length > 1500, id + ' ' + cs.length); assert(ms < 300 || id === 'polarbrick' && ms < 600, id + ' ' + ms.toFixed(0) + ' ms');
+    assert(cs.length <= 6000 && cs.length > 1500, id + ' ' + cs.length); assert(ms < 300, id + ' ' + ms.toFixed(0) + ' ms');
     checkCells(cs, id + ' clamped', 640000, 0.01);
   }
 });

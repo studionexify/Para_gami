@@ -1412,9 +1412,9 @@ function genPoints(spec, P, W, H, wo, m) {
         if (wo.method === 'area') { let full = true; for (let i = 0; i < F.length && full; i += 2) if (outsideDist(wo.win, F[i], F[i + 1]) > 1e-7) full = false; if (!full) continue; }
       }
       const G = clipConvex(F, wo.win); if (G.length < 6) continue;
-      const g = areaCentroid(G); if (!(g[2] > 1e-6)) continue;
+      const g = areaCentroid(G); if (!(g[2] > 0.05)) continue;
       if (wo.custom && !pointInPoly(wo.custom, g[0], g[1])) continue;
-      out.push({ x: oc[0], y: oc[1], f: G });
+      out.push({ x: g[0], y: g[1], ox: oc[0], oy: oc[1], f: G }); // x,y = clipped centroid (inside the board), ox,oy = whole tile centroid
     }
     return out;
   }
@@ -1487,12 +1487,12 @@ function cells(spec, W, H) {
   const MP = wo.method === 'area' && !wo.none && !til ? markPoly(spec.style) : null, remap = new Int32Array(pts.length).fill(-1), fl = [];
   for (let i = 0; i < pts.length; i++) {
     const F = polys[i]; if (!F || F.length < 6) continue;
-    const [cx, cy, ar] = areaCentroid(F); if (!(ar > 1e-6)) continue;
+    const [cx, cy, ar] = areaCentroid(F); if (!(ar > 0.05)) continue;
     if (wo.custom && !pointInPoly(wo.custom, cx, cy)) continue;
     if (MP && !markFits(wo, W, H, MP, pts[i].x, pts[i].y, (+spec.style.rot || 0) + (pts[i].rot || 0))) continue;
     const poly = []; for (let k = 0; k < F.length; k += 2) poly.push([F[k], F[k + 1]]);
     remap[i] = out.length; fl.push(F);
-    const cell = { x: cx, y: cy, poly, r: hypot(cx, cy) / half, a: atan2(cy, cx), i: out.length, px: xs[i], py: ys[i], nb: til ? [] : nbs[i], area: ar };
+    const cell = { x: cx, y: cy, poly, r: hypot(cx, cy) / half, a: atan2(cy, cx), i: out.length, px: pts[i].ox != null ? pts[i].ox : xs[i], py: pts[i].oy != null ? pts[i].oy : ys[i], nb: til ? [] : nbs[i], area: ar };
     if (pts[i].rot != null) cell.rot = pts[i].rot;
     if (pts[i].bg) cell.bg = true;
     out.push(cell);
@@ -2514,9 +2514,9 @@ function genPoints(spec, P, W, H, wo, m) {
         if (wo.method === 'area') { let full = true; for (let i = 0; i < F.length && full; i += 2) if (outsideDist(wo.win, F[i], F[i + 1]) > 1e-7) full = false; if (!full) continue; }
       }
       const G = clipConvex(F, wo.win); if (G.length < 6) continue;
-      const g = areaCentroid(G); if (!(g[2] > 1e-6)) continue;
+      const g = areaCentroid(G); if (!(g[2] > 0.05)) continue;
       if (wo.custom && !pointInPoly(wo.custom, g[0], g[1])) continue;
-      out.push({ x: oc[0], y: oc[1], f: G });
+      out.push({ x: g[0], y: g[1], ox: oc[0], oy: oc[1], f: G }); // x,y = clipped centroid (inside the board), ox,oy = whole tile centroid
     }
     return out;
   }
@@ -2589,12 +2589,12 @@ function cells(spec, W, H) {
   const MP = wo.method === 'area' && !wo.none && !til ? markPoly(spec.style) : null, remap = new Int32Array(pts.length).fill(-1), fl = [];
   for (let i = 0; i < pts.length; i++) {
     const F = polys[i]; if (!F || F.length < 6) continue;
-    const [cx, cy, ar] = areaCentroid(F); if (!(ar > 1e-6)) continue;
+    const [cx, cy, ar] = areaCentroid(F); if (!(ar > 0.05)) continue;
     if (wo.custom && !pointInPoly(wo.custom, cx, cy)) continue;
     if (MP && !markFits(wo, W, H, MP, pts[i].x, pts[i].y, (+spec.style.rot || 0) + (pts[i].rot || 0))) continue;
     const poly = []; for (let k = 0; k < F.length; k += 2) poly.push([F[k], F[k + 1]]);
     remap[i] = out.length; fl.push(F);
-    const cell = { x: cx, y: cy, poly, r: hypot(cx, cy) / half, a: atan2(cy, cx), i: out.length, px: xs[i], py: ys[i], nb: til ? [] : nbs[i], area: ar };
+    const cell = { x: cx, y: cy, poly, r: hypot(cx, cy) / half, a: atan2(cy, cx), i: out.length, px: pts[i].ox != null ? pts[i].ox : xs[i], py: pts[i].oy != null ? pts[i].oy : ys[i], nb: til ? [] : nbs[i], area: ar };
     if (pts[i].rot != null) cell.rot = pts[i].rot;
     if (pts[i].bg) cell.bg = true;
     out.push(cell);
