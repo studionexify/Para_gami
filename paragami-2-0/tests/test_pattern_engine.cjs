@@ -24,7 +24,7 @@ if (!PG) { console.log('cannot continue'); process.exit(1); }
 t('also loads plainly', () => { assert(new Function(text + ';return PG;')().MODES.length === PG.MODES.length); });
 
 const W = 500, H = 500;
-const GROUPS = ['Classic', 'Organic', 'Geometric', 'Radial', 'Aperiodic'];
+const GROUPS = ['Classic', 'Organic', 'Geometric', 'Radial', 'Aperiodic', 'Tilings'];
 const SV = ['random', 'array', 'path', 'spiral', 'concentric', 'fibonacci', 'cross', 'cracks', 'flow', 'free'];
 t('modes: SolidVents set + >= 14 extras, groups valid, params well formed', () => {
   const ids = PG.MODES.map(m => m.id);
@@ -226,6 +226,47 @@ t('noise 0..2: size law, deterministic, per seed, clamped to 2', () => {
   s.seed = 4; assert.notDeepStrictEqual(ratio(1), r1, 'per seed');
 });
 
+
+// ---- Tilings (second cell source: the mode returns its own polygons) ----
+const TIL = PG.MODES.filter(m => m.group === 'Tilings').map(m => m.id);
+t('at least 12 tilings', () => assert(TIL.length >= 12, String(TIL.length)));
+t('tilings: parameter extremes + rotation keep convex CCW cells that tile the board (1 %)', () => {
+  for (const id of TIL) {
+    const m = PG.MODES.find(q => q.id === id);
+    for (const pick of ['min', 'max', 'def']) for (const rot of [0, 23]) {
+      const s = PG.defaults(id);
+      for (const d of m.params) if (d.type === 'number' && d.k !== 'angle') s.p[d.k] = pick === 'def' ? d.def : (pick === 'min' ? Math.max(d.min, d.sp ? 14 : d.min) : (d.sp ? Math.min(d.max, 100) : d.max));
+      if (m.params.some(d => d.k === 'angle')) s.p.angle = rot;
+      for (const [W2, H2] of [[500, 500], [420, 260]]) { const cs = PG.cells(s, W2, H2); checkCells(cs, id + ' ' + pick + ' ' + rot, W2 * H2, 0.01); }
+    }
+  }
+});
+t('tilings: points() are the cell centres, deterministic, neighbours symmetric, structure', () => {
+  for (const id of TIL) {
+    const s = PG.defaults(id), a = PG.points(s, W, H), b = PG.points(s, W, H); assert.deepStrictEqual(a, b); assert(a.length > 20, id);
+    const cs = PG.cells(s, W, H); let asym = 0, tot = 0;
+    for (const c of cs) for (const q of c.nb) { tot++; if (!cs[q].nb.includes(c.i)) asym++; }
+    assert(tot > cs.length && asym === 0, id + ' nb ' + tot + ' asym ' + asym);
+  }
+  const cnt = (id, n) => PG.cells(PG.defaults(id), W, H).filter(c => c.poly.length === n).length;
+  assert(cnt('truncsq', 8) > 30 && cnt('truncsq', 4) > 30, 'octagons and squares'); assert(cnt('trihex', 6) > 40 && cnt('trihex', 3) > 100, 'hexagons and triangles');
+  assert(cnt('brick', 4) > 250, 'bricks are rectangles'); assert(cnt('cubes', 4) > 350, 'rhombi'); assert(cnt('elongated', 3) > 200 && cnt('elongated', 4) > 100, 'triangles and squares');
+  const th = PG.defaults('truchet'); th.seed = 3; assert.notDeepStrictEqual(PG.points(th, W, H), PG.points(PG.defaults('truchet'), W, H), 'truchet follows the seed');
+});
+t('tilings: boundaries, methods, clamp and speed', () => {
+  for (const id of TIL) {
+    const s = PG.defaults(id); s.boundary = { type: 'rrect', scale: 0.7, radius: 30 }; const w = 350, h = 350 - 0;
+    checkCells(PG.cells(s, W, H), id + ' rrect', 350 * 350 - (4 - Math.PI) * 900, 0.01);
+    s.boundary = { type: 'circle', method: 'area' }; const ca = PG.cells(s, W, H); assert(ca.length > 10, id + ' area');
+    for (const c of ca) for (const q of c.poly) assert(Math.hypot(q[0], q[1]) <= 250.5, id + ' complete area inside');
+    const sc = PG.defaults(id); sc.boundary = { type: 'custom', pts: [[-150, -120], [160, -100], [100, 140], [-20, 40], [-140, 150]] }; checkCells(PG.cells(sc, W, H), id + ' custom');
+  }
+  for (const [id, key] of [['brick', 'size'], ['truncsq', 'size'], ['tri', 'size'], ['grid', 'size'], ['polarbrick', 'ring']]) {
+    const s = PG.defaults(id); s.p[key] = 10; if (id === 'polarbrick') { s.p.ring = 6; s.p.segments = 48; } const t0 = process.hrtime.bigint(), cs = PG.cells(s, 800, 800), ms = Number(process.hrtime.bigint() - t0) / 1e6;
+    assert(cs.length <= 6000 && cs.length > 1500, id + ' ' + cs.length); assert(ms < 300 || id === 'polarbrick' && ms < 600, id + ' ' + ms.toFixed(0) + ' ms');
+    checkCells(cs, id + ' clamped', 640000, 0.01);
+  }
+});
 // sample
 t('sample(): heights, tilt direction, fluidity, variation', () => {
   const s = PG.defaults('voronoi'); s.targets.angle = { on: true, min: 0, max: 30, noise: 0, mode: 'value', ctl: [{ kind: 'point', pts: [[0, 0]], v: 1, r: 250, falloff: 'smooth' }] };

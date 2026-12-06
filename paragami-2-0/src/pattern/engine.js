@@ -621,6 +621,128 @@ mode('penrose', 'Penrose rhombs', 'Aperiodic', [N('size', 'Rhomb edge', 6, 100, 
 mode('ammann', 'Ammann-Beenker', 'Aperiodic', [N('size', 'Tile edge', 6, 100, 0.5, 26, 'mm', SP), ANG], (P, c) => multigrid(c, 4, P.size, GAM[4], P.angle));
 mode('heptagrid', 'Heptagonal quasi-lattice', 'Aperiodic', [N('size', 'Tile edge', 6, 100, 0.5, 24, 'mm', SP), ANG], (P, c) => multigrid(c, 7, P.size, GAM[7], P.angle));
 
+/* --- Tilings: the mode returns its own convex polygons (second cell source, no Voronoi). Anchored at the centre, rotated by `angle`. --- */
+const RC = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1];
+function til(id, label, params, fn) {
+  tiling(id, label, 'Tilings', params, (P, c) => {
+    const polys = fn(P, c), A = (P.angle || 0) * DEG, ca = cos(A), sa = sin(A), out = [], lim = c.rad;
+    for (const F of polys) {
+      let mx = 0, my = 0, r = 0; const n = F.length >> 1;
+      for (let i = 0; i < F.length; i += 2) { mx += F[i] / n; my += F[i + 1] / n; }
+      for (let i = 0; i < F.length; i += 2) r = max(r, hypot(F[i] - mx, F[i + 1] - my));
+      if (hypot(mx, my) - r > lim + 1) continue;
+      if (!A) { out.push(F); continue; }
+      const G = []; for (let i = 0; i < F.length; i += 2) G.push(F[i] * ca - F[i + 1] * sa, F[i] * sa + F[i + 1] * ca); out.push(G);
+    }
+    return out;
+  });
+}
+const SZ = (lo, hi, def, label) => N('size', label || 'Tile size', lo, hi, 0.5, def, 'mm', SP);
+til('brick', 'Running bond brick', [SZ(10, 200, 48, 'Brick length'), N('aspect', 'Length / height', 1, 6, 0.1, 2.4, ''), N('stagger', 'Row stagger', 0, 1, 0.05, 0.5, ''), ANG], (P, c) => {
+  const L = P.size, h = L / P.aspect, out = [], J = ceil(c.rad / h) + 1, I = ceil(c.rad / L) + 2;
+  for (let j = -J; j <= J; j++) { const sh = ((j & 1) ? P.stagger : 0) * L; for (let i = -I; i <= I; i++) out.push(RC(i * L + sh, j * h, (i + 1) * L + sh, (j + 1) * h)); }
+  return out;
+});
+til('herringbone', 'Herringbone', [SZ(10, 200, 50, 'Brick length'), N('aspect', 'Length / width', 2, 5, 1, 2, ''), ANG], (P, c) => {
+  const k = round(P.aspect), w = P.size / k, N_ = ceil(c.rad / w) + k + 3, out = [];
+  for (let j = -N_; j <= N_; j++) for (let n = -N_; n <= N_; n++) {
+    const bx = n - k * j, by = n + k * j; if (abs(bx) > N_ + k || abs(by) > N_ + k) continue;
+    out.push(RC(bx * w, by * w, (bx + k) * w, (by + 1) * w), RC((bx + k) * w, (by - k + 1) * w, (bx + k + 1) * w, (by + 1) * w));
+  }
+  return out;
+});
+til('basket', 'Basket weave (rect pairs)', [SZ(12, 200, 48, 'Block size'), N('strips', 'Strips per block', 2, 6, 1, 2, ''), ANG], (P, c) => {
+  const S = P.size, m = round(P.strips), out = [], K = ceil(c.rad / S) + 1;
+  for (let j = -K; j <= K; j++) for (let i = -K; i <= K; i++) for (let t = 0; t < m; t++) {
+    const x = i * S, y = j * S, u = S / m;
+    out.push(((i + j) & 1) ? RC(x + t * u, y, x + (t + 1) * u, y + S) : RC(x, y + t * u, x + S, y + (t + 1) * u));
+  }
+  return out;
+});
+til('truncsq', 'Truncated square (4.8.8)', [SZ(6, 120, 26, 'Edge length'), ANG], (P, c) => {
+  const s = P.size, Pp = s * (1 + Math.SQRT2), Ro = s / (2 * sin(PI / 8)), K = ceil(c.rad / Pp) + 1, out = [], q = s / Math.SQRT2;
+  for (let j = -K; j <= K; j++) for (let i = -K; i <= K; i++) {
+    const x = i * Pp, y = j * Pp, o = []; for (let k = 0; k < 8; k++) o.push(x + Ro * cos(PI / 8 + k * PI / 4), y + Ro * sin(PI / 8 + k * PI / 4));
+    const X = x + Pp / 2, Y = y + Pp / 2; out.push(o, [X + q, Y, X, Y + q, X - q, Y, X, Y - q]);
+  }
+  return out;
+});
+til('trihex', 'Trihexagonal (3.6.3.6)', [SZ(6, 120, 28, 'Edge length'), ANG], (P, c) => {
+  const s = P.size, K = ceil(c.rad / s) + 2, out = [], ax = 2 * s, bx = s, by = s * SQ3;
+  for (let j = -K; j <= K; j++) for (let i = -K; i <= K; i++) {
+    const x = i * ax + j * bx, y = j * by, h = []; for (let k = 0; k < 6; k++) h.push(x + s * cos(k * PI / 3), y + s * sin(k * PI / 3));
+    out.push(h, [x + ax / 2, y, x + bx / 2, y + by / 2, x + (ax + bx) / 2, y + by / 2], [x + (ax + bx) / 2, y + by / 2, x + ax + bx / 2, y + by / 2, x + bx + ax / 2, y + by]);
+  }
+  return out;
+});
+til('elongated', 'Elongated triangular (3.3.3.4.4)', [SZ(6, 120, 30, 'Edge length'), ANG], (P, c) => {
+  const s = P.size, h = s * SQ3 / 2, per = s + h, M = ceil(c.rad / per) + 1, I = ceil(c.rad / s) + 2, out = [];
+  for (let m = -M; m <= M; m++) {
+    const Y = m * per, xo = (m & 1) * s / 2;
+    for (let i = -I; i <= I; i++) {
+      const x = i * s + xo;
+      out.push(RC(x, Y, x + s, Y + s), [x, Y + s, x + s, Y + s, x + s / 2, Y + s + h], [x + s / 2, Y + s + h, x + 1.5 * s, Y + s + h, x + s, Y + s]);
+    }
+  }
+  return out;
+});
+til('pythagorean', 'Pythagorean (two squares)', [SZ(10, 200, 50, 'Large square'), N('ratio', 'Small / large', 0.2, 0.95, 0.05, 0.6, ''), ANG], (P, c) => {
+  const a = P.size, b = a * P.ratio, K = ceil(c.rad / min(a, hypot(a, b) / 2)) + 2, out = [];
+  for (let j = -K; j <= K; j++) for (let i = -K; i <= K; i++) {
+    const x = i * a - j * b, y = i * b + j * a; if (abs(x) > c.rad + 2 * a || abs(y) > c.rad + 2 * a) continue;
+    out.push(RC(x, y, x + a, y + a), RC(x + a, y, x + a + b, y + b));
+  }
+  return out;
+});
+til('cubes', 'Rhombille cubes', [SZ(6, 120, 26, 'Hexagon side'), ANG], (P, c) => {
+  const s = P.size, K = ceil(c.rad / s) + 2, out = [], V = (x, y, d) => [x + s * cos(d * DEG), y + s * sin(d * DEG)];
+  for (let j = -K; j <= K; j++) for (let i = -K; i <= K; i++) {
+    const x = i * SQ3 * s + j * SQ3 * s / 2, y = j * 1.5 * s;
+    for (const d of [90, 330, 210]) out.push([].concat([x, y], V(x, y, d), V(x, y, d - 60), V(x, y, d - 120)));
+  }
+  return out;
+});
+til('rhombus', 'Rhombus lattice', [SZ(8, 200, 40, 'Rhombus width'), N('aspect', 'Width / height', 0.4, 3, 0.1, 1.6, ''), ANG], (P, c) => {
+  const w = P.size, h = w / P.aspect, I = ceil(c.rad / (w / 2)) + 2, J = ceil(c.rad / (h / 2)) + 2, out = [];
+  for (let j = -J; j <= J; j++) for (let i = -I; i <= I; i++) { if ((i + j) & 1) continue; const x = i * w / 2, y = j * h / 2; out.push([x + w / 2, y, x, y + h / 2, x - w / 2, y, x, y - h / 2]); }
+  return out;
+});
+til('grid', 'Rectangle grid', [SZ(6, 200, 36, 'Cell width'), N('aspect', 'Width / height', 0.25, 4, 0.05, 1, ''), ANG], (P, c) => {
+  const w = P.size, h = w / P.aspect, I = ceil(c.rad / w) + 1, J = ceil(c.rad / h) + 1, out = [];
+  for (let j = -J; j <= J; j++) for (let i = -I; i <= I; i++) out.push(RC((i - 0.5) * w, (j - 0.5) * h, (i + 0.5) * w, (j + 0.5) * h));
+  return out;
+});
+til('tri', 'Triangular grid', [SZ(8, 200, 40, 'Triangle edge'), ANG], (P, c) => {
+  const s = P.size, h = s * SQ3 / 2, J = ceil(c.rad / h) + 1, I = ceil(c.rad / s) + 2, out = [];
+  for (let j = -J; j <= J; j++) for (let i = -I; i <= I; i++) {
+    const x = i * s + j * s / 2, y = j * h;
+    out.push([x, y, x + s, y, x + s / 2, y + h], [x + s, y, x + s * 1.5, y + h, x + s / 2, y + h]);
+  }
+  return out;
+});
+function ringMesh(c, rad, n, twist, centre) { // quads (k,i)-(k,i+1)-(k+1,i+1)-(k+1,i) share vertices exactly, so the mesh tiles the plane without gaps
+  const out = [], V = (k, i) => { const r = rad(k), a = TAU * (i + twist * k) / n; return [r * cos(a), r * sin(a)]; };
+  if (rad(0) > 0) { const F = []; for (let i = 0; i < n; i++) F.push(...V(0, i)); out.push(F); } // centre disc
+  for (let k = 0; k < 400 && rad(k) < c.rad / cos(PI / n) * 1.001; k++) for (let i = 0; i < n; i++) {
+    const q = [V(k, i), V(k, i + 1), V(k + 1, i + 1), V(k + 1, i)], F = [];
+    for (const v of q) { const l = F.length; if (l && abs(F[l - 2] - v[0]) < 1e-9 && abs(F[l - 1] - v[1]) < 1e-9) continue; F.push(v[0], v[1]); }
+    if (F.length >= 6) out.push(F);
+  }
+  return out;
+}
+til('polarbrick', 'Polar bricks', [N('ring', 'Ring spacing', 6, 100, 0.5, 26, 'mm', SP), N('segments', 'Segments per ring', 5, 48, 1, 16, '', CN), N('twist', 'Brick shift per ring', 0, 0.5, 0.05, 0, '')], (P, c) =>
+  ringMesh(c, k => k * P.ring, P.segments, P.twist));
+til('logspiral', 'Logarithmic spiral cells', [N('r0', 'Inner radius', 3, 60, 0.5, 8, 'mm', SP), N('growth', 'Ring growth', 1.1, 1.8, 0.01, 1.25, ''), N('segments', 'Segments per ring', 8, 48, 1, 16, '', CN), N('twist', 'Spiral twist', -0.5, 0.5, 0.05, 0.3, '')], (P, c) =>
+  ringMesh(c, k => P.r0 * pow(P.growth, k), P.segments, clampv(P.twist, -1.5 * P.segments * (P.growth - 1) / TAU, 1.5 * P.segments * (P.growth - 1) / TAU))); // twist limited so cells stay convex
+til('truchet', 'Diagonal Truchet', [SZ(8, 150, 36, 'Tile size'), N('mix', 'Orientation mix', 0, 1, 0.05, 0.5, ''), ANG], (P, c) => {
+  const s = P.size, K = ceil(c.rad / s) + 1, out = [], R = c.R;
+  for (let j = -K; j <= K; j++) for (let i = -K; i <= K; i++) {
+    const x = i * s, y = j * s, f = R() < P.mix;
+    if (f) out.push([x, y, x + s, y, x + s, y + s], [x, y, x + s, y + s, x, y + s]); else out.push([x, y, x + s, y, x, y + s], [x + s, y, x + s, y + s, x, y + s]);
+  }
+  return out;
+});
+
 const MODE = {}; for (const m of MODES) MODE[m.id] = m;
 
 /* ---------- spec: defaults, normalisation, window ---------- */
@@ -690,7 +812,6 @@ function genPoints(spec, P, W, H, wo, m) {
       const oc = areaCentroid(F);
       if (!wo.none && !wo.custom) {
         if (wo.method === 'area') { let full = true; for (let i = 0; i < F.length && full; i += 2) if (outsideDist(wo.win, F[i], F[i + 1]) > 1e-7) full = false; if (!full) continue; }
-        else if (wo.method === 'center' && outsideDist(wo.win, oc[0], oc[1]) > 1e-7) continue;
       }
       const G = clipConvex(F, wo.win); if (G.length < 6) continue;
       const g = areaCentroid(G); if (!(g[2] > 1e-6)) continue;
