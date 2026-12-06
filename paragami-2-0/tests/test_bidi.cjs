@@ -31,9 +31,11 @@ const ok=(c,n)=>console.log((c?'PASS ':'FAIL ')+n);
  ok(await page.evaluate(()=>/recipe:/.test(window.__paragami.code.value)),'lab design carries its recipe into the generator');
  await page.evaluate(()=>window.__paragami.load('Sunburst')); await page.waitForTimeout(2000);
  ok(await lab().evaluate(()=>!document.getElementById('pt-raw').hidden),'generator switch away puts the lab in script mode');
+ ok(await lab().evaluate(()=>['start','rand','dice','play','litter','save','copy'].every(i=>document.getElementById(i).disabled)),'script mode disables Start-from/Random/New seeds/Play/New litter/Save/Copy');
  await page.evaluate(()=>window.__paragami.load('Kaleido bloom')); await page.waitForTimeout(2500);
  console.log(JSON.stringify(await lab().evaluate(()=>({raw:document.getElementById('pt-raw').hidden,lay:document.getElementById('pt-layers').hidden,cls:document.body.className,name:document.getElementById('name').value}))));
  ok(await lab().evaluate(()=>document.getElementById('pt-raw').hidden&&!document.getElementById('pt-layers').hidden),'recipe design restores the lab recipe tabs');
+ ok(await lab().evaluate(()=>['start','rand','dice','play','litter','save','copy'].every(i=>!document.getElementById(i).disabled)),'recipe design re-enables them');
  ok(await lab().evaluate(()=>/Rings/.test(document.querySelector('#pp-layers').textContent)),'lab shows the recipe layers');
  // 7. lab start-from -> generator
  await lab().evaluate(()=>{const s=document.getElementById('start');s.value='Moiré';s.dispatchEvent(new Event('change'))}); await page.waitForTimeout(2500);
