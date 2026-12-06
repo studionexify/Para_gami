@@ -820,7 +820,7 @@ function __loft(c,o,f,sc,id){
   if(tp&&(op==="soft"||op==="super")&&!fil){const K=96,S=__rg(0,K).map(i=>rho0(i*TAU/K)),A=[],Bs=[];
     for(let h=0;h<=3;h++){let a=0,b=0;S.forEach((r,i)=>{a+=r*cos(h*i*TAU/K);b+=r*sin(h*i*TAU/K)});A.push(a*(h?2:1)/K);Bs.push(b*2/K)}
     const sf=o.sf||[5,1,1.6,1.6],su=num(o.sfturn,0,"sfturn")*PI/180,lp=op==="super"?t=>{const u=sf[0]*(t-su)/4;return clamp(pow(pow(abs(cos(u)),sf[2])+pow(abs(sin(u)),sf[3]),-1/(sf[1]||1e-3)),.05,20)}:t=>{let r=A[0];for(let h=1;h<=3;h++)r+=(h<3?1:1-sm)*(A[h]*cos(h*t)+Bs[h]*sin(h*t));return max(r,.1)},kf=min(...S.map((r,i)=>r/lp(i*TAU/K)))*.97;rho=th=>kf*lp(th)*sc}
-  let N=2*clamp(round(num(o.sides,20,"sides")/2),3,32),M=clamp(round(num(o.rings,12,"rings")),2,60);
+  let N=2*clamp(round(num(o.sides,20,"sides")/2),3,32),M=clamp(round(num(o.rings,12,"rings")),2,60);if(typeof __DRAFT!=="undefined"&&__DRAFT){N=max(8,2*round(N/4));M=max(4,round(M*.55))}
   // ring angles: even round the circle, or (morph) the cell outline split in proportion to edge length, every corner kept
   let TH,PP=null;if(ft==="morph"){const K=bp.length,ln=bp.map((q,i)=>hypot(bp[(i+1)%K][0]-q[0],bp[(i+1)%K][1]-q[1])),per=ln.reduce((x,y)=>x+y);N=max(N,2*K);
     const m=ln.map(l=>max(1,round(N*l/per)));let d=N-m.reduce((x,y)=>x+y);while(d){const i=d>0?ln.indexOf(max(...ln.filter((_,j)=>d>0||m[j]>1))):m.findIndex((v,j)=>v>1&&ln[j]===max(...ln.filter((_,k)=>m[k]>1)));m[i]+=sign(d);d-=sign(d)}
@@ -1110,7 +1110,15 @@ function __ohLeft(){if(!__OHt)return 0;const lim=sin(atan(__OHt)+PI/180);let n=0
   for(const b of __out){const V=b.V,e=b.cap||b.lab||b.F.length;for(let fi=0;fi<e;fi++){const f=b.F[fi];if(f.every(j=>V[3*j+2]<1))continue;let nx=0,ny=0,nz=0;
     for(let i=0;i<f.length;i++){const a=3*f[i],c=3*f[(i+1)%f.length];nx+=(V[a+1]-V[c+1])*(V[a+2]+V[c+2]);ny+=(V[a+2]-V[c+2])*(V[a]+V[c]);nz+=(V[a]-V[c])*(V[a+1]+V[c+1])}
     const l=hypot(nx,ny,nz);if(l>.4&&-nz/l>lim){n++;break}}}return n}
-function __done(){__flow();__fx(__Bk);const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,tight:__TIGHT,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline(__in0):null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
+// the same effect stages for sculpted pieces: height, mouth size (top), lean (tilt) and colour; each piece is rebuilt with its new options
+function __fxL(){if(!__FX||!__L.length)return;const Q=__L.map(l=>{const s=l.c&&(l.c.poly||l.c),p=__clean(s.map(v=>[+v[0],+v[1]]));if(__area(p)<0)p.reverse();
+    return{l,c:l.c,p,o:Object.assign({},l.o,{top:l.o.mouth,tilt:[0,0]})}});
+  __fx0(Q);for(const q of Q){const l=q.l,o=l.o,h=q.o.h==null?+(o.h==null?30:o.h):+q.o.h,t=q.o.tilt||[0,0],ln=o.lean||[0,0];
+    const n=Object.assign({},o,{h,group:q.o.group==null?o.group:q.o.group,lean:[+ln[0]+t[0]*h*.5,+ln[1]+t[1]*h*.5]});if(q.o.top!=null)n.mouth=clamp(+q.o.top);if(o.__S){const S0=o.__S,dz=h-o.h;n.__S=(x,y)=>S0(x,y)+dz} // cups follow the surface, so the surface moves with the new height
+    
+    try{const b=__loft(l.c,n,l.f,l.s,l.i+1);l.o=n;__out[l.i]=b}catch(e){__FXE=e.message}}}
+let __FXE="";
+function __done(){__flow();__fx(__Bk);__fxL();const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,fxe:__FXE,W:__W,H:__H,eased,tight:__TIGHT,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline(__in0):null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
 </script>
 
 <script>for(const c of document.querySelectorAll('.stack td')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}</script>
@@ -2845,19 +2853,20 @@ function tidy(P){const v=Object.fromEntries(P.map(p=>[p.name,p.val])),D=DEF();
 // ---- run the script in a worker built from a blob: no eval needed ----
 // ms > 0: wait for typing to settle. draft: live preview while a slider moves; a draft in flight is never cancelled, the newest value follows it
 let pend=0,drafted=false;
-function queue(ms,draft=false){clearTimeout(timer);if(draft)drafted=true;if(ms>0){timer=setTimeout(run,ms);return}
-  if(worker&&worker.draft){pend=draft?Math.max(pend,1):2;return}run(draft)}
-addEventListener('change',e=>{if(drafted&&e.target.type==='range'){drafted=false;queue(0)}},true); // slider released: full build with the clearance pass
+// every change draws a quick draft first (coarser surfaces, no numbers, no clearance pass); the full build follows once things settle
+let fullT=0;
+function queue(ms){clearTimeout(timer);if(ms>0){timer=setTimeout(()=>run(true),ms);return}
+  if(worker&&worker.draft){pend=1;return}run(true)}
 // the first line holds the constants, so a script line is the reported line - ENGINE_LINES - 2
 let IMG=null;try{IMG=JSON.parse(localStorage.getItem('paragami-photo')||'null')}catch{IMG=null}
 const SRC=(c,depth,f=null,base=null,draft=0)=>'const __BASE='+JSON.stringify(base)+',__OH='+(BASE.oh?+BASE.ang||0:0)+',__DRAFT='+(draft?1:0)+',__NUM='+depth+',__NSZ='+(+nsz.value||5)+',__IMG='+JSON.stringify(IMG)+',__FX='+JSON.stringify(f)+';\n'+ENGINE+'\n;try{(()=>{\n'+c+'\n})();__done()}catch(e){postMessage({error:String(e&&e.message||e),stack:String(e&&e.stack||"")})}';
-function run(draft=false){clearTimeout(timer);pend=0;controls();if(!draft)save();if(worker)worker.terminate();
+function run(draft=false){clearTimeout(timer);clearTimeout(fullT);pend=0;controls();if(!draft)save();if(worker)worker.terminate();
   const src=SRC(code.value,num.checked&&window.earcut&&!draft?0.4:0,payload(),null,draft); // drafts skip the underside numbers: triangulating them is most of a redraw
   const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=worker=new Worker(url);w.draft=draft;$('#busy').textContent='Building…';
   const kill=setTimeout(()=>{if(worker===w){w.terminate();fail('Stopped after 30 s: the script may loop forever.')}},30000);
-  const end=()=>{clearTimeout(kill);URL.revokeObjectURL(url);w.terminate();if(worker===w){worker=null;$('#busy').textContent='';if(pend)run(pend===1)}};
+  const end=()=>{clearTimeout(kill);URL.revokeObjectURL(url);w.terminate();if(worker===w){worker=null;$('#busy').textContent='';if(pend)run(true)}};
   w.onmessage=e=>{const d=e.data;end();if(d.error){const ln=[...d.stack.matchAll(/:(\d+):\d+/g)].map(m=>+m[1]-ENGINE_LINES-2).find(n=>n>0);return fail(d.error+(ln?`  (script line ${ln})`:''))}
-    if(!d.blocks.length)return fail('The script made no blocks: call block() at least once.');$('#err').textContent=$('#verr').textContent='';data=d;show()};
+    if(!d.blocks.length)return fail('The script made no blocks: call block() at least once.');$('#err').textContent=$('#verr').textContent='';data=d;show();if(draft&&!worker)fullT=setTimeout(()=>{if(!worker)run(false)},350)};
   w.onerror=e=>{e.preventDefault();end();const ln=e.lineno-ENGINE_LINES-2;fail((e.message||'Script error')+(ln>0?`  (script line ${ln})`:''))}}
 function fail(m){const n=code.value.split('\n').length;$('#err').textContent=$('#verr').textContent=m.replace(/\(script line (\d+)\)/,(a,l)=>+l>n?'(end of script)':a);$('#busy').textContent=''}
 
@@ -2880,7 +2889,8 @@ function faceTris(b,fi){const f=b.F[fi],t=[];if(!ear(b,fi)){for(let i=1;i<f.leng
     for(const w of ix){if(w===u||w===v||w===o)continue;const P=pt(b,w),s=((P[0]-U[0])*dx+(P[1]-U[1])*dy)/L;
       if(s>1e-9&&s<1-1e-9&&Math.abs((P[0]-U[0])*dy-(P[1]-U[1])*dx)<1e-9*Math.sqrt(L)){t.push([u,w,o],[w,v,o]);hit=true;break}}}if(!hit)out.push(tr)}
   return out}
-function tris(b){return b.T||(b.T=b.F.flatMap((_,i)=>faceTris(b,i)))}
+const triF=b=>b.TF||(b.TF=b.F.map((_,i)=>faceTris(b,i)));
+function tris(b){return b.T||(b.T=triF(b).flat())}
 function measure(bs){let V=0,A=0,zmax=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const b of bs){for(const[i,j,k]of tris(b)){const p=pt(b,i),q=pt(b,j),r=pt(b,k);V+=dot(p,crs(q,r))/6;A+=Math.hypot(...crs(sub(q,p),sub(r,p)))/2}
   for(let i=0;i<b.V.length;i+=3){x0=Math.min(x0,b.V[i]);x1=Math.max(x1,b.V[i]);y0=Math.min(y0,b.V[i+1]);y1=Math.max(y1,b.V[i+1]);zmax=Math.max(zmax,b.V[i+2])}}
   return{V,A,zmax,x0,x1,y0,y1}}
@@ -2948,10 +2958,10 @@ function draw3d(){init3d();if(!R){$('#hint').textContent='3D preview could not l
   if(OH&&!R.ohm)R.ohm=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0});
   const mesh=([a,nn,cc],mt)=>{if(!a.length)return;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.setAttribute('normal',new T.Float32BufferAttribute(nn,3));if(cc.length)geo.setAttribute('color',new T.Float32BufferAttribute(cc,3));grp.add(new T.Mesh(geo,mt))};
   // smooth pieces (b.sm) shade with normals averaged over neighbouring triangles less than ~40° apart, so their sampled curved surfaces look as smooth as the exported ones
-  for(const b of data.blocks){const TT=b.F.map((_,fi)=>faceTris(b,fi)),fn=t=>nrm(crs(sub(pt(b,t[1]),pt(b,t[0])),sub(pt(b,t[2]),pt(b,t[0])))),VT=b.sm?new Map():null;
-    if(VT)TT.forEach(ts=>ts.forEach(t=>{const n=fn(t);for(const i of t){if(!VT.has(i))VT.set(i,[]);VT.get(i).push(n)}}));
-    const ce=b.cap||b.lab||b.F.length;TT.forEach((ts,fi)=>{const lb=b.lab&&fi>=b.lab&&b.F[fi].some(i=>b.V[3*i+2]>0),[a,nn,cc]=gm(lb?0:b.group);for(const t of ts){const n=fn(t),oc=OH&&!lb?ohCol(n,fi<ce&&t.some(i=>b.V[3*i+2]>=1)):null;for(const i of t){a.push(b.V[3*i],b.V[3*i+1],b.V[3*i+2]);if(oc)cc.push(...oc);
-      let v=n;if(VT){const s=[0,0,0];for(const m of VT.get(i))if(dot(m,n)>.76){s[0]+=m[0];s[1]+=m[1];s[2]+=m[2]}v=nrm(s)}nn.push(v[0],v[1],v[2])}}})}
+  for(const b of data.blocks){const TT=triF(b),V=b.V,VT=b.sm?new Map():null,NN=TT.map(ts=>ts.map(t=>{const i=3*t[0],j=3*t[1],k=3*t[2],ux=V[j]-V[i],uy=V[j+1]-V[i+1],uz=V[j+2]-V[i+2],wx=V[k]-V[i],wy=V[k+1]-V[i+1],wz=V[k+2]-V[i+2],x=uy*wz-uz*wy,y=uz*wx-ux*wz,z=ux*wy-uy*wx,l=Math.sqrt(x*x+y*y+z*z)||1;return[x/l,y/l,z/l]}));
+    if(VT)TT.forEach((ts,fi)=>ts.forEach((t,ti)=>{const n=NN[fi][ti];for(const i of t){const a=VT.get(i);a?a.push(n):VT.set(i,[n])}}));
+    const ce=b.cap||b.lab||b.F.length;TT.forEach((ts,fi)=>{const lb=b.lab&&fi>=b.lab&&b.F[fi].some(i=>V[3*i+2]>0),[a,nn,cc]=gm(lb?0:b.group);ts.forEach((t,ti)=>{const n=NN[fi][ti],oc=OH&&!lb?ohCol(n,fi<ce&&(V[3*t[0]+2]>=1||V[3*t[1]+2]>=1||V[3*t[2]+2]>=1)):null;for(const i of t){a.push(V[3*i],V[3*i+1],V[3*i+2]);if(oc)cc.push(oc[0],oc[1],oc[2]);
+      let v=n;if(VT){let x=0,y=0,z=0;for(const m of VT.get(i))if(m[0]*n[0]+m[1]*n[1]+m[2]*n[2]>.76){x+=m[0];y+=m[1];z+=m[2]}v=nrm([x,y,z])}nn.push(v[0],v[1],v[2])}})})}
   A.forEach((a,g)=>mesh(a,!g?R.labm:OH?R.ohm:mat(g)));
   const w=m.x1-m.x0+40,h=m.y1-m.y0+40,bd=R.board;if(!R.box)R.box=bd.geometry;if(bd.geometry!==R.box)bd.geometry.dispose();
   // a shaped board: its outline extruded 12 mm down; holes go in the outer loop that holds them
@@ -3242,7 +3252,7 @@ $('#mchip').onclick=()=>{ptab('print');$('#pt-print').focus()};
 const side=k=>{for(const c of['side','guide']){const on=c===k&&!$('.ws').classList.contains(c);$('.ws').classList.toggle(c,on);$('#'+c).setAttribute('aria-pressed',on)}requestAnimationFrame(()=>R&&R.draw())};
 $('#side').onclick=()=>side('side');$('#guide').onclick=()=>side('guide');$('#sidex').onclick=$('#guidex').onclick=()=>side(null);
 for(const b of document.querySelectorAll('.tabs button[data-t]'))b.onclick=()=>{for(const o of document.querySelectorAll('.tabs button[data-t]')){const on=o===b;o.setAttribute('aria-selected',on);$('#'+o.dataset.t).classList.toggle('on',on)}};$('#tlay').onclick=()=>tab('lay');
-const load=k=>{name=k;$('#pname').textContent=k;code.value=PRESETS[k];sig='';camFit=0;run()};
+const load=k=>{name=k;$('#pname').textContent=k;code.value=PRESETS[k];sig='';camFit=0;run(true)};
 $('#reset').onclick=()=>load(name);
 // photo: read once, shrunk to at most 128 px and kept as grey levels; the script reads it with photo(x, y)
 $('#photo').onclick=()=>$('#photof').click();
@@ -3252,7 +3262,7 @@ $('#photof').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
     for(let i=0;i<w*h;i++)d.push(Math.round(.299*px[4*i]+.587*px[4*i+1]+.114*px[4*i+2]));IMG={w,h,d};
     try{localStorage.setItem('paragami-photo',JSON.stringify(IMG))}catch{}for(const k in TH)delete TH[k];$('#status').textContent='Photo loaded: designs that use photo() now follow it.';run()}
   catch{$('#status').textContent='That file could not be read as an image.'}};
-code.addEventListener('input',()=>{fxFromCode();queue(450)});num.onchange=()=>run();
+code.addEventListener('input',()=>{fxFromCode();queue(450)});num.onchange=()=>run(true);
 const nszo=()=>{$('#nszo').textContent=nsz.value+' mm';fill(nsz)};nsz.oninput=()=>{nszo();queue(0,true)};
 
 // ---- effect stages every design passes through: picture relief → attractors → curve & terraces → fill mask ----

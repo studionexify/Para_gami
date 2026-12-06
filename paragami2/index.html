@@ -636,7 +636,7 @@ function __loft(c,o,f,sc,id){
   if(tp&&(op==="soft"||op==="super")&&!fil){const K=96,S=__rg(0,K).map(i=>rho0(i*TAU/K)),A=[],Bs=[];
     for(let h=0;h<=3;h++){let a=0,b=0;S.forEach((r,i)=>{a+=r*cos(h*i*TAU/K);b+=r*sin(h*i*TAU/K)});A.push(a*(h?2:1)/K);Bs.push(b*2/K)}
     const sf=o.sf||[5,1,1.6,1.6],su=num(o.sfturn,0,"sfturn")*PI/180,lp=op==="super"?t=>{const u=sf[0]*(t-su)/4;return clamp(pow(pow(abs(cos(u)),sf[2])+pow(abs(sin(u)),sf[3]),-1/(sf[1]||1e-3)),.05,20)}:t=>{let r=A[0];for(let h=1;h<=3;h++)r+=(h<3?1:1-sm)*(A[h]*cos(h*t)+Bs[h]*sin(h*t));return max(r,.1)},kf=min(...S.map((r,i)=>r/lp(i*TAU/K)))*.97;rho=th=>kf*lp(th)*sc}
-  let N=2*clamp(round(num(o.sides,20,"sides")/2),3,32),M=clamp(round(num(o.rings,12,"rings")),2,60);
+  let N=2*clamp(round(num(o.sides,20,"sides")/2),3,32),M=clamp(round(num(o.rings,12,"rings")),2,60);if(typeof __DRAFT!=="undefined"&&__DRAFT){N=max(8,2*round(N/4));M=max(4,round(M*.55))}
   // ring angles: even round the circle, or (morph) the cell outline split in proportion to edge length, every corner kept
   let TH,PP=null;if(ft==="morph"){const K=bp.length,ln=bp.map((q,i)=>hypot(bp[(i+1)%K][0]-q[0],bp[(i+1)%K][1]-q[1])),per=ln.reduce((x,y)=>x+y);N=max(N,2*K);
     const m=ln.map(l=>max(1,round(N*l/per)));let d=N-m.reduce((x,y)=>x+y);while(d){const i=d>0?ln.indexOf(max(...ln.filter((_,j)=>d>0||m[j]>1))):m.findIndex((v,j)=>v>1&&ln[j]===max(...ln.filter((_,k)=>m[k]>1)));m[i]+=sign(d);d-=sign(d)}
@@ -926,7 +926,15 @@ function __ohLeft(){if(!__OHt)return 0;const lim=sin(atan(__OHt)+PI/180);let n=0
   for(const b of __out){const V=b.V,e=b.cap||b.lab||b.F.length;for(let fi=0;fi<e;fi++){const f=b.F[fi];if(f.every(j=>V[3*j+2]<1))continue;let nx=0,ny=0,nz=0;
     for(let i=0;i<f.length;i++){const a=3*f[i],c=3*f[(i+1)%f.length];nx+=(V[a+1]-V[c+1])*(V[a+2]+V[c+2]);ny+=(V[a+2]-V[c+2])*(V[a]+V[c]);nz+=(V[a]-V[c])*(V[a+1]+V[c+1])}
     const l=hypot(nx,ny,nz);if(l>.4&&-nz/l>lim){n++;break}}}return n}
-function __done(){__flow();__fx(__Bk);const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,tight:__TIGHT,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline(__in0):null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
+// the same effect stages for sculpted pieces: height, mouth size (top), lean (tilt) and colour; each piece is rebuilt with its new options
+function __fxL(){if(!__FX||!__L.length)return;const Q=__L.map(l=>{const s=l.c&&(l.c.poly||l.c),p=__clean(s.map(v=>[+v[0],+v[1]]));if(__area(p)<0)p.reverse();
+    return{l,c:l.c,p,o:Object.assign({},l.o,{top:l.o.mouth,tilt:[0,0]})}});
+  __fx0(Q);for(const q of Q){const l=q.l,o=l.o,h=q.o.h==null?+(o.h==null?30:o.h):+q.o.h,t=q.o.tilt||[0,0],ln=o.lean||[0,0];
+    const n=Object.assign({},o,{h,group:q.o.group==null?o.group:q.o.group,lean:[+ln[0]+t[0]*h*.5,+ln[1]+t[1]*h*.5]});if(q.o.top!=null)n.mouth=clamp(+q.o.top);if(o.__S){const S0=o.__S,dz=h-o.h;n.__S=(x,y)=>S0(x,y)+dz} // cups follow the surface, so the surface moves with the new height
+    
+    try{const b=__loft(l.c,n,l.f,l.s,l.i+1);l.o=n;__out[l.i]=b}catch(e){__FXE=e.message}}}
+let __FXE="";
+function __done(){__flow();__fx(__Bk);__fxL();const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,fxe:__FXE,W:__W,H:__H,eased,tight:__TIGHT,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline(__in0):null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
