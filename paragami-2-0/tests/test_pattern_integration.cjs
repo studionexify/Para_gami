@@ -58,6 +58,15 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
   ok(await page.evaluate(() => window.__view() === '2d' && !document.getElementById('pg2d').hidden && document.querySelector('#pg2d .pgp-cv').getBoundingClientRect().width > 300), '2D editor visible with a sized canvas');
   ok(/^Points: \d+ \| Hole Ratio: [\d.]+ %$/.test(await page.textContent('#pg2d .pgp-readout')), '2D readout');
   await page.screenshot({ path: path.join(SHOTS, 'int_2d_dark.png') });
+  // fit-to-view in the real page: the whole 300 x 300 board sits inside the canvas with margin at the common desktop sizes
+  for (const [w, h] of [[1920, 1000], [1366, 768], [1500, 900]]) {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500);
+    const f = await page.evaluate(() => { const r = document.querySelector('#pg2d .pgp-cv').getBoundingClientRect(), P = window.__pgpanel, a = P._screen(-150, 150), z = P._screen(150, -150); return { t: a.y - r.top, l: a.x - r.left, b: r.height - (z.y - r.top), r: r.width - (z.x - r.left), size: z.x - a.x }; });
+    ok(f.t >= 30 && f.l >= 20 && f.b >= 40 && f.r >= 20 && f.size > 300, 'board fully visible with margin at ' + w + 'x' + h + ' ' + JSON.stringify(f));
+    if (w === 1920) await page.screenshot({ path: path.join(SHOTS, 'int_2d_1920.png') });
+    if (w === 1366) await page.screenshot({ path: path.join(SHOTS, 'int_2d_1366.png') });
+  }
+  ok(await page.evaluate(() => !!document.querySelector('#pgcol [data-act=uvalue]') && !!document.querySelector('#pg2d [data-act=reset]') && !!document.querySelector('#pg2d [data-act=dice]')), 'Unified Value toggle and the Reset / Randomize toolbar buttons exist in the real page');
   // clear the default controller (flat), then add a Point controller in 2D
   await page.click('#pgcol [data-act=clear]'); await mark(); const sFlat = await built();
   ok(sFlat.z < 12, 'cleared controllers -> flat relief (z ' + sFlat.z + ')');
@@ -164,6 +173,7 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
 
   // ---- screenshots (dark / light), responsive stacking
   await mark(); await setMode('array'); await built();
+  ok(!/3D preview could not load/.test(await page.evaluate(() => document.body.innerText)), '3D renders (three.js is served from node_modules by pw_helper; offline without it the pane says "3D preview could not load")');
   await page.screenshot({ path: path.join(SHOTS, 'int_3d_dark.png') });
   await page.evaluate(() => window.pgTheme('light')); await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(SHOTS, 'int_3d_light.png') });

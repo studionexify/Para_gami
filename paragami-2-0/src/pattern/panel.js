@@ -40,7 +40,7 @@ var PGPanel = (function () {
     chev: '<path d="M6 9l6 6 6-6"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     reset: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>',
-    cells: '<path d="M12 3l8 5v8l-8 5-8-5V8zM12 12l8-4M12 12v9M12 12L4 8"/>',
+    cells: '<path d="M4 4h16v16H4zM4 11l7-3 9 4M11 8V4M11 8l-2 7 5 5"/>',
     sizefx: '<circle cx="7" cy="12" r="2"/><circle cx="14" cy="12" r="4"/><circle cx="19" cy="12" r="1" class="f"/>'
   };
 
