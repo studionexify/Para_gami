@@ -741,7 +741,7 @@ const gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * amp * follow;
 const gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * amp * follow;
 block(c, { h: base + amp * t, top: 1, gap, tilt: [gx, gy], group: bands(t, colours) });
 }`,"Anemone garden":`// Anemone garden: stalks with open cups lean out of the board, longest downstream, like a reef in a current.
-${x}let tile   = "square"; // [square,hex,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
+${x}let tile   = "square"; // [square,hex,penrose,quad,hyperbolic,spiral] Tiling
 let cell   = 40;   // [28:1:90] Spacing (mm)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
 let footing = "morph"; // [morph,plate,round] Base shape
@@ -768,7 +768,7 @@ const h = base + rise * t, l = lean * h * t, j = d + (fbm(c.x / 200, c.y / 200, 
 loft(c, { h, footing, plate, r: foot * cell / 2, lean: [l * cos(j), l * sin(j)], face: [cos(d) * lean * t, sin(d) * lean * t], curve: 1.8, waist: stalk, rim: flare, cup, fill, gap,
 group: bands(0.6 * t + 0.4 * random(), colours) });
 }`,"Feather fins":`// Feather fins: thin curved blades sweep out of the board along a flowing field, like scales or feathers.
-${x}let tile   = "square"; // [square,hex,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
+${x}let tile   = "square"; // [square,hex,penrose,quad,hyperbolic,spiral] Tiling
 let cell   = 30;   // [22:1:70] Spacing (mm)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
 let footing = "morph"; // [morph,plate,round] Base shape
@@ -793,7 +793,7 @@ const h = base + rise * t;
 loft(c, { h, footing, plate, r: cell * 0.2, lean: [lean * h * cos(d), lean * h * sin(d)], curve: 2, waist: 1.1, rim: blade,
 ratio: thin, bend: curl, rot: d * 180 / PI + 90, sides: 16, rings: 12, gap, group: bands(n * 1.4 - 0.2, colours) });
 }`,"Coral funnels":`// Coral funnels: hollow trumpets ride a rolling swell; each leans downhill with the flow and its mouth opens into its own cell, so the tops tile like Voronoi cells.
-${x}let tile   = "voronoi"; // [voronoi,hex,square,sunflower,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
+${x}let tile   = "voronoi"; // [voronoi,hex,square,sunflower,penrose,quad,hyperbolic,spiral] Tiling
 let cell   = 34;   // [24:1:80] Spacing (mm)
 let jitter = 0.7;  // [0:0.05:1] Irregularity (voronoi)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
@@ -826,7 +826,7 @@ const gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.
 loft(c, { h, footing, plate, r: foot * cell / 2, waist: pinch, rim: flare, ratio: oval, opening, mouth, fill, rot: atan2(gy, gx) * 180 / PI + 90,
 lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,"Sea grass swirl":`// Sea grass swirl: tapering blades of grass bend around a whirlpool, stronger towards the rim.
-${x}let tile   = "hex"; // [hex,square,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
+${x}let tile   = "hex"; // [hex,square,penrose,quad,hyperbolic,spiral] Tiling
 let cell   = 30;   // [22:1:70] Spacing (mm)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
 let footing = "morph"; // [morph,plate,round] Base shape
@@ -847,7 +847,7 @@ const t = clamp(c.r), h = base + rise * t * (0.8 + 0.4 * random()), d = c.a + sp
 loft(c, { h, footing, plate, r: foot * cell / 2, lean: [l * cos(d), l * sin(d)], curve: 2.4, waist: 0.6, rim: tip, sides: 14, rings: 14, gap,
 group: bands(t, colours) });
 }`,Barnacles:`// Barnacles: hollow volcano cones of every size crowd the rock; all lean downhill with the swell and their craters face along it.
-${x}let tile   = "hex"; // [hex,square,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
+${x}let tile   = "hex"; // [hex,square,penrose,quad,hyperbolic,spiral] Tiling
 let cell   = 40;   // [24:1:90] Spacing (mm)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
 let footing = "morph"; // [morph,plate,round] Base shape
@@ -954,7 +954,7 @@ for (const c of grid(tile, width, height, cell)) {
 const t = fbm(c.x / scale, c.y / scale, 3), a = swirl * TAU * fbm(c.x / scale + 9, c.y / scale - 4, 2);
 block(c, { h: base + rise * t, top: 0, gap, shift: [cos(a) * lean * cell, sin(a) * lean * cell], group: bands(t, colours) });
 }`,"Tube forest":`// Tube forest: open tubes of mixed sizes crowd together; every top is cut on a slant that follows one rolling wave.
-${x}let tile   = "voronoi"; // [voronoi,sunflower,hex,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
+${x}let tile   = "voronoi"; // [voronoi,sunflower,hex,penrose,quad,hyperbolic,spiral] Tiling
 let cell   = 30;   // [20:1:80] Spacing (mm)
 let jitter = 0.9;  // [0:0.05:1] Irregularity
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
@@ -1305,7 +1305,7 @@ for (const c of grid("square", width, height, cell)) {
 const t = f(c.x, c.y), gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
 block(c, { h: base + rise * t, top, tilt: [-gx * lean, -gy * lean], gap, group: bands(t, colours) });
 }`,"Moire pillars":`// Moire pillars: two gratings, lines or rings turned a few degrees apart, are read by a coarse grid of tubes, so broad fringes of tall and short pillars appear that were never drawn.
-${x}let tile   = "hex"; // [hex,square,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
+${x}let tile   = "hex"; // [hex,square,penrose,quad,hyperbolic,spiral] Tiling
 let cell   = 26;   // [16:1:90] Spacing (mm)
 let jitter = 0.6;  // [0:0.05:1] Irregularity or split (voronoi, quad)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
@@ -1338,7 +1338,7 @@ const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the 
 loft(c, { h, footing, plate, r: foot * cell / 2, waist: pinch, rim: flare, opening, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
 lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,"Chladni cups":`// Chladni cups: the standing waves of a vibrating plate; sand gathers on the still nodal lines, so the cups are lowest there and rise towards the peaks and troughs.
-${x}let tile   = "square"; // [square,hex,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
+${x}let tile   = "square"; // [square,hex,penrose,quad,hyperbolic,spiral] Tiling
 let cell   = 30;   // [18:1:90] Spacing (mm)
 let jitter = 0.6;  // [0:0.05:1] Irregularity or split (voronoi, quad)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
@@ -1370,7 +1370,7 @@ const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the 
 loft(c, { h, footing, plate, r: foot * cell / 2, waist: pinch, rim: flare, opening, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
 lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,"Gielis bloom":`// Gielis bloom: rings shaped by the superformula, the curve behind starfish, petals and flowers, spread across the board; tubes rise and lean along each ring and open outwards.
-${x}let tile   = "hex"; // [hex,sunflower,voronoi,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
+${x}let tile   = "hex"; // [hex,sunflower,voronoi,penrose,quad,hyperbolic,spiral] Tiling
 let cell   = 28;   // [16:1:90] Spacing (mm)
 let jitter = 0.6;  // [0:0.05:1] Irregularity or split (voronoi, quad)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
@@ -1405,7 +1405,7 @@ const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the 
 loft(c, { h, footing, plate, r: foot * cell / 2, waist: pinch, rim: flare, opening, mouth: mouth * (1 - vary + vary * t), rot: atan2(gy, gx) * 180 / PI + 90,
 lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,"Complex-map trumpets":`// Complex-map trumpets: the board is read as a complex plane and passed through a function; phase and size of the answer spiral into ridges that the trumpets follow.
-${x}let tile   = "hex"; // [hex,sunflower,voronoi,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
+${x}let tile   = "hex"; // [hex,sunflower,voronoi,penrose,quad,hyperbolic,spiral] Tiling
 let cell   = 28;   // [16:1:90] Spacing (mm)
 let jitter = 0.6;  // [0:0.05:1] Irregularity or split (voronoi, quad)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
