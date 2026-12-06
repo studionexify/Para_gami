@@ -100,6 +100,47 @@ var PGPanel = (function () {
     return (q.options || q.opts || []).map(function (o) { return Array.isArray(o) ? [o[0], o[1] != null ? o[1] : String(o[0])] : [o, String(o)]; });
   }
 
+  /* ---------- Create pattern design from an existing (non-pattern) script: keep the board and the left-panel sliders ---------- */
+  // header = everything from the first group marker / width slider up to and including the surface(...) call of the shared Board block
+  // (board shape, depth, lobes, turn, seed, edge, outline, topFlow, topSmooth, topRipple, topPattern, topWave) exactly as typed.
+  // shortcut: lines before the Board block (other than comments) are dropped, and a script without a surface() or board() call keeps only width/height; upgrade when scripts start with setup code.
+  function headerOf(src) {
+    if (typeof src !== 'string') return null;
+    var a = src.search(/^(?:\/\*[ \t]*\[|let[ \t]+width\b)/m);
+    if (a < 0) return null;
+    var tail = src.slice(a), m = /^surface\([^\n]*$/m.exec(tail) || /^board\([^\n]*$/m.exec(tail);
+    if (!m) return null;
+    var h = tail.slice(0, m.index + m[0].length);
+    return /^let[ \t]+width\b/m.test(h) && /^let[ \t]+height\b/m.test(h) ? h + '\n' : null;
+  }
+  function numLet(src, k) {
+    var m = new RegExp('^[ \\t]*let[ \\t]+' + k + '[ \\t]*=[ \\t]*(-?[\\d.]+)', 'm').exec(src);
+    return m ? +m[1] : null;
+  }
+  // Same-named sliders carry over to the pattern script (PG.script writes: width, height, gap, base, rise, top, colours, pseed).
+  //   pattern slider | taken from the old design (first one present wins) | note
+  //   width, height  | width, height                                     | also inside the header
+  //   gap            | gap                                               | block gap (mm)
+  //   base           | base                                              | lowest block / rim height
+  //   rise           | rise, amp, relief                                 | height range (amp = wave height of the wave designs, relief = Terrain)
+  //   top            | top                                               | top size
+  //   colours        | colours                                           | colour groups (the palette colours live in the page, not in the script, and stay as they are)
+  //   pseed          | (none)                                            | the old designs have their own seeds, boardSeed stays in the header
+  // Values are clamped to the pattern slider's own [min:step:max]. Everything else of the old design (cell, tile, wave, ...) has no pattern counterpart.
+  var CARRY = { width: [], height: [], gap: [], base: [], rise: ['amp', 'relief'], top: [], colours: [] };
+  function carry(old, txt) {
+    Object.keys(CARRY).forEach(function (k) {
+      var v = numLet(old, k);
+      CARRY[k].forEach(function (a) { if (v == null) v = numLet(old, a); });
+      if (v == null) return;
+      txt = txt.replace(new RegExp('^(let[ \\t]+' + k + '[ \\t]*=[ \\t]*)(-?[\\d.]+)(.*)$', 'm'), function (m0, p1, p2, p3) {
+        var r = /\[(-?[\d.]+):[\d.]+:(-?[\d.]+)\]/.exec(p3);
+        return p1 + (r ? clamp(v, +r[1], +r[2]) : v) + p3;
+      });
+    });
+    return txt;
+  }
+
   function mount(el2d, elProps, host) {
     var alive = true, spec = null, cur = 'height', tool = 'select', sel = null;
     var draft = null, bdraft = null, ruler = null, mouse = null, drag = null, spaceDown = false;
@@ -154,7 +195,8 @@ var PGPanel = (function () {
       tmr = 0;
       // keep the user's sliders: regenerate on top of the current script when it is already a pattern design
       var cur0 = host.getScript(), b = board();
-      lastTxt = PG.script(spec, typeof cur0 === 'string' && PG.parse(cur0) && /^const pspec = /m.test(cur0) ? cur0 : { width: b.w, height: b.h });
+      if (typeof cur0 === 'string' && PG.parse(cur0) && /^const pspec = /m.test(cur0)) lastTxt = PG.script(spec, cur0);
+      else lastTxt = carry(cur0 || '', PG.script(spec, headerOf(cur0) || { width: b.w, height: b.h })); // Create pattern design: keep the board and the left-panel values
       var ep = PG.parse(lastTxt); lastEcho = ep ? JSON.stringify(norm(ep)) : ''; // what the host will hand back to load()
       var m = modeInfo(spec.mode);
       host.setScript(lastTxt, 'Pattern: ' + (m ? m.label : spec.mode));
@@ -188,7 +230,8 @@ var PGPanel = (function () {
       renderAll(); redraw();
     }
     function onScript() {
-      var t = host.getScript();
+      var t = host.getScript(), fh = refs.grad && refs.grad.querySelector('[data-act=flowhint]');
+      if (fh) fillFlow(fh);
       if (t === lastTxt) return;
       load(PG.parse(t));
     }
@@ -359,6 +402,16 @@ var PGPanel = (function () {
       renderGrad(); renderStyle(); renderMode(); renderBoard(); renderBound(); renderPresets();
       syncTools();
     }
+    // Angle / Fluidity are flattened by the Generator's surface smoothing while "Tops follow one surface" (topFlow) is above 0
+    function fillFlow(e) {
+      var f = host.getVar ? host.getVar('topFlow') : null;
+      e.textContent = ''; e.hidden = !((cur === 'angle' || cur === 'fluidity') && f != null && f > 0);
+      if (e.hidden) return;
+      e.appendChild(document.createTextNode('Tops follow one surface is on: lower it in Shape > Top surface to see this effect. '));
+      var a = h('button', 'pgp-link', 'Set to 0', { type: 'button', 'data-act': 'flow0' });
+      a.onclick = function () { host.setVar('topFlow', 0); };
+      e.appendChild(a);
+    }
     function tabInfo() { return TABS.filter(function (t) { return t.k === cur; })[0]; }
     function disp(v) { var T = tgt(); return cur === 'angle' ? T.min + v * (T.max - T.min) : v; }
     function undisp(d) { var T = tgt(); return cur === 'angle' ? (d - T.min) / ((T.max - T.min) || 1) : d; }
@@ -376,6 +429,7 @@ var PGPanel = (function () {
         tabs.appendChild(x);
       });
       b.appendChild(tabs);
+      var fh = h('div', 'pgp-flow', null, { 'data-act': 'flowhint', role: 'note' }); fillFlow(fh); b.appendChild(fh);
       b.appendChild(tog('on', 'Affects ' + ti.l.toLowerCase(), T.on, function (v) { mutate(function () { T.on = v; }, 'on' + cur); }));
       var angle = cur === 'angle', hi = angle ? 90 : 1, st = angle ? 1 : .01;
       b.appendChild(row('min', angle ? 'Min angle (°)' : 'Min', 0, hi, st, T.min, function (v) { mutate(function () { T.min = v; }, 'min' + cur); }));

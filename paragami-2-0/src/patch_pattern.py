@@ -10,6 +10,9 @@ What it writes (each block sits between markers, so a re-run only refreshes them
   3. panel.css as <style id="pg-panel-css"> before </head>
   4. panel.js as <script id="pg-panel"> and the mount code <script id="pg-mount"> before </body>
   5. design 'Pattern' (in ae), its picker group (Ft) and first-run start design
+  6. layout: the Effects and Print tabs leave the left rail (it keeps Shape / Board / Colour); their panels become hidden source
+     holders (#pgx-src-fx / #pgx-src-print) that mount.js moves into two right-column sections; the Draw view and the model chip
+     open those sections through window.__pgSec instead of the removed tabs
 """
 import os, re, sys
 
@@ -101,6 +104,31 @@ def main():
     if ':xe("Pattern")}' not in s:
         i = once(s, ':xe("Ripple")}', 'first-run design')
         s = s[:i] + ':xe("Pattern")}' + s[i + len(':xe("Ripple")}'):]
+
+    # 6. left rail = Shape, Board, Colour; Effects and Print live in the right column (see mount.js)
+    def swap(s, old, new, what):
+        if new in s:
+            return s
+        once(s, old, what)
+        return s.replace(old, new)
+
+    def drop_tab(s, tid):
+        a = s.find('<button type="button" role="tab" id="pt-%s"' % tid)
+        if a < 0:
+            return s
+        b = s.index('</button>\n', a) + len('</button>\n')
+        return s[:a] + s[b:]
+    s = drop_tab(drop_tab(s, 'fx'), 'print')
+    s = swap(s, '<div class="pp" id="pp-fx" role="tabpanel" aria-labelledby="pt-fx" hidden>',
+             '<div id="pgx-src-fx" hidden><b class="cnt" id="fxn" hidden></b>', 'Effects panel')
+    s = swap(s, '<div class="pp" id="pp-print" role="tabpanel" aria-labelledby="pt-print" hidden>',
+             '<div id="pgx-src-print" hidden><b class="cnt warn" id="prn" hidden>!</b>', 'Print panel')
+    s = swap(s, '<div class="ptabs" role="tablist" aria-label="Control sections">',
+             '<!-- Left rail: Shape, Board, Colour. A future "Part shape" tab is one more button (id pt-x, data-t="x") plus one more .pp panel (id pp-x) here; the tab code reads every .ptabs [role=tab]. Effects and Print live in the right column. -->\n'
+             '<div class="ptabs" role="tablist" aria-label="Control sections">', 'tab rail')
+    s = swap(s, '.ptabs{flex:none;display:grid;grid-template-columns:repeat(5,1fr)', '.ptabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr)', 'tab rail columns')
+    s = swap(s, 'Pe("fx");const e=u("#sec-att")', 'window.__pgSec("fx");const e=u("#sec-att")', 'Draw view -> Effects')
+    s = swap(s, 'u("#mchip").onclick=()=>{Pe("print"),u("#pt-print").focus()}', 'u("#mchip").onclick=()=>window.__pgSec("print")', 'model chip -> Print')
 
     if '--check' in sys.argv:
         sys.exit(0 if s == orig else 1)

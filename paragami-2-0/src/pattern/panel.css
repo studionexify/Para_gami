@@ -61,3 +61,12 @@
 .pgp-card:focus-visible,.pgp-tab:focus-visible,.pgp-tb .btn:focus-visible{outline:2px solid var(--acc,#7aa3e8);outline-offset:1px}
 #pgcol:focus{outline:none}
 .pgp-badge{display:inline-block;margin-left:6px;padding:0 5px;border-radius:8px;background:var(--pri,#e87d0d);color:#fff;font-size:10px;font-weight:600;line-height:15px}
+.pgp-flow{margin:0 0 4px;padding:3px 6px;border-radius:3px;background:var(--field,var(--pane2));color:var(--mute);font-size:11px;line-height:1.35}
+.pgp-flow[hidden]{display:none}
+.pgp-link{padding:0;border:0;background:none;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}
+/* Effects and Print sections moved here from the left rail (mount.js). Same details.sec markup as the pattern sections. */
+.pgx>summary>.cnt,html[data-theme] .pgx>summary>.cnt{min-width:14px;height:14px;padding:0 4px;border-radius:7px;background:var(--pri,#e87d0d);color:#111;font-size:10px;font-weight:700;line-height:14px;text-align:center}
+.pgx>summary>.cnt[hidden],html[data-theme] .pgx>summary>.cnt[hidden]{display:none}
+.pgx>summary>.cnt.warn,html[data-theme] .pgx>summary>.cnt.warn{background:#d97706}
+.pgx>.in>.note{margin:0 0 6px}
+.pgx .blk+.blk{margin-top:8px}
