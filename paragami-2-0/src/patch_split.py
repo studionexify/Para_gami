@@ -1,0 +1,28 @@
+import re
+W='/tmp/claude-0/s/332193745801/scratchpad/work/'; R='/home/user/Para_gami/paragami-2-0/'
+def rep(s,a,b):
+    assert s.count(a)==1,(s.count(a),a[:70]); return s.replace(a,b)
+# ---------------- root ----------------
+s=open(W+'base2_root.html').read()
+s=rep(s,'C.scale.set(r*.34*T.width/640,r*.34*112/640,1)','C.scale.set(r*.26*T.width/640,r*.26*112/640,1)')
+s=rep(s,'title="Design new patterns and generators">Pattern lab</button>','title="Design new patterns and generators">Pattern lab</button><button class="btn" id="msplit" type="button" aria-pressed="false" title="Pattern lab and Generator side by side, kept in sync">Split view</button><button class="btn" id="livebtn" type="button" aria-pressed="true" title="On: edits in either side update the other. Off: the two stay independent.">Live sync</button>')
+s=rep(s,'u("#photorow").hidden=!(/\\bphoto\\s*\\(/.test(M.value.replace(/\\/\\/.*$/gm,""))||o.boardShape==="photo")','u("#photorow").hidden=!(/\\bphoto\\s*\\(/.test(M.value.replace(/\\/\\/.*$/gm,"").replace(/function pimg[^}]*\\}/,""))||/pimg\\(x, ?y, ?L\\d/.test(M.value)||o.boardShape==="photo")')
+s=rep(s,'<iframe class="lab" id="labf" title="Pattern lab"></iframe>','<iframe class="lab" id="labf" title="Pattern lab"></iframe>\n<div id="splitter" role="separator" aria-orientation="vertical" aria-label="Drag to resize the lab and the Generator" tabindex="0"></div>')
+BLK=r'''const SPL={on:!1,live:!0,last:""},lf=u("#labf"),lsrc=location.pathname.includes("/generator/")?"../paragami2/index.html?emb=1":"paragami2/index.html?emb=1",lpost=m=>{try{lf.contentWindow&&lf.contentWindow.postMessage(m,"*")}catch{}},Sp=on=>{if(on===SPL.on)return;SPL.on=on;const b=document.body;b.classList.toggle("splitm",on);u("#msplit").setAttribute("aria-pressed",on);if(on){b.classList.remove("labm");u("#mgen").setAttribute("aria-pressed","false");u("#mlab").setAttribute("aria-pressed","false");SPL.last="";const go=()=>lpost({p2split:SPL.live,p2pad:0});lf.addEventListener("load",()=>SPL.on&&go(),{once:!0});lf.src?go():lf.src=lsrc}else{lpost({p2split:!1});u("#mgen").setAttribute("aria-pressed","true")}requestAnimationFrame(()=>{dispatchEvent(new Event("resize"));$&&$.draw()})};
+addEventListener("message",e=>{const d=e.data,p=d&&d.p2live;if(!p||e.source!==lf.contentWindow||!SPL.on||!SPL.live||typeof p.code!="string"||typeof p.name!="string"||p.code===M.value)return;SPL.last=p.code;const nm=p.name.slice(0,60);ae[nm]=p.code;V=nm;u("#pname").textContent=nm;M.value=p.code;ot="";at=0;ee()});
+{const pd=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value");let tm;Object.defineProperty(M,"value",{configurable:!0,get(){return pd.get.call(this)},set(v){pd.set.call(this,v);SPL.on&&SPL.live&&(clearTimeout(tm),tm=setTimeout(()=>{const c=pd.get.call(M);c!==SPL.last&&lpost({p2sync:{code:c}})},300))}})}
+u("#livebtn").onclick=()=>{SPL.live=!SPL.live;u("#livebtn").setAttribute("aria-pressed",SPL.live);lpost({p2split:SPL.live})};
+{const sp=u("#splitter");let raf=0;const fit=()=>{raf||(raf=requestAnimationFrame(()=>{raf=0;dispatchEvent(new Event("resize"))}))};sp.onpointerdown=ev=>{sp.setPointerCapture(ev.pointerId);sp.classList.add("on");lf.style.pointerEvents="none"};sp.onpointermove=ev=>{if(!sp.classList.contains("on"))return;document.body.style.setProperty("--sw",Math.round(Math.min(innerWidth*.7,Math.max(innerWidth*.25,ev.clientX)))+"px");fit()};sp.onpointerup=()=>{sp.classList.remove("on");lf.style.pointerEvents="";fit()};sp.onkeydown=ev=>{const k=ev.key==="ArrowLeft"?-40:ev.key==="ArrowRight"?40:0;if(k){const w=lf.getBoundingClientRect().width+k;document.body.style.setProperty("--sw",Math.round(Math.min(innerWidth*.7,Math.max(innerWidth*.25,w)))+"px");fit()}}}
+'''
+s=rep(s,'u("#mgen").onclick=()=>Xe(!1),u("#mlab").onclick=()=>Xe(!0),addEventListener(',BLK+';u("#mgen").onclick=()=>{Sp(!1),Xe(!1)},u("#mlab").onclick=()=>{Sp(!1),Xe(!0)},u("#msplit").onclick=()=>Sp(!SPL.on),addEventListener(')
+open(R+'index.html','w').write(s)
+# ---------------- lab ----------------
+s=open(W+'base2_lab.html').read()
+LB=r'''let __live=!1,__last="";const __vars=()=>{const mp=new Map;for(const[t,l,,,s]of le){if(t==="colour"){mp.set("colourBy",[m.colour,"mode"]);mp.set("colours",[m.colour,"n"]);continue}for(const r of s)mp.set(D[t][r[0]],[m[t],r[0]]);t==="board"&&mp.set("boardOutline",[m.board,"outline"])}m.layers.filter(t=>t.on).forEach((t,i)=>{const l=i+1;mp.set(`L${l}_w`,[t,"w"]);mp.set(`L${l}_blend`,[t,"blend"]);for(const r of v[t.type].p)mp.set(`L${l}_${r[0]}`,[t.p,r[0]])});return mp},__apply=code=>{const mp=__vars();let n=0;for(const ln of code.split("\n")){const g=ln.match(/^let (\w+) = (.+?); \/\/ \[/);if(!g)continue;const tg=mp.get(g[1]);if(!tg)continue;let val;try{val=JSON.parse(g[2])}catch{continue}if(g[1]==="boardOutline"&&val===String(m.board.outline||Ne))continue;if(tg[0][tg[1]]!==val){tg[0][tg[1]]=val;n++}}return n};
+window.__out=()=>{if(!__live||!me)return;let code;try{code=B(m,$||"Untitled")}catch{return}if(code===__last)return;__last=code;parent.postMessage({p2live:{name:String($||"Untitled").trim(),code}},"*")};
+addEventListener("message",e=>{if(!me||e.source!==parent||!e.data)return;const d=e.data;if("p2split"in d){__live=!!d.p2split;document.body.classList.toggle("sp-on",__live);__last="";__live&&window.__out()}if(d.p2sync&&typeof d.p2sync.code=="string"&&__live&&__apply(d.p2sync.code)){F(),Y();try{__last=B(m,$||"Untitled")}catch{}Z()}});
+'''
+s=rep(s,'c("#mut").oninput=()=>H(c("#mut"))',LB+'c("#mut").oninput=()=>H(c("#mut"))')
+s=rep(s,'be=()=>{c("#undo").disabled=O.length<2,c("#redo").disabled=!J.length}','be=()=>{c("#undo").disabled=O.length<2,c("#redo").disabled=!J.length,window.__out&&window.__out()}')
+open(R+'paragami2/index.html','w').write(s)
+print('ok')

@@ -4,7 +4,7 @@ const { open } = require('./pw_helper.cjs'); const W = '/tmp/claude-0/s/33219374
   await lab.page.waitForFunction(() => window.__p2 && window.__p2.data, null, { timeout: 30000 });
   const code = await lab.page.evaluate(() => { const S = window.__p2.STARTS; const p = Array.isArray(S) ? S.find(s => /Halftone plate/.test(JSON.stringify(s).slice(0,80))) : S['Halftone plate']; return window.__p2.compile(structuredClone(p.rec || p), 'Halftone plate'); });
   await lab.browser.close();
-  const { browser, page, errors } = await open(W + 'root_new.html');
+  const { browser, page, errors } = await open('/home/user/Para_gami/paragami-2-0/index.html');
   await page.waitForTimeout(2500);
   await page.click('#side'); await page.waitForTimeout(300);
   await page.fill('#code', code); await page.waitForTimeout(6000);
