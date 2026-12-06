@@ -1,6 +1,10 @@
 const { run } = require('./harness.cjs'); const fs = require('fs');
-const earcut = require('./node/node_modules/earcut');
-const eng = fs.readFileSync('engine_p.js', 'utf8');
+const path = require('path');
+// earcut ships with three.js tooling; point PG_NODE_MODULES at a node_modules folder that has it.
+const earcut = require((process.env.PG_NODE_MODULES || '/tmp/claude-0/s/332193745801/scratchpad/work/node/node_modules') + '/earcut');
+// the Generator's engine text, straight from the page
+const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+const eng = html.match(/<script type="text\/plain" id="engine">([\s\S]*?)<\/script>/)[1];
 function tris(p, fi) {   // same logic as the Generator's _e()
   const f = p.F[fi], out = [];
   const hasH = p.H && p.H[fi];
@@ -57,3 +61,4 @@ for (const t of tilings) for (const edge of ['inside', 'centre', 'trim']) for (c
   }
 }
 console.log('pieces checked', total, 'with holes', withHoles, 'failures', fails.length); console.log(fails.slice(0, 8));
+console.log(fails.length || !total ? 'FAILURES' : 'ALL OK'); if (fails.length || !total) process.exitCode = 1;

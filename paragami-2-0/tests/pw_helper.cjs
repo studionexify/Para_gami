@@ -1,13 +1,14 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
-const NODE = '/tmp/claude-0/s/332193745801/scratchpad/work/node/node_modules';
+// three.js / earcut are fetched from a CDN by the page; tests serve them from a local node_modules (set PG_NODE_MODULES).
+const NODE = process.env.PG_NODE_MODULES || '/tmp/claude-0/s/332193745801/scratchpad/work/node/node_modules';
 const MAP = {
   'three@0.147.0/build/three.min.js': NODE + '/three/build/three.min.js',
   'three@0.147.0/examples/js/controls/OrbitControls.js': NODE + '/three/examples/js/controls/OrbitControls.js',
   'earcut@2.2.4/dist/earcut.min.js': NODE + '/earcut/dist/earcut.min.js',
 };
 async function open(file, opts = {}) {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const errors = [];

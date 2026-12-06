@@ -1,7 +1,7 @@
 const MN=async(page,m,i)=>{await page.click('#menus .mn:nth-child('+m+') .mb');await page.click('#menus .mn:nth-child('+m+') .mp button:has-text("'+i+'")')};
 const VIEW={'#side':'Script panel','#guide':'Print guide','#theme':'Switch Blender'};
 const clk=async(page,id,o)=>VIEW[id]?MN(page,3,VIEW[id]):page.click(id,o);
-const { open } = require('./pw_helper.cjs'); const W='/tmp/claude-0/s/332193745801/scratchpad/work/'; const R='/home/user/Para_gami/paragami-2-0/';
+const { open } = require('./pw_helper.cjs'); const R=require('path').resolve(__dirname,'..')+'/';
 let fails=0; const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m); if(!c){fails++;process.exitCode=1}};
 const clean=e=>e.filter(x=>!/ERR_FAILED/.test(x));
 async function sweep(page,scope,label){
@@ -28,15 +28,14 @@ async function sweep(page,scope,label){
  await page.click('#dlzip'); await page.waitForTimeout(150); ok(await page.evaluate(()=>!document.getElementById('xm').hidden),'export menu opens'); await page.keyboard.press('Escape');
  await clk(page,'#side'); await page.waitForTimeout(200); ok(await page.evaluate(()=>document.querySelector('.ws.side')!==null),'Script drawer opens'); await clk(page,'#side');
  ok(clean(errors).length===0,'generator: no page errors '+JSON.stringify(clean(errors))); await browser.close();
- // ---- Lab
- ({browser,page,errors}=await open(R+'paragami2/index.html')); await page.setViewportSize({width:1600,height:950}); await page.waitForFunction(()=>window.__p2&&window.__p2.data,null,{timeout:30000});
- for(const t of ['layers','relief','board','colour','cut']){ await page.click('#pt-'+t); await page.waitForTimeout(150);
-   await page.evaluate(()=>{for(const d of document.querySelectorAll('.pp:not([hidden]) details'))d.open=true});
-   await sweep(page,'.pp:not([hidden])','lab tab '+t); }
- for(const id of ['#v3d','#vtop','#rand','#dice','#undo','#redo','#play','#play','#side','#side','#litter']){ try{await page.click(id,{timeout:2500})}catch(e){ok(false,'click lab '+id)} await page.waitForTimeout(300); }
- const startOpts=await page.$$eval('#start option',o=>o.map(x=>x.value)); let good=0; for(const v of startOpts.slice(0,12)){ await page.selectOption('#start',v).catch(()=>{}); await page.waitForTimeout(500); if(await page.evaluate(()=>window.__p2.data&&window.__p2.data.blocks&&window.__p2.data.blocks.length>0))good++; }
- ok(good>=startOpts.slice(0,12).length-1,'lab start recipes build ('+good+'/'+Math.min(12,startOpts.length)+')');
- await page.click('#save'); await page.waitForTimeout(300); await page.click('#side'); await page.waitForTimeout(300); ok(await page.evaluate(()=>document.querySelectorAll('#lib li').length>0),'Save adds to the library');
- ok(clean(errors).length===0,'lab: no page errors '+JSON.stringify(clean(errors))); await browser.close();
+ // ---- every built-in design builds
+ ({browser,page,errors}=await open(R+'index.html')); await page.setViewportSize({width:1600,height:950}); await page.waitForTimeout(3000);
+ const names=await page.evaluate(()=>window.__paragami.presets()); const bad=[];
+ for(const n of names){ await page.evaluate(n=>window.__paragami.load(n),n);
+  await page.waitForFunction(()=>document.getElementById('busy').textContent==='',null,{timeout:60000});
+  const r=await page.evaluate(()=>({n:window.__paragami.data&&window.__paragami.data.blocks?window.__paragami.data.blocks.length:0,err:document.getElementById('err').textContent,name:document.getElementById('pname').textContent}));
+  if(!(r.n>0)||r.err||r.name!==n) bad.push(n+' '+JSON.stringify(r)); }
+ ok(names.length>=49&&!bad.length,'all '+names.length+' designs build'+(bad.length?': '+bad.join('; '):''));
+ ok(clean(errors).length===0,'designs: no page errors '+JSON.stringify(clean(errors))); await browser.close();
  console.log(fails?('FAILURES: '+fails):'ALL OK');
 })().catch(e=>{console.error(e);process.exit(1)});
