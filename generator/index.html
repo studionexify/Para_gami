@@ -117,6 +117,9 @@ body.labm .bar{position:absolute;top:0;left:0;z-index:30;border-bottom:0;backgro
 .xm button:hover,.xm button:focus-visible{background:var(--pane2)}
 .xm b{display:inline-block;min-width:42px}
 .xm .ps{display:flex;align-items:center;gap:6px;margin:2px 8px 4px;font-size:12px}.xm .ps select,.xm .ps input{font:inherit;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:var(--pane)}.xm .ps input{width:44px}
+.pcv svg{width:100%;height:auto;display:block;background:var(--pane2);border:2px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+.pcv svg circle{cursor:grab}.pcr{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:11.5px}.pcr label{display:flex;gap:4px;align-items:center;flex:1}.pcr input{width:100%;min-width:0;height:26px;border:2px solid var(--line);border-radius:7px;padding:0 5px;background:var(--pane2)}
+.pcb{height:26px;padding:0 9px;border:2px solid var(--line);border-radius:999px;background:var(--card);font-size:11.5px;font-weight:600}.pcb[aria-pressed=true]{background:#bbf7d0;border-color:#16a34a}
 .psel{grid-column:1/-1;display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin-top:2px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:3px 8px 3px 4px;font-size:12px;font-weight:600;text-align:left}
 .psel .pth{width:44px;height:34px;flex:none;border-radius:6px;background:var(--card);overflow:hidden;display:grid;place-items:center}.psel .pth svg,.pgal .th svg{width:100%;height:100%}
 .psel span{flex:1}.psel::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
@@ -746,7 +749,7 @@ function __label(V,F,b,id,disp,zlo){if(zlo<__NUM+1.2)return null;
       if(fh.length)out[F.length]=fh;F.push(__rg(m+k,k).reverse())}
     return out}
   return null}
-function block(c,o={},__i){if(__out.length>=6000)throw new Error("More than 6000 blocks: raise the cell size or shrink the board");
+function block(c,o={},__i){if(__PO&&__i==null)return __asPart(c,o,"block");if(__out.length>=6000)throw new Error("More than 6000 blocks: raise the cell size or shrink the board");
   const src=c&&(c.poly||c);if(!Array.isArray(src)||src.length<3)throw new Error("block() needs a cell, or {poly:[[x,y],…]} with 3+ points");
   let p=src.map(q=>[+q[0],+q[1]]);if(p.some(q=>!isFinite(q[0])||!isFinite(q[1])))throw new Error("block(): polygon has a non-number point");
   if(__area(p)<0)p.reverse();p=__clean(p);if(p.length<3||!__convex(p))throw new Error("block(): the footprint must be a convex polygon");
@@ -784,7 +787,7 @@ function __bsg(rows,closed,su,sv){const n=rows[0].length,dv=min(3,rows.length-1)
 // the closed curve's own start point (where STEP puts its vertex)
 const __c0=P=>[0,1,2].map(c=>(P[0][c]+4*P[1][c]+P[2][c])/6);
 const __L=[]; // loft recipes, kept so the clearance pass can rebuild a piece
-function loft(c,o={}){if(__out.length>=6000)throw new Error("More than 6000 pieces: raise the cell size or shrink the board");
+function loft(c,o={}){if(__PO)return __asPart(c,o,"loft");if(__out.length>=6000)throw new Error("More than 6000 pieces: raise the cell size or shrink the board");
   let b;try{b=__loft(c,o,1,1,__out.length+1)}catch(e){if(c&&c.src&&/too small|pinches/.test(e.message))return;throw e}__L.push({i:__out.length,c,o,f:1,s:1});__out.push(b);return b.id}
 // f: 1 as written … 0 a straight stalk no wider than its foot; sc scales the foot circle
 // footing: "morph" grows from the whole cell (inset by gap/2) into the round stalk, "plate" stands the stalk on a cell-shaped slab, "round" is a bare round foot
@@ -901,9 +904,21 @@ function __loft(c,o,f,sc,id){
 // ---- part: one general element. A cross-section outline rises from a cell-shaped foot along a side profile to its top (top 0 = a point),
 // leaning, curling and twisting on the way. It may be hollow (open-top or a closed shell, the wall thickness changing from bottom to top,
 // with inner steps), and a flat top may be carved (grooves, dishes, ridges, contours) so tiles join into endless walls. ----
-const __P=[];
+const __P=[];let __PO=null;
+// useParts(PART): every block(), loft() and terrace() the design makes becomes part() on the same cell, keeping its height, lean and colour
+function useParts(o){__PO=o&&typeof o==="object"?o:null}
+function __asPart(c,o,kind){const P=__PO;let cell=c&&(c.poly||(Array.isArray(c)?c:null))?c:ngon(16,max(+o.r||10,3)*1.25,+(c&&c.x)||0,+(c&&c.y)||0);
+  let h,lx=0,ly=0;if(kind==="terrace")h=max(1,round(+o.levels||5))*max(+o.step||3,1.6);else h=+(o.h==null?(kind==="loft"?30:20):o.h);
+  if(kind==="block"&&o.shift){lx=+o.shift[0]||0;ly=+o.shift[1]||0}if(kind==="loft"&&o.lean){lx=+o.lean[0]||0;ly=+o.lean[1]||0}
+  const dl=hypot(lx,ly)/max(h,1),pl=+P.lean||0;
+  return part(cell,Object.assign({},P,{h:h*(+P.height||1),gap:o.gap==null?1:o.gap,group:o.group,lean:dl>0?dl+pl*.5:pl,dir:dl>0?atan2(ly,lx)*180/PI:(+P.dir||30),slant:+P.slant||0}))}
 const __PSH=["circle","cell","triangle","square","pentagon","hexagon","octagon","star","cross","flower","gear","leaf","drop","onion","heart","blade","bean","squircle","wavy","blob","shard"];
-const __PPR=["straight","dome","flare","s-curve","waist","bulb","bell","chamfer","pillow","stepped","column"];
+const __PPR=["straight","dome","flare","s-curve","waist","bulb","bell","chamfer","pillow","stepped","column","custom"];
+// a profile drawn as points [scale, height share]: joined straight, or by a smooth Catmull-Rom curve (the app's profile graph draws the same curve)
+function __pcurve(P,mode,s){let i=0;while(i<P.length-2&&s>P[i+1][1])i++;const a=P[i],b=P[i+1],t=clamp((s-a[1])/((b[1]-a[1])||1));if(mode==="straight")return lerp(a[0],b[0],t);
+  const p0=(P[i-1]||a)[0],p1=a[0],p2=b[0],p3=(P[i+2]||b)[0],t2=t*t,t3=t2*t;return max(0,.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3))}
+function __pts(v,T){let P=v;if(typeof P==="string")P=P.trim().split(/\s+/).map(q=>q.split(",").map(Number));if(!Array.isArray(P))P=[];
+  P=P.filter(q=>q&&isFinite(q[0])&&isFinite(q[1])).map(q=>[clamp(+q[0],0,1.5),clamp(+q[1])]).sort((a,b)=>a[1]-b[1]);if(P.length<2)P=[[1,0],[T,1]];P[0][1]=0;P[P.length-1][1]=1;return P}
 const __PCV=["none","arcs","circle","triangle","cross","ripple","ridges","waves","drips","dimples","scales","contours"];
 // the repeat mark: a design that tiles edge to edge (the preview shows its neighbours)
 function seamless(on=1){__TILE=on?1:0}
@@ -964,14 +979,14 @@ function __part(c,o,id){const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw
   const G={straight:s=>lerp(1,T,s),dome:s=>T+(1-T)*sqrt(max(0,1-s*s)),flare:s=>T+(1-T)*(1-s)*(1-s),"s-curve":s=>lerp(1,T,smoothstep(0,1,s)),
     waist:s=>lerp(1,T,s)*(1-.6*bul*sin(PI*s)),bulb:s=>lerp(1,T,s)*(1+.45*bul*sin(PI*s)),bell:s=>T+(1-T)*pow(1-pow(s,1.4),2+2*bul),
     chamfer:s=>{const c=.1+.4*bul;return s<1-c?1:lerp(1,T,(s-1+c)/c)},pillow:s=>s<.35?1:T+(1-T)*sqrt(max(0,1-pow((s-.35)/.65,2))),
-    column:s=>s<.7?1:T+(1-T)*sqrt(max(0,1-pow((s-.7)/.3,2))),stepped:s=>lerp(1,T,min(stp-1,floor(s*stp))/(stp-1))},gOf=G[pr];
+    column:s=>s<.7?1:T+(1-T)*sqrt(max(0,1-pow((s-.7)/.3,2))),custom:(CP=>s=>__pcurve(CP,o.curveMode==="straight"?"straight":"curve",s))(__pts(o.curve,T)),stepped:s=>lerp(1,T,min(stp-1,floor(s*stp))/(stp-1))},gOf=G[pr];
   const Lx=lean*h*cos(dir),Ly=lean*h*sin(dir),cd=cv==="none"||hol!=="solid"?0:min(max(num(o.carveDepth,3,"carveDepth"),0),h*.6),cdir=cos(dir),sdir=sin(dir);
   const ringAt=s=>{const gv=gOf(s),e=pow(s,curl),px=cx+Lx*e,py=cy+Ly*e,w=morph>0?smoothstep(0,morph,s):1,a=turn+tw*s,ca=cos(a),sa=sin(a),q=1-rdg*s,zc=s*h,sl=slant*s*s;
     return{s,p:[px,py,zc],pts:U0.map((u,i)=>{const X=u[0]*k*gv,Y=u[1]*q*k*gv;let x=px+X*ca-Y*sa,y=py+X*sa+Y*ca;const f=Fo[i];x=lerp(f[0]+px-cx,x,w);y=lerp(f[1]+py-cy,y,w);
       return[x,y,zc-sl*((x-px)*cdir+(y-py)*sdir)]})}};
   // samples up the side; stepped profiles get two rings per step (a ledge)
   let SS=[];if(pr==="stepped"){for(let j=0;j<stp;j++){SS.push(j/stp);SS.push((j+1)/stp-1e-4)}SS.push(1)}
-  else{const M=(pr==="straight"&&!tw&&!lean&&!morph)?2:(dr?6:12)+(tw||curl!==1?6:0);for(let j=0;j<=M;j++)SS.push(j/M)}
+  else{const M=(pr==="straight"&&!tw&&!lean&&!morph)?2:(dr?6:12)+(tw||curl!==1||pr==="custom"?(dr?4:10):0);for(let j=0;j<=M;j++)SS.push(j/M)}
   const R=SS.map(ringAt),M=R.length-1,top=R[M],rT=k*gOf(1);
   const apex=rT<.35;
   // carve: a relief cut into a flat top, from the cell's own corners (tile motifs) or from board coordinates (they run on across every tile)
@@ -1087,7 +1102,7 @@ function __slab1(o={}){if(__out.length>=6000)throw new Error("More than 6000 pie
   __X.add(__out.length);__out.push({id,group:g,lab:H?f0:0,zone:0,V:V.map(W).flat(),F,H,nolab:__NUM>0&&!H,foot,B:BR,sm:1});return id}
 // terrace: one stepped piece like stacked contour plates. Level k (0 on the board) has outline r(a, k, R) mm from the cell centre at angle a (radians),
 // R being the room in the cell; each level is step mm tall and at least 0.6 mm inside the one below, and the piece stays in its cell, so terraces never touch.
-function terrace(c,o={}){if(__out.length>=6000)throw new Error("More than 6000 pieces: raise the cell size or shrink the board");
+function terrace(c,o={}){if(__PO)return __asPart(c,o,"terrace");if(__out.length>=6000)throw new Error("More than 6000 pieces: raise the cell size or shrink the board");
   const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw new Error("terrace(): option "+k+" is not a number");return v};
   const src=c&&(c.poly||(Array.isArray(c)?c:null));if(!src||src.length<3)throw new Error("terrace() needs a cell from grid(), or {poly:[[x,y],…]}");
   let p=src.map(q=>[+q[0],+q[1]]);if(__area(p)<0)p.reverse();const[cx,cy]=__centroid(p);
@@ -1317,8 +1332,8 @@ surface({ flow: topFlow, smooth: topSmooth, ripple: topRipple, pattern: topPatte
 `;
 // ---- part designer: starting parts (each sets the Part, Walls and Carve settings), the shared settings block, and two design templates ----
 const PSH='circle,cell,triangle,square,pentagon,hexagon,octagon,star,cross,flower,gear,leaf,drop,onion,heart,blade,bean,squircle,wavy,blob,shard',
-  PPR='straight,dome,flare,s-curve,waist,bulb,bell,chamfer,pillow,stepped,column',PCV='none,arcs,circle,triangle,cross,ripple,ridges,waves,drips,dimples,scales,contours';
-const PBASE={partOutline:'circle',partProfile:'straight',partTop:0,partHeight:1,partLean:.3,partCurl:1,partTwist:0,partSlant:0,partSize:1,partMorph:.25,partLobes:5,partSharp:.5,
+  PPR='straight,dome,flare,s-curve,waist,bulb,bell,chamfer,pillow,stepped,column,custom',PCV='none,arcs,circle,triangle,cross,ripple,ridges,waves,drips,dimples,scales,contours';
+const PBASE={partOutline:'circle',partProfile:'straight',partCurve:'1,0 0.9,0.35 0.6,0.75 0.3,1',partCurveMode:'curve',partTop:0,partHeight:1,partLean:.3,partCurl:1,partTwist:0,partSlant:0,partSize:1,partMorph:.25,partLobes:5,partSharp:.5,
   partAspect:1,partTurn:0,partAlign:1,partBulge:.4,partSteps:4,partRidge:0,partRound:.3,partSurface:'smooth',
   partHollow:'solid',partWall:1.6,partWallTop:1.2,partWallCurve:1,partDepth:.8,partFloor:2,partTerraces:0,partCarve:'none',partCarveDepth:3,partCarveSize:40,partCarveWidth:.18};
 const TILEB={partOutline:'cell',partTop:1,partHeight:.4,partLean:0,partMorph:0,partRound:.15,partCarveDepth:3};
@@ -1378,15 +1393,15 @@ const STARTERS={
   'Coral tube':{partOutline:'wavy',partLobes:6,partSharp:.7,partTop:1.05,partHollow:'open',partDepth:.85,partLean:.6,partCurl:1.6,partSize:.7},
   'Custom':{}};
 // settings the current part ignores stay out of sight
-const PREL={partLobes:v=>/^(star|flower|gear|wavy|shard)$/.test(v.partOutline),partSharp:v=>!/^(circle|cell|triangle|square|pentagon|hexagon|octagon|blade|squircle|heart)$/.test(v.partOutline),
+const PREL={partCurve:()=>false,partCurveMode:()=>false,partLobes:v=>/^(star|flower|gear|wavy|shard)$/.test(v.partOutline),partSharp:v=>!/^(circle|cell|triangle|square|pentagon|hexagon|octagon|blade|squircle|heart)$/.test(v.partOutline),
   partAspect:v=>v.partOutline!=='cell',partTurn:v=>v.partOutline!=='cell',partAlign:v=>v.partOutline!=='cell',partSize:v=>v.partOutline!=='cell',partMorph:v=>v.partOutline!=='cell'&&v.partProfile!=='stepped',
   partSteps:v=>v.partProfile==='stepped',partBulge:v=>/^(waist|bulb|bell|chamfer)$/.test(v.partProfile),
   partWall:v=>v.partHollow!=='solid',partWallTop:v=>v.partHollow!=='solid',partWallCurve:v=>v.partHollow!=='solid',partFloor:v=>v.partHollow!=='solid',
   partDepth:v=>v.partHollow==='open',partTerraces:v=>v.partHollow==='open',
   partCarveDepth:v=>v.partCarve!=='none'&&v.partHollow==='solid',partCarveSize:v=>v.partCarve!=='none'&&v.partHollow==='solid',partCarveWidth:v=>v.partCarve!=='none'&&v.partHollow==='solid'};
-function PARTH(type,over={}){const v=Object.assign({},PBASE,STARTERS[type]||{},over),L=(n,spec,label)=>`let ${n.padEnd(14)} = ${typeof v[n]==='string'?JSON.stringify(v[n]):v[n]}; // [${spec}] ${label}\n`;
-  return'/* [Part] */\n'+`let partType       = ${JSON.stringify(type)}; // [${Object.keys(STARTERS).join(',')}] Starting part\n`+
-    L('partOutline',PSH,'Cross-section')+L('partProfile',PPR,'Side profile')+L('partTop','0:0.05:1.3','Top size (0 = a point)')+L('partHeight','0.2:0.05:3','Height (× the flow height)')+
+function PARTH(type,over={},own=false){const v=Object.assign({},PBASE,STARTERS[type]||{},over),L=(n,spec,label)=>`let ${n.padEnd(14)} = ${typeof v[n]==='string'?JSON.stringify(v[n]):v[n]}; // [${spec}] ${label}\n`;
+  return'/* [Part] */\n'+`let partType       = ${JSON.stringify(type)}; // [${(own?["Design's own"]:[]).concat(Object.keys(STARTERS)).join(',')}] Starting part\n`+
+    L('partOutline',PSH,'Cross-section')+L('partProfile',PPR,'Side profile')+L('partCurve','text','Profile points (scale,height)')+L('partCurveMode','curve,straight','Profile points join')+L('partTop','0:0.05:1.3','Top size (0 = a point)')+L('partHeight','0.2:0.05:3','Height (× the flow height)')+
     L('partLean','0:0.05:1.5','Lean (share of height)')+L('partCurl','0.5:0.1:4','Curl (1 straight, more hooks the tip)')+L('partTwist','-90:5:90','Twist (degrees)')+
     L('partSlant','0:0.05:1.5','Top slant (slope)')+L('partSize','0.3:0.05:1','Size in its cell')+L('partMorph','0:0.05:1','Foot fills the cell (share of height)')+
     L('partLobes','2:1:16','Points, petals or sides')+L('partSharp','0:0.05:1','Outline depth')+L('partAspect','0.1:0.05:1','Width (share of length)')+L('partTurn','0:5:355','Turn (degrees)')+
@@ -1395,7 +1410,7 @@ function PARTH(type,over={}){const v=Object.assign({},PBASE,STARTERS[type]||{},o
     '/* [Walls] */\n'+L('partHollow','solid,open,closed','Hollow (open top or closed shell)')+L('partWall','0.8:0.1:6','Wall at the bottom (mm)')+L('partWallTop','0.8:0.1:6','Wall at the top (mm)')+
     L('partWallCurve','0.3:0.1:3','Wall change (1 = even)')+L('partDepth','0.1:0.05:1','Cavity depth (share of height)')+L('partFloor','0.8:0.1:6','Floor and roof (mm)')+L('partTerraces','0:1:8','Inner steps')+
     '/* [Carve] */\n'+L('partCarve',PCV,'Carved top')+L('partCarveDepth','0:0.5:12','Carve depth (mm)')+L('partCarveSize','8:1:200','Pattern size (mm)')+L('partCarveWidth','0.05:0.01:0.5','Groove width')+
-    `const PART = { shape: partOutline, profile: partProfile, top: partTop, curl: partCurl, twist: partTwist, size: partSize, morph: partMorph, lobes: partLobes, sharp: partSharp,
+    `const PART = { shape: partOutline, profile: partProfile, curve: partCurve, curveMode: partCurveMode, top: partTop, curl: partCurl, twist: partTwist, size: partSize, morph: partMorph, lobes: partLobes, sharp: partSharp,
   aspect: partAspect, turn: partTurn, align: partAlign, bulge: partBulge, steps: partSteps, ridge: partRidge, round: partRound, facets: partSurface,
   hollow: partHollow, wall: partWall, wallTop: partWallTop, wallCurve: partWallCurve, depth: partDepth, floor: partFloor, terraces: partTerraces,
   carve: partCarve, carveDepth: partCarveDepth, carveSize: partCarveSize, carveWidth: partCarveWidth };
@@ -3170,13 +3185,16 @@ for (const [c, k] of cells) {
   const t = 1 - clamp(c.r);
   block(c, { h: base + rise * t * k, top, gap, group: bands(t, colours) });
 }`};
+// designs built from cells (block, loft, terrace) take a part too: "Design's own" keeps their pieces, any other part replaces each one on its cell
+const addParts=c=>!/\b(block|loft|terrace)\(/.test(c)||/let partType\b/.test(c)?c:c.replace(/^([^\n]*\n)/,'$1'+PARTH("Design's own",{},true)+'useParts(partType === "Design\'s own" ? null : { ...PART, height: partHeight, lean: partLean, slant: partSlant });\n');
+for(const k in PRESETS)PRESETS[k]=addParts(PRESETS[k]);
 const PAL=['#26415e','#3f7f8c','#86b8a6','#efe1bf','#d9601f','#a32f47'];
 const PALS={Studio:[PAL,'#e9e4d9'],Sunset:[['#3d2c5e','#7b3f73','#c8507a','#f08a5d','#f9c74f','#fdf0d5'],'#fff8ee'],Ocean:[['#03256c','#1768ac','#06bee1','#7fdeff','#d6f3ff','#ffffff'],'#e6eef6'],
   Forest:[['#1b3a2b','#2f5d3a','#5c8a4a','#a3b86c','#e3d9a5','#f4efe1'],'#ece5d6'],Candy:[['#7b61ff','#4cc9f0','#06d6a0','#ffd166','#ffa36c','#ff6b9a'],'#ffffff'],Mono:[['#1f1f1f','#4a4a4a','#777777','#a3a3a3','#cfcfcf','#f2f2f2'],'#ffffff']};
 const code=$('#code'), num=$('#num'), nsz=$('#nsz');
 let under=false, pal=PAL.slice(), board='#e9e4d9', data=null, worker=null, timer=0, sig='', name='Part designer', camFit=0;
 const fold=new Map(),more=new Set(); // groups the user opened or folded; groups showing all their settings
-const store={get(){try{const v=JSON.parse(localStorage.getItem('paragami-gen')||'null');if(v&&typeof v.code==='string')v.code=v.code.replace(/(let boardEdge[^\n]*\n)(?![^]*let boardMin)/,'$1let boardMin   = 60;  // [50:1:100] Smallest piece (% of regular size)\nlet boardBorder = 0;  // [0:0.5:40] Edge border (mm kept clear)\n').replace(/edge: boardEdge,(?! minsize)/,'edge: boardEdge, minsize: boardMin, border: boardBorder,').replace(/boardEdge(\s*=\s*)"(?:inside|centre)"/g,'boardEdge$1"trim"').replace(/(let height\s*=[^\n]*\n)(?![^]*let patternScale)/,'$1let patternScale = 1; // [0.25:0.05:3] Pattern scale (smaller fits more parts)\n').replace(/points: boardOutline(?!, scale)/,'points: boardOutline, scale: patternScale').replace(/\[trim,inside,centre\]/g,'[trim]'); return v}catch{return null}},
+const store={get(){try{const v=JSON.parse(localStorage.getItem('paragami-gen')||'null');if(v&&typeof v.code==='string')v.code=addParts(v.code).replace(/(let boardEdge[^\n]*\n)(?![^]*let boardMin)/,'$1let boardMin   = 60;  // [50:1:100] Smallest piece (% of regular size)\nlet boardBorder = 0;  // [0:0.5:40] Edge border (mm kept clear)\n').replace(/edge: boardEdge,(?! minsize)/,'edge: boardEdge, minsize: boardMin, border: boardBorder,').replace(/boardEdge(\s*=\s*)"(?:inside|centre)"/g,'boardEdge$1"trim"').replace(/(let height\s*=[^\n]*\n)(?![^]*let patternScale)/,'$1let patternScale = 1; // [0.25:0.05:3] Pattern scale (smaller fits more parts)\n').replace(/points: boardOutline(?!, scale)/,'points: boardOutline, scale: patternScale').replace(/\[trim,inside,centre\]/g,'[trim]'); return v}catch{return null}},
   set(v){try{localStorage.setItem('paragami-gen',JSON.stringify(v))}catch{}}};
 const save=()=>{store.set({name,code:code.value,pal,board,num:num.checked,nsz:+nsz.value});remember()};
 const CAT={'Part designer':['Part designer','Spike vortex','Hedgehog spiral','Shard storm','Feather sweep','Scale mandala','Petal rosette','Flame swirl','Cube cluster','Open box warp','Pillow field','Louvre wave','Coral tubes'],
@@ -3197,6 +3215,50 @@ function params(src=code.value){let grp='Parameters';return src.split('\n').map(
   const [lo,st,hi]=nums.length===2?[nums[0],(nums[1]-nums[0])/100,nums[1]]:nums;
   return{line:i,pre:m[1],name:m[2],val:m[3].trim().replace(/^["']|["']$/g,''),post:m[4],range,lo,st,hi,opts:range?null:spec.map(s=>s.replace(/^["']|["']$/g,'')),label:m[6]||m[2],grp}}).filter(Boolean)}
 const lit=(p,v)=>p.pre+(p.range||!isNaN(+v)&&p.opts.every(o=>!isNaN(+o))?String(+v):JSON.stringify(v))+p.post;
+// ---- profile graph: the part's side profile as points (scale across, height up); dragging one makes the profile "custom" ----
+// shortcut: the preset profiles are copied from the engine's part() to draw them here; keep both in step if one changes
+const PCX=x=>140+x*90,PCY=y=>196-y*178,PCi=(X,Y)=>[(X-140)/90,(196-Y)/178],PG={drag:-1,sel:-1,P:null};
+const pcI=(P,mode,s)=>{let i=0;while(i<P.length-2&&s>P[i+1][1])i++;const a=P[i],b=P[i+1],t=Math.min(1,Math.max(0,(s-a[1])/((b[1]-a[1])||1)));if(mode==='straight')return a[0]+(b[0]-a[0])*t;
+  const p0=(P[i-1]||a)[0],p1=a[0],p2=b[0],p3=(P[i+2]||b)[0],t2=t*t,t3=t2*t;return Math.max(0,.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3))};
+const pcP=(str,T)=>{let P=String(str||'').trim().split(/\s+/).map(q=>q.split(',').map(Number)).filter(q=>q.length===2&&q.every(isFinite)).map(q=>[Math.min(1.5,Math.max(0,q[0])),Math.min(1,Math.max(0,q[1]))]).sort((a,b)=>a[1]-b[1]);
+  if(P.length<2)P=[[1,0],[T,1]];P[0][1]=0;P[P.length-1][1]=1;return P};
+function pcProf(v){const T=+v.partTop||0,B=+v.partBulge||0,n=Math.max(2,+v.partSteps||4),ss=x=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t)},L=(a,b,t)=>a+(b-a)*t,sq=Math.sqrt,
+  G={straight:s=>L(1,T,s),dome:s=>T+(1-T)*sq(Math.max(0,1-s*s)),flare:s=>T+(1-T)*(1-s)*(1-s),'s-curve':s=>L(1,T,ss(s)),waist:s=>L(1,T,s)*(1-.6*B*Math.sin(Math.PI*s)),bulb:s=>L(1,T,s)*(1+.45*B*Math.sin(Math.PI*s)),
+    bell:s=>T+(1-T)*Math.pow(1-Math.pow(s,1.4),2+2*B),chamfer:s=>{const c=.1+.4*B;return s<1-c?1:L(1,T,(s-1+c)/c)},pillow:s=>s<.35?1:T+(1-T)*sq(Math.max(0,1-((s-.35)/.65)**2)),
+    column:s=>s<.7?1:T+(1-T)*sq(Math.max(0,1-((s-.7)/.3)**2)),stepped:s=>L(1,T,Math.min(n-1,Math.floor(s*n))/(n-1))};
+  if(v.partProfile==='custom'){const P=pcP(v.partCurve,T),m=v.partCurveMode==='straight'?'straight':'curve';return{P,f:s=>pcI(P,m,s),m}}
+  const f=G[v.partProfile]||G.straight;return{P:[0,.25,.5,.75,1].map(s=>[+f(s).toFixed(3),s]),f,m:v.partCurveMode}}
+function pcWrite(P,draft,extra={}){const o=Object.assign({partCurve:P.map(q=>q[0].toFixed(3)+','+q[1].toFixed(3)).join(' '),partProfile:'custom'},extra),L=code.value.split('\n');
+  for(const q of params())if(q.name in o)L[q.line]=lit(q,o[q.name]);code.value=L.join('\n');queue(0,draft)}
+function drawPC(v){const g=document.getElementById('pcg');if(!g)return;const sec=document.getElementById('pcsec');if(sec)sec.hidden=v.partType==="Design's own"||v.partCurve==null;if(sec&&sec.hidden)return;
+  const pr=pcProf(v),P=PG.drag>=0&&PG.P?PG.P:pr.P,f=PG.drag>=0&&PG.P?(s=>pcI(P,v.partProfile==='custom'?pr.m:'curve',s)):pr.f;PG.P=P.map(q=>q.slice());if(PG.sel>=P.length)PG.sel=-1;
+  let h='';for(const y of[0,.25,.5,.75,1])h+=`<line x1="10" x2="270" y1="${PCY(y)}" y2="${PCY(y)}" stroke="#0001"/><text x="4" y="${PCY(y)-2}" font-size="8" fill="#0007">${y*100}%</text>`;
+  for(const x of[.5,1,1.5])h+=`<line x1="${PCX(x)}" x2="${PCX(x)}" y1="14" y2="198" stroke="#0001"/><text x="${PCX(x)-6}" y="208" font-size="8" fill="#0007">${x}</text>`;
+  h+=`<line x1="140" x2="140" y1="14" y2="198" stroke="#0003" stroke-dasharray="3 3"/><text x="143" y="22" font-size="8" fill="#0007">axis</text>`;
+  const S=[];for(let i=0;i<=60;i++){const s=i/60;S.push([f(s),s])}
+  h+=`<polygon points="${[...S.map(([x,y])=>PCX(x)+','+PCY(y)),...S.slice().reverse().map(([x,y])=>PCX(-x)+','+PCY(y))].join(' ')}" fill="#bbf7d0aa"/>`;
+  h+=`<polyline points="${S.map(([x,y])=>PCX(-x)+','+PCY(y)).join(' ')}" fill="none" stroke="#16a34a55" stroke-width="1.5"/><polyline points="${S.map(([x,y])=>PCX(x)+','+PCY(y)).join(' ')}" fill="none" stroke="#166534" stroke-width="2"/>`;
+  P.forEach(([x,y],i)=>h+=`<circle data-i="${i}" cx="${PCX(x)}" cy="${PCY(y)}" r="${i===PG.sel?6:5}" fill="${i===PG.sel?'#166534':'#fff'}" stroke="#166534" stroke-width="2"/>`);
+  if(PG.sel>=0)h+=`<text x="${Math.min(PCX(P[PG.sel][0])+8,236)}" y="${PCY(P[PG.sel][1])-8}" font-size="9" font-weight="600" fill="#166534">${P[PG.sel][0].toFixed(2)} · ${Math.round(P[PG.sel][1]*100)}%</text>`;
+  g.innerHTML=h;const x=document.getElementById('pcx'),y=document.getElementById('pcy'),sp=PG.sel>=0?P[PG.sel]:null;
+  for(const e of[x,y])e.disabled=!sp;if(sp&&document.activeElement!==x)x.value=sp[0].toFixed(2);if(sp&&document.activeElement!==y)y.value=Math.round(sp[1]*100);if(!sp){x.value='';y.value=''}
+  y.disabled=!sp||PG.sel===0||PG.sel===P.length-1;
+  for(const b of document.querySelectorAll('.pcb[data-m]'))b.setAttribute('aria-pressed',v.partProfile==='custom'&&(v.partCurveMode||'curve')===b.dataset.m)}
+function pcWire(box){const g=box.querySelector('svg'),at=e=>{const r=g.getBoundingClientRect();return PCi((e.clientX-r.left)*280/r.width,(e.clientY-r.top)*214/r.height)},
+    clampPt=(P,i,[x,y])=>{x=Math.min(1.5,Math.max(0,x));if(i===0)y=0;else if(i===P.length-1)y=1;else y=Math.min(P[i+1][1]-.01,Math.max(P[i-1][1]+.01,y));return[+x.toFixed(3),+y.toFixed(3)]};
+  g.onpointerdown=e=>{const c=e.target.closest('circle');let P=PG.P||[[1,0],[0,1]];if(c){PG.sel=+c.dataset.i}else{const[x,y]=at(e);if(y<=.01||y>=.99)return;
+      const i=P.findIndex(q=>q[1]>y);P=[...P.slice(0,i),[Math.max(0,x),y],...P.slice(i)];PG.P=P;PG.sel=i;pcWrite(P,true)}
+    PG.drag=PG.sel;g.setPointerCapture(e.pointerId);e.preventDefault();drawPC(Object.fromEntries(params().map(q=>[q.name,q.val])))};
+  g.onpointermove=e=>{if(PG.drag<0)return;const P=PG.P;P[PG.drag]=clampPt(P,PG.drag,at(e));drawPC(Object.fromEntries(params().map(q=>[q.name,q.val])));pcWrite(P,true)};
+  g.onpointerup=g.onpointercancel=()=>{if(PG.drag<0)return;const P=PG.P;PG.drag=-1;pcWrite(P,false)};
+  const num=()=>{const P=PG.P,i=PG.sel;if(!P||i<0)return;const x=+box.querySelector('#pcx').value,y=+box.querySelector('#pcy').value/100;if(!isFinite(x)||!isFinite(y))return;P[i]=clampPt(P,i,[x,y]);pcWrite(P,false)};
+  box.querySelector('#pcx').onchange=num;box.querySelector('#pcy').onchange=num;
+  for(const b of box.querySelectorAll('.pcb[data-m]'))b.onclick=()=>pcWrite(PG.P,false,{partCurveMode:b.dataset.m});
+  box.querySelector('#pcadd').onclick=()=>{const P=PG.P;if(!P)return;let i=PG.sel>=0&&PG.sel<P.length-1?PG.sel:Math.floor((P.length-1)/2);const a=P[i],b=P[i+1],y=(a[1]+b[1])/2,m=params(),v=Object.fromEntries(m.map(q=>[q.name,q.val])),f=pcProf(v).f;
+    P.splice(i+1,0,[+f(y).toFixed(3),+y.toFixed(3)]);PG.sel=i+1;pcWrite(P,false)};
+  box.querySelector('#pcdel').onclick=()=>{const P=PG.P,i=PG.sel;if(!P||i<=0||i>=P.length-1)return;P.splice(i,1);PG.sel=-1;pcWrite(P,false)};
+  box.querySelector('#pcrst').onclick=()=>{const t=params().find(q=>q.name==='partType'),st=Object.assign({},PBASE,STARTERS[t&&t.val]||{});PG.sel=-1;
+    const L=code.value.split('\n');for(const q of params())if(q.name==='partProfile'||q.name==='partCurve'||q.name==='partCurveMode')L[q.line]=lit(q,st[q.name]);code.value=L.join('\n');queue(0)}}
 function setParam(p,v,draft){const L=code.value.split('\n');L[p.line]=lit(p,v);
   if(p.name==='partType'&&STARTERS[v]&&v!=='Custom'){const st=Object.assign({},PBASE,STARTERS[v]);for(const q of params(L.join('\n')))if(q.name in st)L[q.line]=lit(q,st[q.name])}
   code.value=L.join('\n');queue(0,draft)}
@@ -3206,12 +3268,12 @@ const GC={Board:['#2563eb','▦'],Shape:['#f97316','◆'],Flow:['#f97316','〰']
 const TABOF=g=>g==='Board'?'board':g==='Colour'?'colour':/^(Part|Walls|Carve)$/.test(g)?'part':'shape';
 // board-shape settings that only change some outlines; the rest stay out of sight
 const BSH={boardDepth:'rounded squircle star cross ring crescent leaf drop flower cloud gear wavy blob pebble coast photo',boardLobes:'star flower cloud gear wavy',boardSeed:'blob pebble coast',boardOutline:'custom'};
-const relevant=(n,v)=>{if(PREL[n]&&v.partType!=null)return PREL[n](v);const sh=v.boardShape;if(sh==null)return true;if(n in BSH)return BSH[n].split(' ').includes(sh);if(n==='boardTurn')return!['rectangle','circle','rounded','stadium','squircle'].includes(sh);return true};
+const relevant=(n,v)=>{if(v.partType==="Design's own"&&n.startsWith('part')&&n!=='partType')return false;if(PREL[n]&&v.partType!=null)return PREL[n](v);const sh=v.boardShape;if(sh==null)return true;if(n in BSH)return BSH[n].split(' ').includes(sh);if(n==='boardTurn')return!['rectangle','circle','rounded','stadium','squircle'].includes(sh);return true};
 function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(p.opts||'')).join('|');
   if(s===sig){for(const p of P){for(const el of document.querySelectorAll(`[data-p="${p.name}"]`)){if(el.classList.contains('psel')){const sp=el.querySelector('span');if(sp.textContent!==p.val){sp.textContent=p.val;el.firstChild.textContent='';pthumb(p.val).then(B=>{if(B&&sp.textContent===p.val)el.firstChild.innerHTML=isoSvg(B)})}}else if(el!==document.activeElement){el.value=p.val;if(el.type==='range')fill(el)}}}tidy(P);return}
   sig=s;for(const t of['part','shape','board','colour'])$('#g-'+t).textContent=''; // below, a design's main group (Relief in lab designs) comes first and opens
   if(!P.length){$('#g-shape').innerHTML='<p class="note">No slider lines in the script.</p>';tidy(P);return}
-  if(!P.some(p=>TABOF(p.grp)==='part'))$('#g-part').innerHTML='<p class="note">This design builds its own pieces. Pick a design from <b>Part designer</b>, <b>Infinite tiles</b> or <b>Contours</b> in the design menu to shape a single part here, then choose the board and the flow.</p>';
+  if(!P.some(p=>TABOF(p.grp)==='part'))$('#g-part').innerHTML='<p class="note">This design is made of standing ribbons or slices, so there is no single part to shape. Every other design has a Part tab: pick a part there to replace its pieces.</p>';
   const grps=[...new Set(P.map(p=>p.grp))].sort((a,b)=>/^(Shape|Relief)$/.test(b)-/^(Shape|Relief)$/.test(a)),per={},secs=new Map();for(const g of grps)(per[TABOF(g)]||(per[TABOF(g)]=[])).push(g);
   for(const g of grps){const t=TABOF(g),box=$('#g-'+t);let inn=document.createElement('div');inn.className='grp';inn.dataset.g=g;
     if(per[t].length===1)box.append(inn); // alone in its tab: the tab is its heading
@@ -3241,6 +3303,14 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
   // the board tab reads as two short lists, size and tiling first, then the outline and its own settings
   const bg=secs.get('Board'),bo=bg&&[...bg.children].filter(r=>r.dataset.n.startsWith('board'));
   if(bo&&bo.length&&bo.length<bg.children.length){const h=t=>{const e=document.createElement('h4');e.className='subh';e.textContent=t;return e},o=document.createElement('div');o.className='sub';o.append(h('Outline'),...bo);bg.prepend(h('Size & tiling'));bg.append(o)}
+  if(P.some(p=>p.name==='partCurve')){const pg=secs.get('Part'),d=document.createElement('details'),sm=document.createElement('summary'),i=document.createElement('i');
+    d.className='sec';d.id='pcsec';d.style.marginBottom='10px';d.open=fold.has('Profile graph')?fold.get('Profile graph'):true;d.ontoggle=()=>fold.set('Profile graph',d.open);i.style.setProperty('--c','#16a34a');i.textContent='⌇';sm.append(i,'Profile graph');
+    const box=document.createElement('div');box.className='grp in pcv';box.innerHTML=`<svg id="pcg" viewBox="0 0 280 214" role="img" aria-label="Side profile of the part: drag the points"></svg>
+      <div class="pcr"><label>Scale <input type="number" id="pcx" step="0.01" min="0" max="1.5"></label><label>Height % <input type="number" id="pcy" step="1" min="0" max="100"></label></div>
+      <div class="pcr"><button type="button" class="pcb" data-m="curve">All curve</button><button type="button" class="pcb" data-m="straight">All straight</button><span style="flex:1"></span>
+      <button type="button" class="pcb" id="pcadd" title="Add a point" aria-label="Add a point">+</button><button type="button" class="pcb" id="pcdel" title="Remove the point" aria-label="Remove the point">−</button><button type="button" class="pcb" id="pcrst" title="Back to the part's own profile" aria-label="Reset the profile">↺</button></div>
+      <p class="note" style="margin:4px 2px 0">Drag a point, or click the graph to add one. Scale 1 is the foot; the top point is the top size.</p>`;
+    d.append(sm,box);(pg.closest('details.sec')||pg).after(d);pcWire(box)}
   for(const inn of secs.values()){const b=document.createElement('button');b.type='button';b.className='more';const g=inn.dataset.g;
     b.onclick=()=>{more.has(g)?more.delete(g):more.add(g);tidy(params());if(!more.has(g))b.scrollIntoView({block:'nearest'})};inn.append(b)}
   tidy(P)}
@@ -3251,7 +3321,8 @@ function tidy(P){const v=Object.fromEntries(P.map(p=>[p.name,p.val])),D=DEF();
   for(const r of document.querySelectorAll('.grp .row[data-n]')){const n=r.dataset.n,d=D[n],c=v[n];r.classList.toggle('chg',d!=null&&c!=null&&(isNaN(+d)||isNaN(+c)?String(d)!==String(c):+d!==+c))}
   for(const inn of document.querySelectorAll('.grp[data-g]')){const g=inn.dataset.g;for(const r of inn.querySelectorAll('.row'))r.classList.toggle('off',!relevant(r.dataset.n,v));const vis=[...inn.querySelectorAll(':scope>.row:not(.off)')];
     const long=vis.length>9,all=more.has(g),b=inn.querySelector(':scope>.more');vis.forEach((r,i)=>r.classList.toggle('xtra',long&&!all&&i>=7));
-    b.hidden=!long;b.setAttribute('aria-expanded',all);b.textContent=all?'Fewer settings':`More settings (${vis.length-7})`}
+    b.hidden=!long;b.setAttribute('aria-expanded',all);b.textContent=all?'Fewer settings':`More settings (${vis.length-7})`;const sec=inn.closest('details.sec');if(sec&&inn.dataset.g!=='Part')sec.hidden=!vis.length}
+  drawPC(v);
   $('#photorow').hidden=!(/\bphoto\s*\(/.test(code.value.replace(/\/\/.*$/gm,''))||v.boardShape==='photo')}
 
 // ---- run the script in a worker built from a blob: no eval needed ----
@@ -3787,7 +3858,7 @@ const PGRP={Points:['Pyramid 3','Pyramid 4','Pyramid 5','Pyramid 6','Cone','Face
 console.assert(Object.values(PGRP).flat().sort().join()===Object.keys(STARTERS).filter(k=>k!=='Custom').sort().join(),'every starting part sits in one picker group');
 const PTH={};let pq=Promise.resolve();
 // one part on a 60 mm cell, built in its own worker (one at a time); Custom draws the part as it is set now
-function pthumb(k){if(k==='Custom'){const v=Object.fromEntries(params().filter(q=>q.name in PBASE).map(q=>[q.name,isNaN(+q.val)?q.val:+q.val]));return pbuild(PARTH('Custom',v))}
+function pthumb(k){if(k==="Design's own")return Promise.resolve(null);if(k==='Custom'){const v=Object.fromEntries(params().filter(q=>q.name in PBASE).map(q=>[q.name,isNaN(+q.val)?q.val:+q.val]));return pbuild(PARTH('Custom',v))}
   return PTH[k]||(PTH[k]=pbuild(PARTH(k)))}
 function pbuild(head){const c=head+`part({poly:[[-30,-30],[30,-30],[30,30],[-30,30]]}, { ...PART, gap: 0, h: partHeight * 34, lean: partLean, dir: 35, slant: partSlant, carveSize: partCarveSize * 0.6 });`;
   return pq=pq.then(()=>new Promise(res=>{const url=URL.createObjectURL(new Blob([SRC(c,0,null,null,1)],{type:'text/javascript'})),w=new Worker(url);
@@ -3807,8 +3878,8 @@ function isoSvg(b){const V=b.V,a=-35*Math.PI/180,e=32*Math.PI/180,ca=Math.cos(a)
 const pgal=$('#pgal');let pgalFrom=null;
 function openPgal(btn){if(!pgal.hidden&&pgalFrom===btn){closePgal();return}pgalFrom=btn;pgal.textContent='';const cur=btn.querySelector('span').textContent,r=btn.getBoundingClientRect();
   pgal.style.top=Math.min(r.bottom+6,innerHeight-200)+'px';pgal.style.left=Math.max(12,Math.min(r.left,innerWidth-Math.min(600,innerWidth-24)-12))+'px';pgal.style.maxHeight=`calc(100vh - ${Math.min(r.bottom+6,innerHeight-200)+12}px)`;
-  const cards=[];for(const[g,ks]of[...Object.entries(PGRP),['Your own',['Custom']]]){const h=document.createElement('h3'),c=document.createElement('div');h.textContent=g;c.className='cards';pgal.append(h,c);
-    for(const k of ks){const b=document.createElement('button'),th=document.createElement('span');b.type='button';b.className='card';th.className='th';b.append(th,k==='Custom'?'Custom (as set now)':k);if(k===cur)b.setAttribute('aria-current','true');
+  const cards=[],pp=params().find(q=>q.name==='partType'),own=pp&&pp.opts.includes("Design's own");for(const[g,ks]of[...(own?[['This design',["Design's own"]]]:[]),...Object.entries(PGRP),['Your own',['Custom']]]){const h=document.createElement('h3'),c=document.createElement('div');h.textContent=g;c.className='cards';pgal.append(h,c);
+    for(const k of ks){const b=document.createElement('button'),th=document.createElement('span');b.type='button';b.className='card';th.className='th';if(k==="Design's own")th.innerHTML='<b style="font-size:11px;color:var(--mute);padding:6px;text-align:center">The design\'s original pieces</b>';b.append(th,k==='Custom'?'Custom (as set now)':k);if(k===cur)b.setAttribute('aria-current','true');
       b.onclick=()=>{closePgal();const p=params().find(q=>q.name==='partType');if(p)setParam(p,k);btn.focus()};c.append(b);cards.push([k,th])}}
   pgal.hidden=false;btn.setAttribute('aria-expanded','true');(pgal.querySelector('[aria-current]')||pgal.querySelector('.card')).focus();
   for(const[k,th]of cards)pthumb(k).then(B=>{if(B)th.innerHTML=isoSvg(B)})}

@@ -555,7 +555,7 @@ function __label(V,F,b,id,disp,zlo){if(zlo<__NUM+1.2)return null;
       if(fh.length)out[F.length]=fh;F.push(__rg(m+k,k).reverse())}
     return out}
   return null}
-function block(c,o={},__i){if(__out.length>=6000)throw new Error("More than 6000 blocks: raise the cell size or shrink the board");
+function block(c,o={},__i){if(__PO&&__i==null)return __asPart(c,o,"block");if(__out.length>=6000)throw new Error("More than 6000 blocks: raise the cell size or shrink the board");
   const src=c&&(c.poly||c);if(!Array.isArray(src)||src.length<3)throw new Error("block() needs a cell, or {poly:[[x,y],…]} with 3+ points");
   let p=src.map(q=>[+q[0],+q[1]]);if(p.some(q=>!isFinite(q[0])||!isFinite(q[1])))throw new Error("block(): polygon has a non-number point");
   if(__area(p)<0)p.reverse();p=__clean(p);if(p.length<3||!__convex(p))throw new Error("block(): the footprint must be a convex polygon");
@@ -593,7 +593,7 @@ function __bsg(rows,closed,su,sv){const n=rows[0].length,dv=min(3,rows.length-1)
 // the closed curve's own start point (where STEP puts its vertex)
 const __c0=P=>[0,1,2].map(c=>(P[0][c]+4*P[1][c]+P[2][c])/6);
 const __L=[]; // loft recipes, kept so the clearance pass can rebuild a piece
-function loft(c,o={}){if(__out.length>=6000)throw new Error("More than 6000 pieces: raise the cell size or shrink the board");
+function loft(c,o={}){if(__PO)return __asPart(c,o,"loft");if(__out.length>=6000)throw new Error("More than 6000 pieces: raise the cell size or shrink the board");
   let b;try{b=__loft(c,o,1,1,__out.length+1)}catch(e){if(c&&c.src&&/too small|pinches/.test(e.message))return;throw e}__L.push({i:__out.length,c,o,f:1,s:1});__out.push(b);return b.id}
 // f: 1 as written … 0 a straight stalk no wider than its foot; sc scales the foot circle
 // footing: "morph" grows from the whole cell (inset by gap/2) into the round stalk, "plate" stands the stalk on a cell-shaped slab, "round" is a bare round foot
@@ -710,9 +710,21 @@ function __loft(c,o,f,sc,id){
 // ---- part: one general element. A cross-section outline rises from a cell-shaped foot along a side profile to its top (top 0 = a point),
 // leaning, curling and twisting on the way. It may be hollow (open-top or a closed shell, the wall thickness changing from bottom to top,
 // with inner steps), and a flat top may be carved (grooves, dishes, ridges, contours) so tiles join into endless walls. ----
-const __P=[];
+const __P=[];let __PO=null;
+// useParts(PART): every block(), loft() and terrace() the design makes becomes part() on the same cell, keeping its height, lean and colour
+function useParts(o){__PO=o&&typeof o==="object"?o:null}
+function __asPart(c,o,kind){const P=__PO;let cell=c&&(c.poly||(Array.isArray(c)?c:null))?c:ngon(16,max(+o.r||10,3)*1.25,+(c&&c.x)||0,+(c&&c.y)||0);
+  let h,lx=0,ly=0;if(kind==="terrace")h=max(1,round(+o.levels||5))*max(+o.step||3,1.6);else h=+(o.h==null?(kind==="loft"?30:20):o.h);
+  if(kind==="block"&&o.shift){lx=+o.shift[0]||0;ly=+o.shift[1]||0}if(kind==="loft"&&o.lean){lx=+o.lean[0]||0;ly=+o.lean[1]||0}
+  const dl=hypot(lx,ly)/max(h,1),pl=+P.lean||0;
+  return part(cell,Object.assign({},P,{h:h*(+P.height||1),gap:o.gap==null?1:o.gap,group:o.group,lean:dl>0?dl+pl*.5:pl,dir:dl>0?atan2(ly,lx)*180/PI:(+P.dir||30),slant:+P.slant||0}))}
 const __PSH=["circle","cell","triangle","square","pentagon","hexagon","octagon","star","cross","flower","gear","leaf","drop","onion","heart","blade","bean","squircle","wavy","blob","shard"];
-const __PPR=["straight","dome","flare","s-curve","waist","bulb","bell","chamfer","pillow","stepped","column"];
+const __PPR=["straight","dome","flare","s-curve","waist","bulb","bell","chamfer","pillow","stepped","column","custom"];
+// a profile drawn as points [scale, height share]: joined straight, or by a smooth Catmull-Rom curve (the app's profile graph draws the same curve)
+function __pcurve(P,mode,s){let i=0;while(i<P.length-2&&s>P[i+1][1])i++;const a=P[i],b=P[i+1],t=clamp((s-a[1])/((b[1]-a[1])||1));if(mode==="straight")return lerp(a[0],b[0],t);
+  const p0=(P[i-1]||a)[0],p1=a[0],p2=b[0],p3=(P[i+2]||b)[0],t2=t*t,t3=t2*t;return max(0,.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3))}
+function __pts(v,T){let P=v;if(typeof P==="string")P=P.trim().split(/\s+/).map(q=>q.split(",").map(Number));if(!Array.isArray(P))P=[];
+  P=P.filter(q=>q&&isFinite(q[0])&&isFinite(q[1])).map(q=>[clamp(+q[0],0,1.5),clamp(+q[1])]).sort((a,b)=>a[1]-b[1]);if(P.length<2)P=[[1,0],[T,1]];P[0][1]=0;P[P.length-1][1]=1;return P}
 const __PCV=["none","arcs","circle","triangle","cross","ripple","ridges","waves","drips","dimples","scales","contours"];
 // the repeat mark: a design that tiles edge to edge (the preview shows its neighbours)
 function seamless(on=1){__TILE=on?1:0}
@@ -773,14 +785,14 @@ function __part(c,o,id){const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw
   const G={straight:s=>lerp(1,T,s),dome:s=>T+(1-T)*sqrt(max(0,1-s*s)),flare:s=>T+(1-T)*(1-s)*(1-s),"s-curve":s=>lerp(1,T,smoothstep(0,1,s)),
     waist:s=>lerp(1,T,s)*(1-.6*bul*sin(PI*s)),bulb:s=>lerp(1,T,s)*(1+.45*bul*sin(PI*s)),bell:s=>T+(1-T)*pow(1-pow(s,1.4),2+2*bul),
     chamfer:s=>{const c=.1+.4*bul;return s<1-c?1:lerp(1,T,(s-1+c)/c)},pillow:s=>s<.35?1:T+(1-T)*sqrt(max(0,1-pow((s-.35)/.65,2))),
-    column:s=>s<.7?1:T+(1-T)*sqrt(max(0,1-pow((s-.7)/.3,2))),stepped:s=>lerp(1,T,min(stp-1,floor(s*stp))/(stp-1))},gOf=G[pr];
+    column:s=>s<.7?1:T+(1-T)*sqrt(max(0,1-pow((s-.7)/.3,2))),custom:(CP=>s=>__pcurve(CP,o.curveMode==="straight"?"straight":"curve",s))(__pts(o.curve,T)),stepped:s=>lerp(1,T,min(stp-1,floor(s*stp))/(stp-1))},gOf=G[pr];
   const Lx=lean*h*cos(dir),Ly=lean*h*sin(dir),cd=cv==="none"||hol!=="solid"?0:min(max(num(o.carveDepth,3,"carveDepth"),0),h*.6),cdir=cos(dir),sdir=sin(dir);
   const ringAt=s=>{const gv=gOf(s),e=pow(s,curl),px=cx+Lx*e,py=cy+Ly*e,w=morph>0?smoothstep(0,morph,s):1,a=turn+tw*s,ca=cos(a),sa=sin(a),q=1-rdg*s,zc=s*h,sl=slant*s*s;
     return{s,p:[px,py,zc],pts:U0.map((u,i)=>{const X=u[0]*k*gv,Y=u[1]*q*k*gv;let x=px+X*ca-Y*sa,y=py+X*sa+Y*ca;const f=Fo[i];x=lerp(f[0]+px-cx,x,w);y=lerp(f[1]+py-cy,y,w);
       return[x,y,zc-sl*((x-px)*cdir+(y-py)*sdir)]})}};
   // samples up the side; stepped profiles get two rings per step (a ledge)
   let SS=[];if(pr==="stepped"){for(let j=0;j<stp;j++){SS.push(j/stp);SS.push((j+1)/stp-1e-4)}SS.push(1)}
-  else{const M=(pr==="straight"&&!tw&&!lean&&!morph)?2:(dr?6:12)+(tw||curl!==1?6:0);for(let j=0;j<=M;j++)SS.push(j/M)}
+  else{const M=(pr==="straight"&&!tw&&!lean&&!morph)?2:(dr?6:12)+(tw||curl!==1||pr==="custom"?(dr?4:10):0);for(let j=0;j<=M;j++)SS.push(j/M)}
   const R=SS.map(ringAt),M=R.length-1,top=R[M],rT=k*gOf(1);
   const apex=rT<.35;
   // carve: a relief cut into a flat top, from the cell's own corners (tile motifs) or from board coordinates (they run on across every tile)
@@ -896,7 +908,7 @@ function __slab1(o={}){if(__out.length>=6000)throw new Error("More than 6000 pie
   __X.add(__out.length);__out.push({id,group:g,lab:H?f0:0,zone:0,V:V.map(W).flat(),F,H,nolab:__NUM>0&&!H,foot,B:BR,sm:1});return id}
 // terrace: one stepped piece like stacked contour plates. Level k (0 on the board) has outline r(a, k, R) mm from the cell centre at angle a (radians),
 // R being the room in the cell; each level is step mm tall and at least 0.6 mm inside the one below, and the piece stays in its cell, so terraces never touch.
-function terrace(c,o={}){if(__out.length>=6000)throw new Error("More than 6000 pieces: raise the cell size or shrink the board");
+function terrace(c,o={}){if(__PO)return __asPart(c,o,"terrace");if(__out.length>=6000)throw new Error("More than 6000 pieces: raise the cell size or shrink the board");
   const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw new Error("terrace(): option "+k+" is not a number");return v};
   const src=c&&(c.poly||(Array.isArray(c)?c:null));if(!src||src.length<3)throw new Error("terrace() needs a cell from grid(), or {poly:[[x,y],…]}");
   let p=src.map(q=>[+q[0],+q[1]]);if(__area(p)<0)p.reverse();const[cx,cy]=__centroid(p);
