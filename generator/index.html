@@ -122,7 +122,7 @@ body.labm .bar{position:absolute;top:0;left:0;z-index:30;border-bottom:0;backgro
 .strip{display:flex;height:12px;border-radius:5px;overflow:hidden}.strip i{flex:1}
 .pal{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:6px}
 .sw{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute)}
-.sw input{width:28px;height:28px;padding:2px;border:2px solid var(--line);border-radius:9px;background:var(--card)}
+.sw .hex{width:74px;height:28px;padding:0 6px;font:12px ui-monospace,monospace}.sw input[type=color]{width:28px;height:28px;padding:2px;border:2px solid var(--line);border-radius:9px;background:var(--card)}
 dl.st{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0 0 6px;font-size:12px}
 dl.st dt{color:var(--mute)}dl.st dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
 .note{font-size:12px;color:var(--mute);margin:0 4px}
@@ -265,6 +265,7 @@ th{font-weight:600}
       <button type="button" id="tlay" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>Assembly layout</span></button>
       <button type="button" id="tdrw" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3-6 6 2 9-4s5-5 9-2"/><circle cx="6" cy="7" r="2"/></svg><span>Draw</span></button>
       <i class="dv" aria-hidden="true"></i>
+      <button type="button" id="toh" aria-pressed="false" aria-label="Overhang overlay" title="Colour faces by overhang: green within the limit, red over it" style="font-size:12px;padding:0 8px">Overhang</button>
       <button type="button" id="tdim" aria-pressed="true" aria-label="Dimensions" title="Show board dimensions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17h18M3 14v6M21 14v6M7 4l-3 3 3 3M17 4l3 3-3 3M4 7h16"/></svg><span>Dimensions</span></button>
     </div>
     <span id="busy"></span>
@@ -1091,7 +1092,7 @@ let wave   = 150;  // [40:5:400] Wavelength (mm)
 let apart  = 0.5;  // [0:0.05:1] Source spacing (share of width)
 let top    = 0.6;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const d1 = hypot(c.x + apart * width / 2, c.y), d2 = hypot(c.x - apart * width / 2, c.y);
@@ -1110,7 +1111,7 @@ let angle  = 35;   // [0:5:180] Direction (degrees)
 let follow = 0.7;  // [0:0.1:1] Tops follow the wave
 let top    = 0.85; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 const ca = cos(angle * PI / 180), sa = sin(angle * PI / 180);
 for (const c of grid(tile, width, height, cell)) {
@@ -1131,7 +1132,7 @@ let reach  = 170;  // [40:10:600] Ripple reach (mm)
 let rain   = 11;   // [1:1:99] Seed
 let top    = 0.6;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 seed(rain);
 const D = [];
@@ -1165,7 +1166,7 @@ let wobble = 30;   // [0:1:100] Ridge wobble (mm)
 let angle  = 20;   // [-90:5:90] Wind direction (degrees)
 let follow = 1;    // [0:0.1:1] Tops follow the sand
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 const ca = cos(angle * PI / 180), sa = sin(angle * PI / 180);
 const f = (x, y) => {
@@ -1190,7 +1191,7 @@ let rays   = 12;   // [3:1:36] Rays
 let lean   = 0.35; // [0:0.05:1] Top lean (slope)
 let top    = 0.85; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const fall = 1 - clamp(c.r), t = clamp(fall * (0.25 + 0.75 * (0.5 + 0.5 * cos(rays * c.a))));
@@ -1208,7 +1209,7 @@ let wind   = 1.6;  // [0:0.1:5] Winding
 let width2 = 0.4;  // [0.1:0.05:1] Arm width
 let top    = 0.6;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 6;   // [1:1:6] Colour groups
+let colours = 6;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const r = clamp(c.r), arm = pow(0.5 + 0.5 * cos(arms * (c.a - wind * log(r + 0.05))), 1 / width2);
@@ -1226,7 +1227,7 @@ let petals = 5;    // [2:1:12] Petals
 let curl   = 1.2;  // [0:0.1:4] Petal curl
 let top    = 0.5;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const f = 0.5 + 0.5 * cos(petals * (c.a + curl * c.r)), t = clamp((1 - c.r) * (0.3 + 0.7 * f));
@@ -1243,7 +1244,7 @@ let rise   = 66;   // [0:1:160] Summit height (mm)
 let steps  = 6;    // [2:1:12] Terraces
 let top    = 0.85; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 6;   // [1:1:6] Colour groups
+let colours = 6;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const d = shape === "square" ? max(abs(c.u), abs(c.v)) : shape === "diamond" ? (abs(c.u) + abs(c.v)) / 1.4 : c.r;
@@ -1260,7 +1261,7 @@ let rise   = 30;   // [0:1:120] Centre height (mm)
 let twist  = 40;   // [-45:1:45] Twist at the centre (degrees)
 let top    = 0.65; // [0.2:0.05:1] Top size
 /* [Colour] */
-let colours = 3;   // [1:1:6] Colour groups
+let colours = 3;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const t = 1 - clamp(c.r);
@@ -1277,7 +1278,7 @@ let fill   = 0.5;  // [0:0.05:1] Fill level
 let comb   = 3;    // [1:1:99] Seed
 let top    = 0.75; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 3;   // [1:1:6] Colour groups
+let colours = 3;   // [1:1:24] Colour groups
 
 seed(comb);
 for (const c of grid("hex", width, height, cell)) {
@@ -1296,7 +1297,7 @@ let scale  = 220;  // [40:10:800] Feature size (mm)
 let crystal = 5;   // [1:1:99] Seed
 let top    = 0.9;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 seed(crystal);
 for (const c of grid(tile, width, height, cell)) {
@@ -1313,7 +1314,7 @@ let rise   = 30;   // [0:1:120] Wave height (mm)
 let wave   = 270;  // [60:10:800] Wavelength (mm)
 let pull   = 0.25; // [0:0.05:0.4] Tip lean to the centre
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const t = 0.5 + 0.5 * sin(c.x / wave * TAU) * sin(c.y / wave * TAU), d = hypot(c.x, c.y) || 1, s = pull * cell * clamp(c.r * 1.5);
@@ -1327,7 +1328,7 @@ let h      = 24;   // [8:1:80] Block height (mm)
 let slope  = 0.35; // [0:0.05:0.8] Tilt
 let patch  = 2;    // [1:1:4] Patch size (blocks)
 /* [Colour] */
-let colours = 2;   // [1:1:4] Colour groups
+let colours = 2;   // [1:1:24] Colour groups
 
 for (const c of grid("square", width, height, cell)) {
   const i = round(c.x / cell), j = round(c.y / cell), a = (floor(i / patch) + floor(j / patch)) & 1, s = (i + j) & 1 ? slope : -slope;
@@ -1343,7 +1344,7 @@ let rise   = 60;   // [0:1:160] High end (mm)
 let angle  = 30;   // [0:15:360] Direction (degrees)
 let top    = 0.8;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 6;   // [1:1:6] Colour groups
+let colours = 6;   // [1:1:24] Colour groups
 
 const ca = cos(angle * PI / 180), sa = sin(angle * PI / 180), span = abs(width * ca) + abs(height * sa);
 for (const c of grid(tile, width, height, cell)) {
@@ -1359,7 +1360,7 @@ let h      = 20;   // [8:1:60] Block height (mm)
 let lean   = 0.4;  // [0:0.05:0.8] Tilt
 let rings  = 4;    // [1:1:10] Rings
 /* [Colour] */
-let colours = 2;   // [1:1:6] Colour groups
+let colours = 2;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const w = sin(c.r * rings * PI), s = lean * w, d = hypot(c.x, c.y) || 1;
@@ -1376,7 +1377,7 @@ let petals = 6;    // [0:1:24] Petal ripples around a ring
 let twist  = 0;    // [-45:1:45] Top twist (degrees)
 let top    = 0.4;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 6;   // [1:1:6] Colour groups
+let colours = 6;   // [1:1:24] Colour groups
 
 for (const c of grid("polar", width, height, cell)) {
   const t = clamp(0.5 + 0.35 * cos(c.r * waves * TAU) + 0.15 * cos(petals * c.a));
@@ -1392,7 +1393,7 @@ let amp    = 45;   // [0:1:150] Wave height (mm)
 let waves  = 2.5;  // [0.5:0.25:10] Number of rings
 let top    = 0.55; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const t = 0.5 + 0.5 * cos(c.r * waves * TAU);
@@ -1408,7 +1409,7 @@ let rise   = 70;   // [0:1:160] Centre height (mm)
 let lean   = 0.5;  // [0:0.05:1.5] Top lean (slope)
 let top    = 0.9;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const d = clamp(1 - c.r);             // 1 at the centre, 0 at the rim
@@ -1428,7 +1429,7 @@ let arms   = 1;    // [1:1:6] Spiral arms
 let top    = 0.7;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 let twist  = 0;    // [-45:1:45] Top twist (degrees)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const t = fract(arms * (c.a / TAU + 0.5) + turns * c.r);
@@ -1457,7 +1458,7 @@ let detail = 4;    // [1:1:6] Detail octaves
 let terrain = 7;   // [1:1:99] Seed
 let follow = 1;    // [0:0.1:1] Tops follow the slope
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 seed(terrain);
 const f = (x, y) => smoothstep(0.25, 0.75, fbm(x / scale, y / scale, detail));
@@ -1480,7 +1481,7 @@ let sharp  = 1.5;  // [0.5:0.1:4] Ridge sharpness
 let coral  = 4;    // [1:1:99] Seed
 let top    = 0.7;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(coral);
 for (const c of grid(tile, width, height, cell)) {
@@ -1500,7 +1501,7 @@ let thin   = 2.5;  // [1:0.1:6] Branch thinness
 let coral  = 9;    // [1:1:99] Seed
 let follow = 0.8;  // [0:0.1:1] Tops follow the branch
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 seed(coral);
 const f = (x, y) => {
@@ -1526,7 +1527,7 @@ let size   = 90;   // [30:5:250] Head size (mm)
 let reef   = 3;    // [1:1:99] Seed
 let follow = 0.7;  // [0:0.1:1] Tops follow the dome
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 seed(reef);
 const P = [];
@@ -1556,7 +1557,7 @@ let wobble = 40;   // [0:1:120] Ring wobble (mm)
 let lichen = 12;   // [1:1:99] Seed
 let top    = 0.6;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 seed(lichen);
 const S = [];
@@ -1582,7 +1583,7 @@ let scale  = 280;  // [60:10:800] Sway size (mm)
 let kelp   = 5;    // [1:1:99] Seed
 let follow = 0.8;  // [0:0.1:1] Tops follow the frond
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(kelp);
 const ca = cos(angle * PI / 180), sa = sin(angle * PI / 180);
@@ -1611,7 +1612,7 @@ let cup    = 6;    // [0:1:20] Cup depth (mm)
 let reef   = 2;    // [1:1:99] Seed
 let fill   = 0;    // [0:0.01:0.99] Fill mouth area (0 = off)
 /* [Colour] */
-let colours = 3;   // [1:1:6] Colour groups
+let colours = 3;   // [1:1:24] Colour groups
 
 seed(reef);
 const d = angle * PI / 180, span = abs(width * cos(d)) + abs(height * sin(d));
@@ -1639,7 +1640,7 @@ let thin   = 0.12; // [0.06:0.01:0.4] Blade thickness
 let curl   = 0.5;  // [0:0.05:1] Blade curl
 let feather = 6;   // [1:1:99] Seed
 /* [Colour] */
-let colours = 3;   // [1:1:6] Colour groups
+let colours = 3;   // [1:1:24] Colour groups
 
 seed(feather);
 for (const c of grid(tile, width, height, cell)) {
@@ -1674,7 +1675,7 @@ let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let coral  = 8;    // [1:1:99] Seed
 let fill   = 0;    // [0:0.01:0.99] Fill mouth area (0 = off)
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(coral);
 const d = angle * PI / 180;
@@ -1700,7 +1701,7 @@ let foot   = 0.6;  // [0.3:0.05:0.9] Foot size (share of cell)
 let tip    = 0.25; // [0.15:0.05:1] Tip thickness
 let grass  = 4;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(grass);
 for (const c of grid(tile, width, height, cell)) {
@@ -1724,7 +1725,7 @@ let lean   = 0.6;  // [0:0.05:1.2] Lean with the swell
 let rock   = 5;    // [1:1:99] Seed
 let fill   = 0;    // [0:0.01:0.99] Fill mouth area (0 = off)
 /* [Colour] */
-let colours = 3;   // [1:1:6] Colour groups
+let colours = 3;   // [1:1:24] Colour groups
 
 seed(rock);
 const f = (x, y) => smoothstep(0.2, 0.8, fbm(x / scale, y / scale, 3));
@@ -1749,7 +1750,7 @@ let open   = 1.8;  // [1:0.05:2.4] Opening at the rim (share of foot)
 let petals = 5;    // [0:1:12] Petal ripples
 let cup    = 8;    // [0:1:30] Cup depth (mm)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   const r = clamp(c.r), f = 0.5 + 0.5 * cos(petals * c.a), h = base + rise * (1 - r) * (0.75 + 0.25 * f), l = lean * h * r;
@@ -1767,7 +1768,7 @@ let contrast = 1.4; // [0.5:0.1:3] Contrast
 let invert = 0;    // [0,1] Dark is tall
 let top    = 1;    // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 for (const c of grid(tile, width, height, cell)) {
   let t = clamp(0.5 + (photo(c.x, c.y) - 0.5) * contrast);
@@ -1784,7 +1785,7 @@ let tilt   = 0.6;  // [0:0.05:1.2] Steepest tilt
 let light  = 135;  // [0:15:345] Light direction (degrees)
 let contrast = 1.4; // [0.5:0.1:3] Contrast
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 const L = light * PI / 180;
 for (const c of grid(tile, width, height, cell)) {
@@ -1801,7 +1802,7 @@ let fold   = 1.2;  // [0:0.05:2.5] Fold steepness
 let wave   = 260;  // [60:10:800] Wavelength down the columns (mm)
 let drift  = 0.4;  // [0:0.05:1] Wave shift per column
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 for (const c of grid("rect", width, height, cell, aspect)) {
   const i = round(c.x / cell), t = 0.5 + 0.5 * sin(c.y / wave * TAU + i * drift);
@@ -1820,7 +1821,7 @@ let swirl  = 2;    // [0:0.1:5] Swirl
 let lean   = 0.35; // [0:0.05:0.45] Tip lean (share of cell)
 let wind   = 4;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 seed(wind);
 for (const c of grid(tile, width, height, cell)) {
@@ -1847,7 +1848,7 @@ let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let forest = 3;    // [1:1:99] Seed
 let fill   = 0;    // [0:0.01:0.99] Fill mouth area (0 = off)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 seed(forest);
 const d = angle * PI / 180;
@@ -1873,7 +1874,7 @@ let mouth  = 0.9;  // [0:0.05:1] Mouth fills the cell
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let fill   = 0;    // [0:0.01:0.99] Fill mouth area (0 = off)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 for (const c of grid("sunflower", width, height, cell)) {
   const r = clamp(c.r), h = edge + (centre - edge) * cos(r * PI / 2), ux = cos(c.a), uy = sin(c.a);
@@ -1892,7 +1893,7 @@ let rise   = 40;   // [0:1:120] Extra height (mm)
 let turns  = 3;    // [0:1:8] Waves round a ring
 let tip    = 0.6;  // [0.2:0.05:1.2] Tip size
 /* [Colour] */
-let colours = 6;   // [1:1:6] Colour groups
+let colours = 6;   // [1:1:24] Colour groups
 
 for (const c of grid("polar", width, height, cell)) {
   const t = 0.5 + 0.5 * cos(c.a * turns + c.r * TAU);
@@ -1917,7 +1918,7 @@ let wall   = 1.6;  // [0.8:0.1:3] Wall thickness (mm)
 let foam   = 6;    // [1:1:99] Seed
 let fill   = 0;    // [0:0.01:0.99] Fill mouth area (0 = off)
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(foam);
 for (const c of grid("voronoi", width, height, cell, jitter)) {
@@ -1936,7 +1937,7 @@ let scale  = 300;  // [60:10:800] Swell size (mm)
 let tilt   = 0.3;  // [0:0.05:0.8] Top tilt
 let beach  = 2;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 seed(beach);
 for (const c of grid("voronoi", width, height, cell, jitter)) {
@@ -1955,7 +1956,7 @@ let rise   = 40;   // [0:1:150] Swell (mm)
 let lobes  = 3;    // [1:1:12] Swells round the ring
 let arch   = 0.6;  // [0:0.05:1] Arch along each fin
 /* [Colour] */
-let colours = 6;   // [1:1:6] Colour groups
+let colours = 6;   // [1:1:24] Colour groups
 
 artboard(width, height);
 const R = min(inner + depth, min(width, height) / 2 - 5), r0 = min(inner, R - 20), L = R - r0, rc = (r0 + R) / 2;
@@ -1979,7 +1980,7 @@ let tall   = 90;   // [20:1:200] Tallest fin (mm)
 let fall   = 0.6;  // [0:0.05:0.85] Height lost towards the rim
 let curve  = 0.5;  // [0:0.05:1] Petal curve
 /* [Colour] */
-let colours = 6;   // [1:1:6] Colour groups
+let colours = 6;   // [1:1:24] Colour groups
 
 artboard(width, height);
 for (let i = 0; i < rings; i++) {
@@ -2006,7 +2007,7 @@ let warp   = 1.5;  // [0:0.1:5] Wave meander
 let steps  = 40;   // [12:2:120] Top detail
 let surf   = 5;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 artboard(width, height);
 seed(surf);
@@ -2027,7 +2028,7 @@ let base   = 10;   // [10:1:40] Edge height (mm)
 let ripples = 0;   // [0:1:12] Rings on the dome
 let ripple = 8;    // [0:1:30] Ring depth (mm)
 /* [Colour] */
-let colours = 6;   // [1:1:6] Colour groups
+let colours = 6;   // [1:1:24] Colour groups
 
 artboard(width, height);
 const R = min(radius, min(width, height) / 2 - 5), p = max(pitch, thick + 1.2);
@@ -2049,7 +2050,7 @@ let wobble = 0.3;  // [0:0.05:0.6] Coast wobble
 let scale  = 60;   // [20:5:200] Wobble size (mm)
 let isle   = 7;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 6;   // [1:1:6] Colour groups
+let colours = 6;   // [1:1:24] Colour groups
 
 seed(isle);
 for (const c of grid(tile, width, height, cell, jitter)) {
@@ -2069,7 +2070,7 @@ let lobes  = 3;    // [0:1:8] Lobes on each outline
 let lobe   = 0.25; // [0:0.05:0.6] Lobe depth
 let land   = 9;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 seed(land);
 for (const c of grid(tile, width, height, cell)) {
@@ -2089,7 +2090,7 @@ let curl   = 18;   // [0:1:50] Top curl (mm)
 let thick  = 2.4;  // [1.2:0.2:5] Sheet thickness (mm)
 let rail   = 14;   // [10:1:24] Foot rail width (mm)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 artboard(width, height);
 // rows share one wave, so they stay parallel; space them for the rail, or for the sheet plus its curl, with 1.5 mm to spare
@@ -2111,7 +2112,7 @@ let opening = 50;  // [20:5:120] Opening in each ring (degrees)
 let thick  = 2.4;  // [1.2:0.2:5] Sheet thickness (mm)
 let rail   = 14;   // [10:1:24] Foot rail width (mm)
 /* [Colour] */
-let colours = 6;   // [1:1:6] Colour groups
+let colours = 6;   // [1:1:24] Colour groups
 
 artboard(width, height);
 // rings share one curl profile, so neighbours stay parallel; space them for the rail, or for the sheet plus its curl, with 1.5 mm to spare
@@ -2134,7 +2135,7 @@ let fat    = 1.3;  // [0.5:0.05:2] Fat rhombus height (x thin)
 let top    = 0.2;  // [0:0.05:1] Top size (0 = point)
 let spin   = 0;    // [0:5:45] Twist (degrees)
 /* [Colour] */
-let colours = 2;   // [1:1:6] Colour groups
+let colours = 2;   // [1:1:24] Colour groups
 
 seed(shift);
 for (const c of grid("penrose", width, height, cell)) {
@@ -2167,7 +2168,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 3;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => gyroid(x, y, period, slice);
@@ -2189,7 +2190,7 @@ let rise   = 55;   // [0:1:150] Extra height on the smallest (mm)
 let top    = 0.5;  // [0:0.05:1] Top size (0 = pyramid)
 let spin   = 0;    // [0:5:45] Twist (degrees)
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(quad);
 for (const c of grid("quad", width, height, cell, split)) {
@@ -2209,7 +2210,7 @@ let rise   = 55;   // [0:1:140] Path height (mm)
 let top    = 0.6;  // [0:0.05:1] Top size (0 = pyramid)
 let lean   = 0.5;  // [0:0.05:1] Tops follow the slope
 /* [Colour] */
-let colours = 3;   // [1:1:6] Colour groups
+let colours = 3;   // [1:1:24] Colour groups
 
 seed(maze);
 const f = (x, y) => arcmaze(x, y, tile, wid), e = cell / 2;
@@ -2243,7 +2244,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 5;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => moire(x, y, pitch, turn, rings);
@@ -2279,7 +2280,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 2;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => clamp(abs(chladni(x, y, modeM, modeN) * 2 - 1) * 1.6);
@@ -2318,7 +2319,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 4;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => gielis(x, y, petals, sharp, curveA, curveB, ring);
@@ -2354,7 +2355,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 3;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => zmap(x, y, fn, zoom);
@@ -2376,7 +2377,7 @@ let ease   = 0.7;  // [0.3:0.05:2] Height curve
 let top    = 0.35; // [0:0.05:1] Top size (0 = pyramid)
 let spin   = 0;    // [0:5:45] Twist (degrees)
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 for (const c of grid("hyperbolic", width, height, cell, sides)) {
   const t = pow(clamp(1 - c.r), ease);
@@ -2406,7 +2407,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 3;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => pow(clamp(hypot(x, y) / (min(width, height) / 2)), curl);
@@ -2428,7 +2429,7 @@ let rise   = 45;   // [0:1:140] Hill height (mm)
 let top    = 0.4;  // [0:0.05:1] Top size (0 = pyramid)
 let spin   = 0;    // [0:5:45] Twist (degrees)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 seed(wind);
 for (const c of grid("pinwheel", width, height, cell)) {
@@ -2463,7 +2464,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 2;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => turing(x, y, feed, kill, spacing);
@@ -2502,7 +2503,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 1;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => attractor(x, y, kind, pa, pb, pc, pd);
@@ -2523,7 +2524,7 @@ let base   = 6;    // [2:1:40] Lowest block (mm)
 let rise   = 70;   // [0:1:140] Height range (mm)
 let top    = 0.6;  // [0:0.05:1] Top size (0 = pyramid)
 /* [Colour] */
-let colours = 6;   // [1:1:6] Colour groups
+let colours = 6;   // [1:1:24] Colour groups
 
 const sq = min(width, height) / 2 ** order;
 for (const c of grid("square", width, height, sq)) {
@@ -2555,7 +2556,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 6;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => buckle(x, y, ridge, flat);
@@ -2590,7 +2591,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 4;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => fbm(x / drift + 4, y / drift - 2, 3);
@@ -2627,7 +2628,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 2;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => hilbert(x, y, order, waves, curve);
@@ -2663,7 +2664,7 @@ let vary   = 0.5;  // [0:0.05:1] Mouth follows the pattern
 let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
 let sd     = 5;    // [1:1:99] Seed
 /* [Colour] */
-let colours = 4;   // [1:1:6] Colour groups
+let colours = 4;   // [1:1:24] Colour groups
 
 seed(sd);
 const f = (x, y) => growth(x, y, fold, ridge);
@@ -2684,7 +2685,7 @@ let rise   = 50;   // [0:1:160] Centre height (mm)
 let square = 0.5;  // [0:0.05:1] Square height (share of octagon)
 let top    = 0.5;  // [0:0.05:1] Top size (0 = pyramid, 1 = prism)
 /* [Colour] */
-let colours = 5;   // [1:1:6] Colour groups
+let colours = 5;   // [1:1:24] Colour groups
 
 artboard(width, height);
 const p = side * (1 + sqrt(2)), cells = [];               // octagon centre spacing
@@ -2812,35 +2813,56 @@ function measure(bs){let V=0,A=0,zmax=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const 
   for(let i=0;i<b.V.length;i+=3){x0=Math.min(x0,b.V[i]);x1=Math.max(x1,b.V[i]);y0=Math.min(y0,b.V[i+1]);y1=Math.max(y1,b.V[i+1]);zmax=Math.max(zmax,b.V[i+2])}}
   return{V,A,zmax,x0,x1,y0,y1}}
 const f1=x=>x.toLocaleString(undefined,{maximumFractionDigits:1}), f0=x=>Math.round(x).toLocaleString();
-function show(){const m=measure(data.blocks),groups=[...new Set(data.blocks.map(b=>b.group))].sort();
+const groupsOf=()=>[...new Set(data.blocks.map(b=>b.group))].sort((a,b)=>a-b);
+// actual overhang: per piece, the steepest downward-facing wall in degrees from vertical (0 = straight wall), from the mesh itself
+function ohScan(bs){return bs.map(b=>{const V=b.V,e=b.cap||b.lab||b.F.length;let mx=0;
+  for(let fi=0;fi<e;fi++){const f=b.F[fi];if(f.every(j=>V[3*j+2]<1))continue;let nx=0,ny=0,nz=0;
+    for(let i=0;i<f.length;i++){const a=3*f[i],c=3*f[(i+1)%f.length];nx+=(V[a+1]-V[c+1])*(V[a+2]+V[c+2]);ny+=(V[a+2]-V[c+2])*(V[a]+V[c]);nz+=(V[a]-V[c])*(V[a+1]+V[c+1])}
+    const l=Math.hypot(nx,ny,nz);if(l>.4&&-nz/l>0)mx=Math.max(mx,Math.asin(Math.min(1,-nz/l))*180/Math.PI)}
+  return{id:b.id,a:mx}})}
+function show(){const m=measure(data.blocks),groups=groupsOf(),oh=ohScan(data.blocks),ohMax=Math.max(0,...oh.map(o=>o.a)),ohOver=oh.filter(o=>o.a>BASE.ang+1).sort((a,b)=>b.a-a.a);data.ohm=ohMax;data.ohOver=ohOver.length;ensurePal(Math.max(...groups,1));
   // shortcut: shell + infill estimate (2 walls ≈ 0.8 mm, 5 % infill, PLA 1.24 g/cm³), calibrate against your slicer
   const grams=(m.A*0.8+Math.max(0,m.V-m.A*0.8)*0.05)*1.24/1000;data.m=m;data.grams=grams;for(const l of data.outline||[])for(const[x,y]of l){m.x0=Math.min(m.x0,x);m.x1=Math.max(m.x1,x);m.y0=Math.min(m.y0,y);m.y1=Math.max(m.y1,y)}
   const cnt=g=>data.blocks.filter(b=>b.group===g).length;
   $('#stats').innerHTML=[['Blocks',f0(data.blocks.length)],['Size',`${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`],['Tallest block',f1(m.zmax)+' mm'],
-    ['Solid volume',f1(m.V/1000)+' cm³'],...(num.checked?[['Numbered bases',`${f0(data.blocks.length-data.blocks.filter(b=>b.nolab).length)} of ${f0(data.blocks.length)}`]]:[]),...(BASE.oh?[['Max angle',data.oh?`${f0(data.oh)} piece${data.oh===1?'':'s'} still over ${BASE.ang}°`:`every wall within ${BASE.ang}°`]]:[]),...(data.eased?[['Eased for clearance',f0(data.eased)+' piece'+(data.eased===1?'':'s')]]:[]),['PLA estimate','≈ '+(grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g')]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
-    +groups.map(g=>`<dt><span class="dot" style="background:${pal[g-1]}"></span>Colour ${g}</dt><dd>${cnt(g)} block${cnt(g)===1?'':'s'}</dd>`).join('');
+    ['Solid volume',f1(m.V/1000)+' cm³'],...(num.checked?[['Numbered bases',`${f0(data.blocks.length-data.blocks.filter(b=>b.nolab).length)} of ${f0(data.blocks.length)}`]]:[]),['Max overhang',`${f1(ohMax)}° (limit ${BASE.ang}°)`],...(ohOver.length?[['Over the limit',ohOver.slice(0,8).map(o=>`#${o.id} ${f0(o.a)}°`).join(', ')+(ohOver.length>8?` and ${ohOver.length-8} more`:'')]]:[['Over the limit','none']]),...(data.eased?[['Eased for clearance',f0(data.eased)+' piece'+(data.eased===1?'':'s')]]:[]),['PLA estimate','≈ '+(grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g')]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
+    +groups.map(g=>`<dt><span class="dot" style="background:${pal[g-1]}"></span>${pal[g-1]}</dt><dd>${cnt(g)} block${cnt(g)===1?'':'s'}</dd>`).join('');
   palette(groups);
-  const over=BASE.oh&&data.oh,ch=$('#mchip');ch.innerHTML=`<span><b>${f0(data.blocks.length)}</b> pieces</span><span>board ${f0(data.W||m.x1-m.x0)} × ${f0(data.H||m.y1-m.y0)} mm</span><span>tallest ${f1(m.zmax)} mm</span><span>${groups.length} colour${groups.length>1?'s':''}</span>`+(over?`<em>${f0(data.oh)} over ${BASE.ang}°</em>`:'');
-  $('#prn').hidden=!over;$('#prn').title=over?`${data.oh} pieces still steeper than ${BASE.ang}°`:'';
+  const over=data.ohOver,ch=$('#mchip');ch.innerHTML=`<span><b>${f0(data.blocks.length)}</b> pieces</span><span>board ${f0(data.W||m.x1-m.x0)} × ${f0(data.H||m.y1-m.y0)} mm</span><span>tallest ${f1(m.zmax)} mm</span><span>${groups.length} colour${groups.length>1?'s':''}</span>`+`<span>overhang ${f0(ohMax)}°</span>`+(over?`<em>${f0(over)} over ${BASE.ang}°</em>`:'');
+  $('#prn').hidden=!over;$('#prn').title=over?`${over} pieces steeper than ${BASE.ang}°`:'';
   const gf=$('#gfig');gf.textContent='';const B=document.createElement('b');B.textContent=`This design: ${f0(data.blocks.length)} blocks in ${groups.length} colour${groups.length>1?'s':''}`;
   gf.append(B,`Tallest block ${f1(m.zmax)} mm · about ${grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g'} of PLA at 2 walls and 5 % infill · board ${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`);
   draw3d();if(view==='lay')$('#lay').innerHTML=svg(true);if(view==='draw')drawView()}
+// every colour group has a hex value: groups past the end of the list get a spread of hues
+const hexOf=(h,sat,l)=>{const a=sat*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
+const newColour=i=>hexOf((i*137.508)%360,.55,.5);
+const ensurePal=n=>{while(pal.length<n)pal.push(newColour(pal.length))};
 function palette(groups){const box=$('#pal');box.textContent='';const pb=$('#pals');pb.textContent='';
   for(const[k,[cs,bd]]of Object.entries(PALS)){const b=document.createElement('button'),st=document.createElement('span');b.type='button';st.className='strip';
     for(const c of cs){const i=document.createElement('i');i.style.background=c;st.append(i)}b.append(st,k);b.setAttribute('aria-pressed',cs.join()===pal.join()&&bd===board);
     b.onclick=()=>{pal=cs.slice();board=bd;recolor()};pb.append(b)}
-  const mk=(lab,val,set)=>{const l=document.createElement('label');l.className='sw';const i=document.createElement('input');i.type='color';i.value=val;i.setAttribute('aria-label',lab);i.oninput=()=>{set(i.value);recolor()};l.append(i,lab);box.append(l)};
-  groups.forEach(g=>mk(String(g),pal[g-1],v=>pal[g-1]=v));mk('Board',board,v=>board=v)}
-function recolor(){save();if(R)R.mats.forEach((m,i)=>m.color.set(pal[i]));if(R)R.board.material.color.set(board);if(R)R.draw();if(data){$('#lay').innerHTML=svg(true);show()}}
+  // each colour is its hex value only: a picker and a #rrggbb field; any number can be added or removed
+  const mk=(lab,val,set,rm)=>{const l=document.createElement('div');l.className='sw';const i=document.createElement('input');i.type='color';i.value=val;i.setAttribute('aria-label',lab+' colour');
+    const t=document.createElement('input');t.type='text';t.value=val;t.maxLength=7;t.spellcheck=false;t.className='hex';t.setAttribute('aria-label',lab+' hex value');
+    i.oninput=()=>{t.value=i.value;set(i.value);recolor(true)};t.onchange=()=>{let v=t.value.trim();if(/^[0-9a-f]{6}$/i.test(v))v='#'+v;if(/^#[0-9a-f]{3}$/i.test(v))v='#'+[...v.slice(1)].map(c=>c+c).join('');
+      if(/^#[0-9a-f]{6}$/i.test(v)){v=v.toLowerCase();i.value=t.value=v;set(v);recolor(true)}else t.value=i.value};l.append(i,t);
+    if(rm){const b=document.createElement('button');b.type='button';b.className='btn ic';b.textContent='×';b.title=b.ariaLabel='Remove this colour';b.onclick=rm;l.append(b)}box.append(l)};
+  const used=new Set(groups),cp=v=>{const q=params().find(q=>q.name==='colours');if(q)setParam(q,Math.max(+q.lo,Math.min(+q.hi,v)))};
+  pal.forEach((c,k)=>mk(String(k+1),c,v=>pal[k]=v,pal.length>1?()=>{pal.splice(k,1);save();cp(pal.length);if(!params().some(q=>q.name==='colours'))recolor()}:null));
+  const add=document.createElement('button');add.type='button';add.className='btn';add.id='addcol';add.textContent='+ Add colour';add.onclick=()=>{pal.push(newColour(pal.length));save();cp(pal.length);if(!params().some(q=>q.name==='colours'))recolor()};box.append(add);
+  mk('Board',board,v=>board=v)}
+function recolor(quiet){ensurePal(1);save();if(R)R.mats.forEach((m,i)=>m.color.set(pal[i]));if(R)R.board.material.color.set(board);if(R)R.draw();if(data){$('#lay').innerHTML=svg(true);if(quiet){$('#stats').querySelectorAll('.dot').forEach((d,i)=>d.style.background=pal[groupsOf()[i]-1])}else show()}}
 
 // ---- 3D view ----
 let R=null;
+// overhang overlay colours: a face leaning out past the limit is red, a gentler overhang green, everything else pale
+const ohCol=(n,chk)=>{const s=-n[2];if(!chk||s<.0175)return[.82,.87,.84];return Math.asin(Math.min(1,s))*180/Math.PI>BASE.ang+.5?[.86,.12,.12]:[.18,.68,.34]};
 function init3d(){if(R||!window.THREE)return;const cv=$('#cv'),T=THREE,ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setClearColor(0,0);
   ren.setPixelRatio(Math.min(devicePixelRatio,2));const sc=new T.Scene(),cam=new T.PerspectiveCamera(32,1,1,20000);cam.up.set(0,0,1);
   sc.add(new T.HemisphereLight(0xfff6ea,0x30404f,.55));const sun=new T.DirectionalLight(0xffffff,1.05);sun.position.set(-1,1.3,1.6);sc.add(sun);
   const fill=new T.DirectionalLight(0xbfd3ff,.25);fill.position.set(1,-.6,.8);sc.add(fill);const low=new T.DirectionalLight(0xffffff,.6);low.position.set(.4,.6,-1);sc.add(low);
   const ctl=new T.OrbitControls(cam,cv);ctl.enableDamping=false;
-  const mats=PAL.map((_,i)=>new T.MeshStandardMaterial({color:pal[i],roughness:.72,metalness:0}));
+  const mats=[];
   const bd=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:board,roughness:.9,transparent:true}));sc.add(bd);
   const labm=new T.MeshStandardMaterial({color:0xf8fafc,emissive:0x3a4352,roughness:.5,flatShading:true}); // recess floors, bright so numbers read from below
   const grp=new T.Group();sc.add(grp);
@@ -2850,13 +2872,15 @@ function init3d(){if(R||!window.THREE)return;const cv=$('#cv'),T=THREE,ren=new T
   R={T,ren,sc,cam,ctl,mats,labm,board:bd,grp,draw,ro,fit:null}}
 function draw3d(){init3d();if(!R){$('#hint').textContent='3D preview could not load; the layout and exports still work.';return}
   const{T,grp,mats,cam,ctl}=R,m=data.m;grp.clear();
-  const A=[...Array(7)].map(()=>[[],[]]),mesh=([a,nn],mt)=>{if(!a.length)return;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.setAttribute('normal',new T.Float32BufferAttribute(nn,3));grp.add(new T.Mesh(geo,mt))};
+  const A=[],gm=g=>A[g]||(A[g]=[[],[],[]]),mat=g=>mats[g-1]||(mats[g-1]=new T.MeshStandardMaterial({color:pal[g-1]||'#888888',roughness:.72,metalness:0})),OH=R.ohOn;
+  if(OH&&!R.ohm)R.ohm=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0});
+  const mesh=([a,nn,cc],mt)=>{if(!a.length)return;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.setAttribute('normal',new T.Float32BufferAttribute(nn,3));if(cc.length)geo.setAttribute('color',new T.Float32BufferAttribute(cc,3));grp.add(new T.Mesh(geo,mt))};
   // smooth pieces (b.sm) shade with normals averaged over neighbouring triangles less than ~40° apart, so their sampled curved surfaces look as smooth as the exported ones
   for(const b of data.blocks){const TT=b.F.map((_,fi)=>faceTris(b,fi)),fn=t=>nrm(crs(sub(pt(b,t[1]),pt(b,t[0])),sub(pt(b,t[2]),pt(b,t[0])))),VT=b.sm?new Map():null;
     if(VT)TT.forEach(ts=>ts.forEach(t=>{const n=fn(t);for(const i of t){if(!VT.has(i))VT.set(i,[]);VT.get(i).push(n)}}));
-    TT.forEach((ts,fi)=>{const[a,nn]=A[b.lab&&fi>=b.lab&&b.F[fi].some(i=>b.V[3*i+2]>0)?0:b.group];for(const t of ts){const n=fn(t);for(const i of t){a.push(b.V[3*i],b.V[3*i+1],b.V[3*i+2]);
+    const ce=b.cap||b.lab||b.F.length;TT.forEach((ts,fi)=>{const lb=b.lab&&fi>=b.lab&&b.F[fi].some(i=>b.V[3*i+2]>0),[a,nn,cc]=gm(lb?0:b.group);for(const t of ts){const n=fn(t),oc=OH&&!lb?ohCol(n,fi<ce&&t.some(i=>b.V[3*i+2]>=1)):null;for(const i of t){a.push(b.V[3*i],b.V[3*i+1],b.V[3*i+2]);if(oc)cc.push(...oc);
       let v=n;if(VT){const s=[0,0,0];for(const m of VT.get(i))if(dot(m,n)>.76){s[0]+=m[0];s[1]+=m[1];s[2]+=m[2]}v=nrm(s)}nn.push(v[0],v[1],v[2])}}})}
-  A.forEach((a,g)=>mesh(a,g?mats[g-1]:R.labm));
+  A.forEach((a,g)=>mesh(a,!g?R.labm:OH?R.ohm:mat(g)));
   const w=m.x1-m.x0+40,h=m.y1-m.y0+40,bd=R.board;if(!R.box)R.box=bd.geometry;if(bd.geometry!==R.box)bd.geometry.dispose();
   // a shaped board: its outline extruded 12 mm down; holes go in the outer loop that holds them
   if(data.outline){const sh=[],ho=[],ar=l=>l.reduce((s,p,i)=>{const q=l[(i+1)%l.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2,ins=(l,x,y)=>{let c=false;for(let i=0,j=l.length-1;i<l.length;j=i++){const a=l[i],b=l[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
@@ -2958,7 +2982,7 @@ END-ISO-10303-21;
 function dxf(bs){const o=[],w=(c,v)=>o.push(c,v),ACI=[5,4,3,2,30,1],gs=[...new Set(bs.map(b=>b.group))].sort(),x=v=>v.toFixed(4);
   w(0,'SECTION');w(2,'HEADER');w(9,'$ACADVER');w(1,'AC1009');w(9,'$INSUNITS');w(70,4);w(0,'ENDSEC');
   w(0,'SECTION');w(2,'TABLES');w(0,'TABLE');w(2,'LTYPE');w(70,1);w(0,'LTYPE');w(2,'CONTINUOUS');w(70,0);w(3,'Solid line');w(72,65);w(73,0);w(40,'0.0');w(0,'ENDTAB');
-  w(0,'TABLE');w(2,'LAYER');w(70,gs.length);for(const g of gs){w(0,'LAYER');w(2,'COLOUR_0'+g);w(70,0);w(62,ACI[g-1]);w(6,'CONTINUOUS')}w(0,'ENDTAB');w(0,'ENDSEC');
+  w(0,'TABLE');w(2,'LAYER');w(70,gs.length);for(const g of gs){w(0,'LAYER');w(2,'COLOUR_0'+g);w(70,0);w(62,ACI[(g-1)%6]);w(6,'CONTINUOUS')}w(0,'ENDTAB');w(0,'ENDSEC');
   w(0,'SECTION');w(2,'ENTITIES');
   for(const b of bs){const lay='COLOUR_0'+b.group,nv=b.V.length/3,recs=[];
     b.F.forEach((f,fi)=>{if(ear(b,fi)){recs.push(...faceTris(b,fi).map(t=>t.map(i=>i+1)));return}if(f.length<=4){recs.push(f.map(i=>i+1));return}const k=f.length;
@@ -2993,7 +3017,7 @@ function pack(){const t=name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),bs=data.bl
   for(const g of gs)F.push({name:`${t}/STEP/COLOUR_0${g}.step`,data:step(bs.filter(b=>b.group===g),`${t}-colour-0${g}`)});
   F.push({name:`${t}/LAYOUT/layout.svg`,data:svg(false)},{name:`${t}/script.js`,data:code.value+'\n// effects: '+JSON.stringify(fx)},{name:`${t}/effects.json`,data:JSON.stringify({...payload(),img:payload().img?{...payload().img,d:'(picture data omitted)'}:null},null,1)});
   F.push({name:`${t}/README.txt`,data:`${name}: ${bs.length} pieces, ${gs.length} colour groups, ${f0(data.m.x1-data.m.x0)} x ${f0(data.m.y1-data.m.y0)} mm, tallest ${f1(data.m.zmax)} mm.
-Units: millimetres. Colours: ${gs.map(g=>`COLOUR_0${g} ${pal[g-1]}`).join(', ')}.
+Units: millimetres. Colours: ${gs.map(g=>pal[g-1]).join(', ')}.
 STEP/    one file per colour group (${gs.length} in all), every piece a separate solid B<number>_C<colour>, all in board position.
          Import all ${gs.length} files together: they form the whole relief. Assign each file its filament, then split to objects.
          Curved pieces (sculpted, fins, layers, ribbons) are exact B-spline surfaces, so the slicer can tessellate them as finely as you like.
@@ -3011,7 +3035,7 @@ async function give(file,blob){const st=$('#status');
   if(dl){try{await dl.save({filename:file,data:blob});st.textContent='Saved '+file}catch(e){st.textContent=e&&e.code==='declined'?'Download cancelled.':'Could not save: '+(e&&(e.message||e.code))}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;document.body.append(a);a.click();a.remove();st.textContent='Saved '+file}}
 // ---- mesh exports: 3MF and STL. Pieces: numbered, packed on the bed, one object per colour. Whole board: on its base, no numbers, cut into bed-sized tiles ----
-const BASE=(()=>{const d={h:3,bed:256,dims:true,oh:true,ang:35};try{return Object.assign(d,JSON.parse(localStorage.getItem('paragami-base')||'{}'))}catch{return d}})();
+const BASE=(()=>{const d={h:3,bed:256,dims:true,oh:true,ang:45};try{return Object.assign(d,JSON.parse(localStorage.getItem('paragami-base')||'{}'))}catch{return d}})();
 const saveBase=()=>{try{localStorage.setItem('paragami-base',JSON.stringify(BASE))}catch{}};
 function build(depth,base){return new Promise((res,rej)=>{const url=URL.createObjectURL(new Blob([SRC(code.value,depth,payload(),base)],{type:'text/javascript'})),w=new Worker(url),end=()=>{w.terminate();URL.revokeObjectURL(url)};
   w.onmessage=e=>{end();e.data.error?rej(new Error(e.data.error)):res(e.data)};w.onerror=e=>{e.preventDefault();end();rej(new Error(e.message||'Script error'))}})}
@@ -3043,7 +3067,7 @@ const esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',
 const nm=v=>String(Math.round(v*1e4)/1e4);
 // 3MF: objs [{name, at:[x,y,z], parts:[{name, mesh, ext}]}]; colours[ext-1] is filament ext's colour. Parts are components, and
 // Metadata/model_settings.config gives each object and part its filament, the way Bambu Studio / Orca read it
-function tmf(objs,colours,title){const R=[`<basematerials id="1">${colours.map((c,i)=>`<base name="Filament ${i+1}" displaycolor="${c.toUpperCase()}FF"/>`).join('')}</basematerials>`],C=[],I=[];let id=2;
+function tmf(objs,colours,title){const R=[`<basematerials id="1">${colours.map((c,i)=>`<base name="${c.toUpperCase()}" displaycolor="${c.toUpperCase()}FF"/>`).join('')}</basematerials>`],C=[],I=[];let id=2;
   for(const o of objs){const ids=[],pc=[];
     for(const p of o.parts){const m=p.mesh,v=[],t=[];for(let i=0;i<m.P.length;i+=3)v.push(`<vertex x="${nm(m.P[i])}" y="${nm(m.P[i+1])}" z="${nm(m.P[i+2])}"/>`);
       for(let i=0;i<m.T.length;i+=3)t.push(`<triangle v1="${m.T[i]}" v2="${m.T[i+1]}" v3="${m.T[i+2]}"/>`);
@@ -3075,7 +3099,7 @@ async function piecesExport(kind){const t=slug(),bs=data.blocks,gs=[...new Set(b
   if(kind==='3mf')F.push({name:`${t}/${t}-pieces.3mf`,data:await zipz(tmf(per.map(p=>({name:`Colour 0${p.g}`,at:[0,0,0],parts:[{name:`Colour 0${p.g}`,mesh:p.mesh,ext:p.ext}]})),cols,name)).then(b=>b.arrayBuffer()).then(a=>new Uint8Array(a))});
   else for(const p of per)F.push({name:`${t}/STL/COLOUR_0${p.g}.stl`,data:stlOf(p.mesh)});
   F.push({name:`${t}/LAYOUT/layout.svg`,data:svg(false)},{name:`${t}/README.txt`,data:`${name}: ${bs.length} numbered pieces in ${gs.length} colours, packed on a ${BASE.bed} mm bed, units mm.
-Filaments: ${per.map(p=>`${p.ext} = colour 0${p.g} ${pal[p.g-1]}`).join(', ')}.
+Filaments: ${per.map(p=>`${p.ext} = ${pal[p.g-1]}`).join(', ')}.
 ${kind==='3mf'?`${t}-pieces.3mf  one object per colour, filament already assigned. Right-click an object > Split > To objects for single pieces.`:`STL/  one file per colour, all in one shared bed layout: import them together and they do not overlap.`}
 ${pk.shared?'All colours share one plate.':`They do not all fit one ${BASE.bed} mm bed, so each colour is packed on a bed-sized area of its own: press Arrange (A) to give each its own plate.`}
 ${pk.over?`${pk.over} pieces of a colour still run past its bed: Split > To objects on that colour, then Arrange.\n`:''}Numbers are debossed under each piece. LAYOUT/layout.svg is the 1:1 numbered map for gluing them onto the board.
@@ -3088,7 +3112,7 @@ async function boardExport(kind){const t=slug(),d=await build(0,{bed:BASE.bed}),
     const pcs=tl.pcs.map(i=>bs[i]),nmT=one?'Board':`Tile ${k+1}`;
     objs.push({name:nmT,at,parts:[{name:'Base',mesh:base,ext:bx},...gs.filter(g=>pcs.some(b=>b.group===g)).map(g=>({name:`Colour 0${g}`,mesh:meshOf(pcs.filter(b=>b.group===g)),ext:ext(g)}))]})}
   const note=`${name}: whole board on a ${h} mm base, ${objs.length===1?'one piece':objs.length+' tiles cut along the gaps to fit a '+BASE.bed+' mm bed'}${d.base.fits?'':' (some tiles are still larger than the bed: lower the board size or raise the bed size)'}.
-Filaments: ${gs.map(g=>`${ext(g)} = colour 0${g} ${pal[g-1]}`).join(', ')}, ${bx} = base ${board}. No numbers.`;
+Filaments: ${gs.map(g=>`${ext(g)} = ${pal[g-1]}`).join(', ')}, ${bx} = base ${board}. No numbers.`;
   if(kind==='3mf'){const f=tmf(objs,[...gs.map(g=>pal[g-1]),board],name);f.push({name:'Metadata/README.txt',data:note});return{blob:await zipz(f),file:t+'-board.3mf'}}
   const F=[];for(const o of objs)for(const p of o.parts)F.push({name:`${t}/${o.name.replace(' ','_').toUpperCase()}/${p.name.replace(' ','_').toLowerCase()}.stl`,data:stlOf(moved(p.mesh,o.at))});
   F.push({name:`${t}/README.txt`,data:note+`\nEach folder is one ${objs.length===1?'board':'tile'}: import its STLs together as one object with parts, then give each part its filament.\n`});return{blob:await zipz(F),file:t+'-board-stl.zip'}}
@@ -3102,8 +3126,9 @@ document.addEventListener('click',e=>{if(!xm.hidden&&!xm.contains(e.target))xmSh
 for(const[k,id,lo,hi]of[['h','bh',1,20],['bed','bed',120,500]]){const r=$('#'+id),nb=$('#'+id+'n'),set=v=>{v=Math.min(hi,Math.max(lo,+v));if(!isFinite(v))return;BASE[k]=v;r.value=nb.value=v;fill(r);saveBase();if(data&&R&&k==='h')draw3d()};
   r.value=nb.value=BASE[k];fill(r);r.oninput=()=>set(r.value);nb.onchange=()=>set(nb.value)}
 {const r=$('#ang'),nb=$('#angn'),cb=$('#oh'),dis=()=>{r.disabled=nb.disabled=!BASE.oh};r.value=nb.value=BASE.ang;fill(r);cb.checked=BASE.oh;dis();
-  const set=(v,d)=>{v=Math.min(70,Math.max(20,Math.round(+v)));if(!isFinite(v))return;BASE.ang=v;r.value=nb.value=v;fill(r);saveBase();queue(0,d)};
+  const set=(v,d)=>{v=Math.min(70,Math.max(20,Math.round(+v)));if(!isFinite(v))return;BASE.ang=v;r.value=nb.value=v;fill(r);saveBase();queue(0,d);if(data)show()};
   r.oninput=()=>set(r.value,true);nb.onchange=()=>set(nb.value);cb.onchange=()=>{BASE.oh=cb.checked;dis();saveBase();run()}}
+$('#toh').onclick=()=>{init3d();if(!R)return;R.ohOn=!R.ohOn;$('#toh').setAttribute('aria-pressed',R.ohOn);if(data)draw3d()};
 $('#tdim').setAttribute('aria-pressed',BASE.dims);$('#tdim').onclick=()=>{BASE.dims=!BASE.dims;saveBase();$('#tdim').setAttribute('aria-pressed',BASE.dims);if(R&&R.dims){R.dims.visible=BASE.dims;R.draw()}};
 $('#dlsvg').onclick=()=>{xmShow(false);if(data)give(name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-layout.svg',new Blob([svg(false)],{type:'image/svg+xml'}))};
 // ---- Pattern lab tab: the lab page in a frame, loaded on first visit; it hands designs back through openLab ----
@@ -3266,7 +3291,7 @@ const s0=store.get();if(s0&&s0.nsz>=3&&s0.nsz<=8)nsz.value=s0.nsz;nszo();
 try{fxSet(JSON.parse(localStorage.getItem('paragami-fx')||'null'))}catch{}
 fxPanel();try{const ps=localStorage.getItem('paragami-pic');if(ps)picLoad(ps,false)}catch{}
 let lab=null;try{lab=JSON.parse(localStorage.getItem('paragami-lab')||'null')}catch{}if(lab&&typeof lab.name==='string'&&typeof lab.code==='string'){if(lab.name in PRESETS)lab.name+=' (lab)';PRESETS[lab.name]=lab.code}else lab=null;
-if(lab&&sessionStorage.getItem('p2go')){sessionStorage.removeItem('p2go');load(lab.name)}else if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').textContent=name;code.value=s0.code;if(Array.isArray(s0.pal)&&s0.pal.length===6)pal=s0.pal;if(typeof s0.board==='string')board=s0.board;if(s0.num===false)num.checked=false;run()}else load('Ripple');
+if(lab&&sessionStorage.getItem('p2go')){sessionStorage.removeItem('p2go');load(lab.name)}else if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').textContent=name;code.value=s0.code;if(Array.isArray(s0.pal)&&s0.pal.length&&s0.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c)))pal=s0.pal;if(typeof s0.board==='string')board=s0.board;if(s0.num===false)num.checked=false;run()}else load('Ripple');
 }
 </script>
 </body>
