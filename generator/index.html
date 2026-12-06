@@ -1015,13 +1015,15 @@ function __touch(P,Q){const g=__CLEAR;if(!__ov(P,Q,g))return false;if(P.foot&&Q.
   for(const a of A){const seen=new Set();for(let i=floor(a.lo[0]/s);i<=floor(a.hi[0]/s);i++)for(let j=floor(a.lo[1]/s);j<=floor(a.hi[1]/s);j++)for(const b of G.get(k(i,j))||[]){if(seen.has(b))continue;seen.add(b);
     if(!(a.z&&b.z)&&__ov(a,b,g)&&__near(a.t,b.t,g*g))return true}}return false}
 // shortcut: eases every piece of a touching pair (not just one), so a crowded patch can come out calmer than strictly needed
-function __clearance(){if(!__L.length&&!__X.size)return 0;const G=__out.map(__geo),rec=new Map(__L.map(l=>[l.i,l])),eased=new Set();let todo=null;
+let __TIGHT=[];
+function __clearance(){__TIGHT=[];if(!__L.length&&!__X.size)return 0;const G=__out.map(__geo),rec=new Map(__L.map(l=>[l.i,l])),eased=new Set();let todo=null;
   for(let round=0;;round++){const ord=G.map((_,i)=>i).sort((a,b)=>G[a].lo[0]-G[b].lo[0]),pr=[];
     for(let x=0;x<ord.length;x++){const i=ord[x];for(let y=x+1;y<ord.length&&G[ord[y]].lo[0]<=G[i].hi[0]+__CLEAR;y++){const j=ord[y];
       if((rec.has(i)||rec.has(j)||__X.has(i)||__X.has(j))&&(!todo||todo.has(i)||todo.has(j))&&__touch(G[i],G[j]))pr.push([i,j])}}
     if(!pr.length)return eased.size;
-    const bad=new Set();for(const[i,j]of pr)for(const k of[i,j]){const l=rec.get(k);if(l&&(l.f>0||l.s>.35))bad.add(k)}
-    if(!bad.size||round>40){const[i,j]=pr[0];throw new Error(`Pieces ${i+1} and ${j+1} come within ${__CLEAR} mm of each other: give them more room (bigger spacing, thinner fins, less curl or a smaller foot)`)}
+    const bad=new Set();for(const[i,j]of pr)for(const k of[i,j]){const l=rec.get(k);if(l&&(l.f>0||l.s>.12))bad.add(k)}
+    // shortcut: pieces that cannot be eased further are reported (__TIGHT) instead of stopping the build; the Print tab lists them
+    if(!bad.size||round>60){__TIGHT=pr.slice(0,12).map(([i,j])=>[i+1,j+1]);return eased.size}
     for(const k of bad){const l=rec.get(k);if(l.f>0)l.f=l.f<.1?0:l.f*.65;else l.s*=.8;__out[k]=__loft(l.c,l.o,l.f,l.s,k+1);G[k]=__geo(__out[k]);eased.add(k)}
     todo=bad}}
 // ---- one top surface: a smooth field fitted through the tops of every loft and block (Gaussian-weighted local planes, about one cell wide),
@@ -1095,7 +1097,7 @@ function __ohLeft(){if(!__OHt)return 0;const lim=sin(atan(__OHt)+PI/180);let n=0
   for(const b of __out){const V=b.V,e=b.cap||b.lab||b.F.length;for(let fi=0;fi<e;fi++){const f=b.F[fi];if(f.every(j=>V[3*j+2]<1))continue;let nx=0,ny=0,nz=0;
     for(let i=0;i<f.length;i++){const a=3*f[i],c=3*f[(i+1)%f.length];nx+=(V[a+1]-V[c+1])*(V[a+2]+V[c+2]);ny+=(V[a+2]-V[c+2])*(V[a]+V[c]);nz+=(V[a]-V[c])*(V[a+1]+V[c+1])}
     const l=hypot(nx,ny,nz);if(l>.4&&-nz/l>lim){n++;break}}}return n}
-function __done(){__flow();__fx(__Bk);const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline():null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
+function __done(){__flow();__fx(__Bk);const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,tight:__TIGHT,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline():null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
 </script>
 
 <script>for(const c of document.querySelectorAll('.stack td')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}</script>
@@ -2752,7 +2754,7 @@ const PALS={Studio:[PAL,'#e9e4d9'],Sunset:[['#3d2c5e','#7b3f73','#c8507a','#f08a
 const code=$('#code'), num=$('#num'), nsz=$('#nsz');
 let under=false, pal=PAL.slice(), board='#e9e4d9', data=null, worker=null, timer=0, sig='', name='Ripple', camFit=0;
 const fold=new Map(),more=new Set(); // groups the user opened or folded; groups showing all their settings
-const store={get(){try{return JSON.parse(localStorage.getItem('paragami-gen')||'null')}catch{return null}},
+const store={get(){try{const v=JSON.parse(localStorage.getItem('paragami-gen')||'null');if(v&&typeof v.code==='string')v.code=v.code.replace(/boardEdge(\s*=\s*)"(?:inside|centre)"/g,'boardEdge$1"trim"').replace(/\[trim,inside,centre\]/g,'[trim]'); return v}catch{return null}},
   set(v){try{localStorage.setItem('paragami-gen',JSON.stringify(v))}catch{}}};
 const save=()=>{store.set({name,code:code.value,pal,board,num:num.checked,nsz:+nsz.value});remember()};
 const CAT={Waves:['Ripple','Interference','Swell','Raindrops','Dunes'],Radial:['Facet dome','Sunburst','Galaxy','Bloom','Vortex','Ziggurat','Twist field'],
@@ -2871,7 +2873,7 @@ function show(){const m=measure(data.blocks),groups=groupsOf(),oh=ohScan(data.bl
   const grams=(m.A*0.8+Math.max(0,m.V-m.A*0.8)*0.05)*1.24/1000;data.m=m;data.grams=grams;for(const l of data.outline||[])for(const[x,y]of l){m.x0=Math.min(m.x0,x);m.x1=Math.max(m.x1,x);m.y0=Math.min(m.y0,y);m.y1=Math.max(m.y1,y)}
   const cnt=g=>data.blocks.filter(b=>b.group===g).length;
   $('#stats').innerHTML=[['Blocks',f0(data.blocks.length)],['Size',`${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`],['Tallest block',f1(m.zmax)+' mm'],
-    ['Solid volume',f1(m.V/1000)+' cm³'],...(num.checked?[['Numbered bases',`${f0(data.blocks.length-data.blocks.filter(b=>b.nolab).length)} of ${f0(data.blocks.length)}`]]:[]),['Max overhang',`${f1(ohMax)}° (limit ${BASE.ang}°)`],...(ohOver.length?[['Over the limit',ohOver.slice(0,8).map(o=>`#${o.id} ${f0(o.a)}°`).join(', ')+(ohOver.length>8?` and ${ohOver.length-8} more`:'')]]:[['Over the limit','none']]),...(data.eased?[['Eased for clearance',f0(data.eased)+' piece'+(data.eased===1?'':'s')]]:[]),['PLA estimate','≈ '+(grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g')]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
+    ['Solid volume',f1(m.V/1000)+' cm³'],...(num.checked?[['Numbered bases',`${f0(data.blocks.length-data.blocks.filter(b=>b.nolab).length)} of ${f0(data.blocks.length)}`]]:[]),['Max overhang',`${f1(ohMax)}° (limit ${BASE.ang}°)`],...(ohOver.length?[['Over the limit',ohOver.slice(0,8).map(o=>`#${o.id} ${f0(o.a)}°`).join(', ')+(ohOver.length>8?` and ${ohOver.length-8} more`:'')]]:[['Over the limit','none']]),...(data.tight&&data.tight.length?[['Under 0.8 mm apart',data.tight.map(t=>'#'+t[0]+' & #'+t[1]).join(', ')+': raise spacing or shrink the foot']]:[]),...(data.eased?[['Eased for clearance',f0(data.eased)+' piece'+(data.eased===1?'':'s')]]:[]),['PLA estimate','≈ '+(grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g')]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
     +groups.map(g=>`<dt><span class="dot" style="background:${pal[g-1]}"></span>${pal[g-1]}</dt><dd>${cnt(g)} block${cnt(g)===1?'':'s'}</dd>`).join('');
   palette(groups);
   const over=data.ohOver,ch=$('#mchip');ch.innerHTML=`<span><b>${f0(data.blocks.length)}</b> pieces</span><span>board ${f0(data.W||m.x1-m.x0)} × ${f0(data.H||m.y1-m.y0)} mm</span><span>tallest ${f1(m.zmax)} mm</span><span>${groups.length} colour${groups.length>1?'s':''}</span>`+`<span>overhang ${f0(ohMax)}°</span>`+(over?`<em>${f0(over)} over ${BASE.ang}°</em>`:'');
