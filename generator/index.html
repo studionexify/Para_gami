@@ -115,7 +115,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .xm .ps{display:flex;align-items:center;gap:6px;margin:2px 8px 4px;font-size:12px}.xm .ps select,.xm .ps input{font:inherit;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:var(--pane)}.xm .ps input{width:44px}
 .pcv{margin:0 0 8px}.pcv svg{width:100%;height:auto;display:block;background:var(--pane2);border:1.5px solid var(--line);border-radius:9px;touch-action:none;cursor:crosshair}
 .pcv svg circle{cursor:grab}.pcr[hidden]{display:none}.pcr{display:flex;gap:4px;align-items:center;margin-top:5px;font-size:12px}.pcr label{display:flex;gap:4px;align-items:center;flex:1}.pcr input{width:100%;min-width:0;height:24px;border:2px solid var(--line);border-radius:7px;padding:0 5px;background:var(--pane2)}
-.pcb{min-width:26px;height:26px;padding:0 8px;font-size:12px;border:2px solid var(--line);border-radius:999px;background:var(--card);font-weight:600}.pcb[aria-pressed=true]{background:#bbf7d0;border-color:#16a34a}
+.pcb{min-width:26px;height:26px;padding:0 8px;font-size:12px;border:2px solid var(--line);border-radius:999px;background:var(--card);font-weight:600}.pcb[aria-pressed=true]{background:#bbf7d0;border-color:#16a34a}.pcp{margin:0 0 5px;display:grid;grid-template-columns:repeat(11,1fr);gap:2px}.pcp .pcb{min-width:0;height:26px;padding:0;border-radius:7px;display:grid;place-items:center}.pcp svg{width:20px;height:17px}
 .row.pt{grid-template-columns:1fr}.row.pt>label{display:none}.psel{grid-column:1/-1;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:3px 8px 3px 4px;font-size:12px;font-weight:600;text-align:left}
 .psel .pth{width:44px;height:34px;flex:none;border-radius:6px;background:var(--card);overflow:hidden;display:grid;place-items:center}.psel .pth svg,.pgal .th svg{width:100%;height:100%}
 .psel span{flex:1}.psel::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
@@ -1263,74 +1263,18 @@ const PBASE={partOutline:'circle',partProfile:'straight',partCurve:'1,0 0.9,0.35
   partAspect:1,partTurn:0,partAlign:1,partBulge:.4,partSteps:4,partRidge:0,partRound:.3,partSurface:'smooth',
   partHollow:'solid',partBore:'match',partWall:1.6,partWallTop:1.2,partWallCurve:1,partDepth:.8,partFloor:2,partTerraces:0,partCarve:'none',partCarveDepth:3,partCarveSize:40,partCarveWidth:.18};
 const TILEB={partOutline:'cell',partTop:1,partHeight:.4,partLean:0,partMorph:0,partRound:.15,partCarveDepth:3};
+// one basic form per family: every other shape comes from these with the Outline menu, the profile graph and the sliders
 const STARTERS={
-  // points
-  'Pyramid 4':{partOutline:'square',partSurface:'faceted',partMorph:.15,partLean:.25},
-  'Pyramid 6':{partOutline:'hexagon',partSurface:'faceted',partMorph:.15,partLean:.25},
-  'Cone':{partLean:.2},'Faceted cone':{partOutline:'octagon',partSurface:'faceted',partProfile:'flare',partBulge:.4},
-  'Shard':{partOutline:'shard',partLobes:5,partSharp:.6,partAspect:.55,partSurface:'faceted',partLean:.7,partHeight:1.2},
-  'Needle':{partProfile:'flare',partSize:.6,partHeight:1.6,partLean:.3},'Hooked spike':{partOutline:'square',partSurface:'faceted',partProfile:'flare',partLean:.9,partCurl:2.6},
-  'Flame':{partOutline:'drop',partSharp:.7,partProfile:'s-curve',partLean:.6,partCurl:2,partTwist:35},
-  'Twisted pyramid':{partOutline:'square',partSurface:'faceted',partTop:.15,partTwist:60,partLean:0},
-  'Star pyramid':{partOutline:'star',partLobes:5,partSharp:.55,partSurface:'faceted',partLean:.1},
-  'Split pyramid':{partOutline:'square',partSurface:'faceted',partTop:.6,partRidge:.95,partLean:0},
-  // blocks
-  'Prism':{partOutline:'cell',partTop:1,partLean:0,partSurface:'faceted',partRound:.1},'Tilted cube':{partOutline:'cell',partTop:1,partLean:0,partSlant:.5,partSurface:'faceted',partRound:.1},
-  'Ziggurat':{partOutline:'cell',partProfile:'stepped',partSteps:4,partTop:.35,partLean:0,partSurface:'faceted'},
-  'Chamfered block':{partOutline:'cell',partProfile:'chamfer',partTop:.7,partLean:0,partSurface:'faceted'},
-  'Pillow':{partOutline:'cell',partProfile:'pillow',partTop:.55,partHeight:.4,partLean:0,partRound:.6},
-  'Dome':{partProfile:'dome',partHeight:.6,partLean:0,partMorph:.2},'Wedge':{partOutline:'cell',partTop:1,partSlant:.6,partLean:0,partSurface:'faceted'},
-  'Saw-tooth':{partOutline:'cell',partTop:.6,partSlant:1.2,partLean:.2,partSurface:'faceted'},
-  'Louvre':{partOutline:'blade',partTurn:90,partTop:1,partLean:.5,partSurface:'faceted',partMorph:.15},
-  // hollow
+  'Pyramid':{partOutline:'square',partSurface:'faceted',partMorph:.15,partLean:.25},
+  'Block':{partOutline:'cell',partTop:1,partLean:0,partSurface:'faceted',partRound:.1},
   'Cup':{partProfile:'bulb',partBulge:.3,partTop:.85,partHollow:'open',partDepth:.75,partLean:.2},
-  'Tube':{partTop:1,partHollow:'open',partDepth:.85,partWall:1.4,partWallTop:1.2,partLean:.15,partMorph:.15},
-  'Open box':{partOutline:'cell',partTop:1,partHollow:'open',partDepth:.85,partWall:1.2,partWallTop:1.2,partLean:0,partSurface:'faceted',partRound:.15},
-  'Funnel':{partProfile:'flare',partTop:1.2,partSize:.7,partHollow:'open',partDepth:.85,partLean:.1},
-  'Bell':{partProfile:'bell',partTop:.35,partHollow:'closed',partLean:0},
-  'Crater':{partProfile:'dome',partTop:.7,partHeight:.45,partHollow:'open',partDepth:.6,partWall:4,partWallTop:1.2,partWallCurve:.6,partLean:0},
-  'Ring':{partTop:1,partHeight:.35,partHollow:'open',partDepth:.85,partWall:3.5,partWallTop:3.5,partLean:0},
-  'Stepped well':{partOutline:'cell',partTop:1,partHollow:'open',partDepth:.9,partTerraces:4,partWall:1.2,partWallTop:1.2,partLean:0,partRound:.5,partHeight:.7},
-  'Bubble cell':{partOutline:'blob',partSharp:.6,partProfile:'pillow',partTop:.9,partHollow:'open',partDepth:.85,partTerraces:2,partLean:0,partMorph:.3,partHeight:.7},
-  'Closed shell':{partOutline:'cell',partProfile:'dome',partTop:.4,partHollow:'closed',partWall:1.2,partWallTop:1.2,partLean:0,partRound:.5},
-  'Pebble shell':{partOutline:'blob',partProfile:'pillow',partTop:.5,partHollow:'closed',partLean:0,partHeight:.5,partMorph:.3},
-  // blades
-  'Fin':{partOutline:'blade',partTop:.8,partLean:.3,partSurface:'faceted',partMorph:.15},
-  'Feather':{partOutline:'leaf',partSharp:.7,partAspect:.45,partTop:.15,partProfile:'s-curve',partLean:1.1,partCurl:1.8,partMorph:.2},
-  'Scale':{partOutline:'drop',partSharp:.4,partTop:.2,partHeight:.45,partLean:.9,partCurl:1.5,partProfile:'dome'},
-  'Onion scale':{partOutline:'onion',partSharp:.7,partTop:.15,partHeight:.4,partLean:.8,partProfile:'dome'},
-  'Petal':{partOutline:'leaf',partSharp:.4,partAspect:.6,partTop:.25,partProfile:'flare',partLean:.8,partCurl:1.6},
-  'Creased petal':{partOutline:'leaf',partSharp:.8,partAspect:.6,partTop:.6,partRidge:.95,partSurface:'faceted',partLean:.5},
-  'Leaf':{partOutline:'leaf',partSharp:1,partAspect:.5,partTop:.4,partHeight:.4,partProfile:'pillow',partLean:.3},
-  'Curved blade':{partOutline:'blade',partTop:.6,partLean:.8,partCurl:2.2,partTwist:30},
-  'Ribbon':{partOutline:'blade',partAspect:.6,partTop:1,partHeight:1.3,partTwist:70,partLean:.2,partMorph:.15},
-  // carved tiles
-  'Arc groove tile':{...TILEB,partCarve:'arcs',partCarveWidth:.2},'Circle dish tile':{...TILEB,partCarve:'circle',partCarveWidth:.15},
-  'Triangle dish tile':{...TILEB,partCarve:'triangle',partCarveWidth:.14},'Pillow cross tile':{...TILEB,partProfile:'pillow',partTop:.85,partCarve:'cross',partCarveWidth:.12},
-  'Ripple tile':{...TILEB,partCarve:'ripple',partCarveSize:20,partCarveDepth:2},'Ridge tile':{...TILEB,partCarve:'ridges',partCarveSize:15},
-  'Wave groove tile':{...TILEB,partCarve:'waves',partCarveSize:30},'Drip ridge tile':{...TILEB,partCarve:'drips',partCarveSize:14},
-  'Dimple tile':{...TILEB,partCarve:'dimples',partCarveSize:20},'Fish-scale tile':{...TILEB,partCarve:'scales',partCarveSize:24,partCarveDepth:2},
-  'Contour tile':{...TILEB,partCarve:'contours',partCarveSize:25,partCarveDepth:2.5},
-  // organic
+  'Blade':{partOutline:'blade',partTop:.8,partLean:.3,partSurface:'faceted',partMorph:.15},
+  'Carved tile':{...TILEB,partCarve:'arcs',partCarveWidth:.2},
   'Blob':{partOutline:'blob',partSharp:.8,partProfile:'dome',partTop:.3,partLean:.2,partMorph:.3},
-  'Pebble':{partOutline:'blob',partProfile:'pillow',partTop:.6,partHeight:.35,partLean:0,partMorph:0,partSize:.85},
-  'Droplet':{partOutline:'drop',partProfile:'dome',partLean:.4,partCurl:1.4},
-  'Polyp':{partOutline:'flower',partLobes:8,partSharp:.4,partProfile:'bulb',partTop:.9,partHollow:'open',partDepth:.6,partLean:.2},
-  'Coral tube':{partOutline:'wavy',partLobes:6,partSharp:.7,partTop:1.05,partHollow:'open',partDepth:.85,partLean:.6,partCurl:1.6,partSize:.7},
-  // CAD: machined parts, exact and parametric
-  'Hex boss':{partOutline:'hexagon',partProfile:'chamfer',partBulge:.4,partTop:.85,partLean:0,partSurface:'faceted',partHeight:.5,partMorph:0},
   'Hex nut':{partOutline:'hexagon',partProfile:'chamfer',partBulge:.4,partTop:.88,partLean:0,partSurface:'faceted',partHeight:.6,partMorph:0,partHollow:'open',partBore:'round',partDepth:.85,partWall:3,partWallTop:3},
-  'Round boss':{partProfile:'column',partTop:.8,partLean:0,partHeight:.5,partMorph:0},
-  'Counterbored boss':{partProfile:'column',partTop:.85,partLean:0,partHeight:.55,partMorph:0,partHollow:'open',partBore:'round',partDepth:.9,partTerraces:1,partWall:2.2,partWallTop:2.2},
-  'Knurled knob':{partOutline:'gear',partLobes:16,partSharp:.3,partProfile:'column',partTop:.85,partTwist:20,partLean:0,partHeight:.6,partMorph:0},
-  'Spur gear':{partOutline:'gear',partLobes:12,partSharp:.8,partTop:1,partLean:0,partSurface:'faceted',partHeight:.3,partMorph:0,partHollow:'open',partBore:'round',partDepth:.9,partWall:5,partWallTop:5},
-  'Stepped boss':{partProfile:'stepped',partSteps:3,partTop:.45,partLean:0,partHeight:.6,partMorph:0},
-  'Cross-head screw':{partProfile:'column',partTop:.9,partLean:0,partHeight:.35,partMorph:0,partCarve:'cross',partCarveWidth:.08,partCarveDepth:2},
-  'Tube socket':{partOutline:'square',partProfile:'chamfer',partBulge:.4,partTop:.88,partLean:0,partSurface:'faceted',partHeight:.5,partMorph:0,partHollow:'open',partBore:'round',partDepth:.9,partWall:2,partWallTop:2},
-  'Slotted block':{partOutline:'cell',partTop:1,partLean:0,partSurface:'faceted',partRound:.1,partHeight:.35,partCarve:'ridges',partCarveSize:12,partCarveWidth:.25,partCarveDepth:3},
   'Custom':{}};
 // settings the current part ignores stay out of sight
-const PREL={partCurve:()=>false,partCurveMode:()=>false,partLobes:v=>/^(star|flower|gear|wavy|shard)$/.test(v.partOutline),partSharp:v=>!/^(circle|cell|triangle|square|pentagon|hexagon|octagon|blade|squircle|heart)$/.test(v.partOutline),
+const PREL={partProfile:()=>false,partCurve:()=>false,partCurveMode:()=>false,partLobes:v=>/^(star|flower|gear|wavy|shard)$/.test(v.partOutline),partSharp:v=>!/^(circle|cell|triangle|square|pentagon|hexagon|octagon|blade|squircle|heart)$/.test(v.partOutline),
   partAspect:v=>v.partOutline!=='cell',partTurn:v=>v.partOutline!=='cell',partAlign:v=>v.partOutline!=='cell',partSize:v=>v.partOutline!=='cell',partMorph:v=>v.partOutline!=='cell'&&v.partProfile!=='stepped',
   partSteps:v=>v.partProfile==='stepped',partBulge:v=>/^(waist|bulb|bell|chamfer)$/.test(v.partProfile),
   partWall:v=>v.partHollow!=='solid',partBore:v=>v.partHollow!=='solid',partWallTop:v=>v.partHollow!=='solid',partWallCurve:v=>v.partHollow!=='solid',partFloor:v=>v.partHollow!=='solid',
@@ -1488,9 +1432,9 @@ for (const c of grid(tile, width, height, s / patternScale)) {
             carveSize: width / repeats / patternScale, group: bands(t, colours) });
 }`;
 const PRESETS={
-'Part designer':PFLOW('Part designer','pick a part (Part tab), then the board, then how the parts flow across it (Flow tab). Every flow, tiling and part combines, so one design makes thousands.','Pyramid 4',{flow:'vortex',cell:34}),
-'CAD panel':PFLOW('CAD panel','machined parts in exact rows (hex nuts, bosses, gears, sockets), heights stepping with a gentle wave. Pick any CAD part in the Part tab.','Hex nut',{flow:'wave',tile:'hex',cell:34,base:12,amp:10,size:400,angle:0,follow:0,colours:3}),
-'Infinite tiles':PTILE('Infinite tiles','one tile repeated so boards join edge to edge into an endless wall. Pick a carved tile in the Part tab: arcs, dishes, ripples, ridges, drips, dimples, scales or contours.','Arc groove tile',{across:5}),
+'Part designer':PFLOW('Part designer','pick a part (Part tab), then the board, then how the parts flow across it (Flow tab). Every flow, tiling and part combines, so one design makes thousands.','Pyramid',{flow:'vortex',cell:34}),
+'CAD panel':PFLOW('CAD panel','machined parts in exact rows, heights stepping with a gentle wave. Change the outline (gear, square…), the profile graph and the bore to make bosses, gears and sockets.','Hex nut',{flow:'wave',tile:'hex',cell:34,base:12,amp:10,size:400,angle:0,follow:0,colours:3}),
+'Infinite tiles':PTILE('Infinite tiles','one tile repeated so boards join edge to edge into an endless wall. Pick the carve in the Part tab: arcs, dishes, ripples, ridges, drips, dimples, scales or contours.','Carved tile',{across:5}),
 'Field trumpets':PTRUMP('Field trumpets','hollow trumpets whose mouths open into their own cells; one flow (noise, chladni, turing, attractor, hilbert and more) sets each height and lean.',{}),
 'Contour ribbons':`// Contour ribbons: standing ribbons trace the level lines of one rolling landscape, like a topographic map stood on edge.
 ${HEAD}/* [Flow] */
@@ -1766,7 +1710,10 @@ function drawPC(v){const g=document.getElementById('pcg');if(!g)return;const sec
   g.innerHTML=h;const x=document.getElementById('pcx'),y=document.getElementById('pcy'),sp=PG.sel>=0?P[PG.sel]:null;
   for(const e of[x,y])e.disabled=!sp;x.closest('.pcr').hidden=!sp;if(sp&&document.activeElement!==x)x.value=sp[0].toFixed(2);if(sp&&document.activeElement!==y)y.value=Math.round(sp[1]*100);if(!sp){x.value='';y.value=''}
   y.disabled=!sp||PG.sel===0||PG.sel===P.length-1;
-  for(const b of document.querySelectorAll('.pcb[data-m]'))b.setAttribute('aria-pressed',v.partProfile==='custom'&&(v.partCurveMode||'curve')===b.dataset.m)}
+  for(const b of document.querySelectorAll('.pcb[data-m]'))b.setAttribute('aria-pressed',v.partProfile==='custom'&&(v.partCurveMode||'curve')===b.dataset.m);
+  // profile buttons: each draws its own curve at this part's top size and bulge
+  for(const b of document.querySelectorAll('.pcb[data-pf]')){const k=b.dataset.pf,fk=pcProf({...v,partProfile:k}).f,Q=[];for(let i=0;i<=16;i++){const s=i/16;Q.push((12+Math.min(1.3,fk(s))*9).toFixed(1)+','+(17-s*14).toFixed(1))}
+    const ic=`<svg viewBox="0 0 24 20" aria-hidden="true"><polyline points="12,17 ${Q.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;if(b.dataset.ic!==ic){b.innerHTML=ic;b.dataset.ic=ic}b.setAttribute('aria-pressed',v.partProfile===k)}}
 function pcWire(box){const g=box.querySelector('svg'),at=e=>{const r=g.getBoundingClientRect();return PCi((e.clientX-r.left)*280/r.width,(e.clientY-r.top)*150/r.height)},
     clampPt=(P,i,[x,y])=>{x=Math.min(1.5,Math.max(0,x));if(i===0)y=0;else if(i===P.length-1)y=1;else y=Math.min(P[i+1][1]-.01,Math.max(P[i-1][1]+.01,y));return[+x.toFixed(3),+y.toFixed(3)]};
   g.onpointerdown=e=>{const c=e.target.closest('circle');let P=PG.P||[[1,0],[0,1]];if(c){PG.sel=+c.dataset.i}else{const[x,y]=at(e);if(y<=.01||y>=.99)return;
@@ -1777,6 +1724,7 @@ function pcWire(box){const g=box.querySelector('svg'),at=e=>{const r=g.getBoundi
   const num=()=>{const P=PG.P,i=PG.sel;if(!P||i<0)return;const x=+box.querySelector('#pcx').value,y=+box.querySelector('#pcy').value/100;if(!isFinite(x)||!isFinite(y))return;P[i]=clampPt(P,i,[x,y]);pcWrite(P,false)};
   box.querySelector('#pcx').onchange=num;box.querySelector('#pcy').onchange=num;
   for(const b of box.querySelectorAll('.pcb[data-m]'))b.onclick=()=>pcWrite(PG.P,false,{partCurveMode:b.dataset.m});
+  for(const b of box.querySelectorAll('.pcb[data-pf]'))b.onclick=()=>{const p=params().find(q=>q.name==='partProfile');PG.sel=-1;if(p)setParam(p,b.dataset.pf)};
   box.querySelector('#pcadd').onclick=()=>{const P=PG.P;if(!P)return;let i=PG.sel>=0&&PG.sel<P.length-1?PG.sel:Math.floor((P.length-1)/2);const a=P[i],b=P[i+1],y=(a[1]+b[1])/2,m=params(),v=Object.fromEntries(m.map(q=>[q.name,q.val])),f=pcProf(v).f;
     P.splice(i+1,0,[+f(y).toFixed(3),+y.toFixed(3)]);PG.sel=i+1;pcWrite(P,false)};
   box.querySelector('#pcdel').onclick=()=>{const P=PG.P,i=PG.sel;if(!P||i<=0||i>=P.length-1)return;P.splice(i,1);PG.sel=-1;pcWrite(P,false)};
@@ -1839,7 +1787,7 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
   const bg=secs.get('Board'),bo=bg&&[...bg.children].filter(r=>r.dataset.n.startsWith('board'));
   if(bo&&bo.length&&bo.length<bg.children.length){const h=t=>{const e=document.createElement('h4');e.className='subh';e.textContent=t;return e},o=document.createElement('div');o.className='sub';o.append(h('Outline'),...bo);bg.prepend(h('Size & tiling'));bg.append(o)}
   if(P.some(p=>p.name==='partCurve')){const pr=secs.get('Part').querySelector('.row.pt'),box=document.createElement('div');box.className='pcv';box.id='pcsec';
-    box.innerHTML=`<svg id="pcg" viewBox="0 0 280 150" role="img" aria-label="Side profile of the part: drag a point, click to add one"></svg>
+    box.innerHTML=`<div class="pcr pcp" role="group" aria-label="Profile shape">${PPR.split(',').filter(k=>k!=='custom').map(k=>`<button type="button" class="pcb" data-pf="${k}" title="${k[0].toUpperCase()+k.slice(1)} profile" aria-label="${k} profile"></button>`).join('')}</div><svg id="pcg" viewBox="0 0 280 150" role="img" aria-label="Side profile of the part: drag a point, click to add one"></svg>
       <div class="pcr"><button type="button" class="pcb" data-m="curve" title="Join the points with curves">Curve</button><button type="button" class="pcb" data-m="straight" title="Join the points with straight lines">Straight</button><span style="flex:1"></span><button type="button" class="pcb" id="pcadd" title="Add a point" aria-label="Add a point">+</button><button type="button" class="pcb" id="pcdel" title="Remove the point" aria-label="Remove the point">−</button><button type="button" class="pcb" id="pcrst" title="Back to the part's own profile" aria-label="Reset the profile">↺</button></div>
       <div class="pcr"><label title="Width at the chosen point: 1 is the foot">Width <input type="number" id="pcx" step="0.01" min="0" max="1.5"></label><label title="Height of the chosen point, % of the part">Height <input type="number" id="pcy" step="1" min="0" max="100"></label></div>`;
     (pr||secs.get('Part').firstChild).after(box);pcWire(box)}
@@ -2283,13 +2231,7 @@ async function openGal(){gal.textContent='';
   gal.querySelector('[aria-current]')?.focus();
   for(const b of gal.querySelectorAll('.card')){const B=await thumb(b.dataset.k);if(B&&!gal.hidden)b.firstChild.innerHTML=thumbSvg(B)}}
 // ---- starting-part picker: every part drawn in 3D, grouped like the design menu ----
-const PGRP={Points:['Pyramid 4','Pyramid 6','Cone','Faceted cone','Shard','Needle','Hooked spike','Flame','Twisted pyramid','Star pyramid','Split pyramid'],
-  Blocks:['Prism','Tilted cube','Ziggurat','Chamfered block','Pillow','Dome','Wedge','Saw-tooth','Louvre'],
-  CAD:['Hex boss','Hex nut','Round boss','Counterbored boss','Knurled knob','Spur gear','Stepped boss','Cross-head screw','Tube socket','Slotted block'],
-  Hollow:['Cup','Tube','Open box','Funnel','Bell','Crater','Ring','Stepped well','Bubble cell','Closed shell','Pebble shell'],
-  Blades:['Fin','Feather','Scale','Onion scale','Petal','Creased petal','Leaf','Curved blade','Ribbon'],
-  'Carved tiles':['Arc groove tile','Circle dish tile','Triangle dish tile','Pillow cross tile','Ripple tile','Ridge tile','Wave groove tile','Drip ridge tile','Dimple tile','Fish-scale tile','Contour tile'],
-  Organic:['Blob','Pebble','Droplet','Polyp','Coral tube']};
+const PGRP={'Basic forms':['Pyramid','Block','Cup','Blade','Carved tile','Blob','Hex nut']};
 console.assert(Object.values(PGRP).flat().sort().join()===Object.keys(STARTERS).filter(k=>k!=='Custom').sort().join(),'every starting part sits in one picker group');
 const PTH={};let pq=Promise.resolve();
 // one part on a 60 mm cell, built in its own worker (one at a time); Custom draws the part as it is set now
