@@ -216,7 +216,7 @@ function artboard(w,h){if(!(w>0&&h>0))throw new Error("artboard() needs a positi
 let __BS=null;
 const __BSH=["rectangle","rounded","circle","squircle","stadium","triangle","diamond","pentagon","hexagon","octagon","star","cross","arch","heart","ring","crescent","egg","leaf","drop","flower","cloud","gear","wavy","blob","pebble","coast","photo","custom"];
 function board(shape="rectangle",o={}){shape=String(shape);if(!__BSH.includes(shape))throw new Error('Unknown board shape "'+shape+'": use '+__BSH.join(", "));
-  const d=clamp(o.depth==null?.5:+o.depth),k=max(2,round(o.lobes==null?5:+o.lobes)),rot=(+o.rotate||0)*PI/180,edge=o.edge||"trim",sd=+o.seed||1;
+  const d=clamp(o.depth==null?.5:+o.depth),k=max(2,round(o.lobes==null?5:+o.lobes)),rot=(+o.rotate||0)*PI/180,edge="trim",sd=+o.seed||1;
   if(!["inside","centre","trim"].includes(edge))throw new Error('board(): edge must be "inside", "centre" or "trim"');
   // closed outlines in unit space, later fitted to the box −1…1 so every shape fills the board
   const S=360,loop=f=>{const p=[];for(let i=0;i<S;i++){const t=i/S*TAU,q=f(t);p.push(q)}return p},rad=f=>loop(t=>{const r=f(t);return[r*cos(t),r*sin(t)]});

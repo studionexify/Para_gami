@@ -316,7 +316,7 @@ th{font-weight:600}
       <dt><code>surface({flow, smooth, ripple, pattern, wave})</code></dt>
       <dd>One top surface for the whole board: after the script runs, a smooth surface is fitted through the tops of every <code>loft()</code> and <code>block()</code> (<code>smooth</code> cells wide, default 1), plus an optional <code>ripple</code> mm of <code>"waves"</code>, <code>"rings"</code> or <code>"noise"</code> every <code>wave</code> mm. Hollow loft rims then bend to lie exactly on it (a curved B-spline rim in STEP), and solid tops and blocks tilt to its slope. <code>flow</code> 0 keeps each piece's own flat top, 1 follows the surface fully. Every design sets it from the Top surface sliders.</dd>
       <dt><code>board(shape, {depth, lobes, rotate, seed, edge, points})</code> · <code>inBoard(x, y)</code></dt>
-      <dd>The outline the pieces fill, stretched to the board: geometric <code>"rectangle"</code>, <code>"rounded"</code>, <code>"circle"</code>, <code>"squircle"</code>, <code>"stadium"</code>, <code>"triangle"</code>, <code>"diamond"</code>, <code>"pentagon"</code>, <code>"hexagon"</code>, <code>"octagon"</code>, <code>"star"</code>, <code>"cross"</code>, <code>"arch"</code>, <code>"ring"</code>, <code>"crescent"</code>; soft <code>"heart"</code>, <code>"egg"</code>, <code>"leaf"</code>, <code>"drop"</code>, <code>"flower"</code>, <code>"cloud"</code>, <code>"gear"</code>, <code>"wavy"</code>; organic <code>"blob"</code>, <code>"pebble"</code>, <code>"coast"</code> (change with <code>seed</code>); <code>"photo"</code> (the dark parts of the loaded photo); <code>"custom"</code> (<code>points</code>: <code>"x,y x,y …"</code> in any units, or an SVG path of straight lines). <code>depth</code> 0…1 sets rounding, star points, petal and wobble depth; <code>lobes</code> the points, petals or teeth; <code>rotate</code> degrees. <code>edge</code>: <code>"trim"</code> (default) cuts edge cells to the outline, any outline, so the pattern fills the whole board (a cut cell keeps the whole cell as <code>cell.src</code>; pieces under 5 mm wide are left out); <code>"inside"</code> keeps whole cells inside the outline, <code>"centre"</code> cells whose centre is inside. Tilings follow it, and slabs and ribbons are cut to it. <code>inBoard(x, y)</code> or <code>inBoard(cell)</code> tests it in your own loops.</dd>
+      <dd>The outline the pieces fill, stretched to the board: geometric <code>"rectangle"</code>, <code>"rounded"</code>, <code>"circle"</code>, <code>"squircle"</code>, <code>"stadium"</code>, <code>"triangle"</code>, <code>"diamond"</code>, <code>"pentagon"</code>, <code>"hexagon"</code>, <code>"octagon"</code>, <code>"star"</code>, <code>"cross"</code>, <code>"arch"</code>, <code>"ring"</code>, <code>"crescent"</code>; soft <code>"heart"</code>, <code>"egg"</code>, <code>"leaf"</code>, <code>"drop"</code>, <code>"flower"</code>, <code>"cloud"</code>, <code>"gear"</code>, <code>"wavy"</code>; organic <code>"blob"</code>, <code>"pebble"</code>, <code>"coast"</code> (change with <code>seed</code>); <code>"photo"</code> (the dark parts of the loaded photo); <code>"custom"</code> (<code>points</code>: <code>"x,y x,y …"</code> in any units, or an SVG path of straight lines). <code>depth</code> 0…1 sets rounding, star points, petal and wobble depth; <code>lobes</code> the points, petals or teeth; <code>rotate</code> degrees. <code>edge</code>: <code>"trim"</code> (default) cuts edge cells to the outline, any outline, so the pattern fills the whole board (a cut cell keeps the whole cell as <code>cell.src</code>; pieces under 5 mm wide are left out); Other values are ignored: the pattern always fills the board. Tilings follow it, and slabs and ribbons are cut to it. <code>inBoard(x, y)</code> or <code>inBoard(cell)</code> tests it in your own loops.</dd>
       <dt><code>artboard(width, height)</code></dt>
       <dd>Board size for <code>u, v, r</code> and the layout when you skip <code>grid()</code>.</dd>
       <dt>Effect stages (left panel)</dt>
@@ -398,7 +398,7 @@ function artboard(w,h){if(!(w>0&&h>0))throw new Error("artboard() needs a positi
 let __BS=null;
 const __BSH=["rectangle","rounded","circle","squircle","stadium","triangle","diamond","pentagon","hexagon","octagon","star","cross","arch","heart","ring","crescent","egg","leaf","drop","flower","cloud","gear","wavy","blob","pebble","coast","photo","custom"];
 function board(shape="rectangle",o={}){shape=String(shape);if(!__BSH.includes(shape))throw new Error('Unknown board shape "'+shape+'": use '+__BSH.join(", "));
-  const d=clamp(o.depth==null?.5:+o.depth),k=max(2,round(o.lobes==null?5:+o.lobes)),rot=(+o.rotate||0)*PI/180,edge=o.edge||"trim",sd=+o.seed||1;
+  const d=clamp(o.depth==null?.5:+o.depth),k=max(2,round(o.lobes==null?5:+o.lobes)),rot=(+o.rotate||0)*PI/180,edge="trim",sd=+o.seed||1;
   if(!["inside","centre","trim"].includes(edge))throw new Error('board(): edge must be "inside", "centre" or "trim"');
   // closed outlines in unit space, later fitted to the box −1…1 so every shape fills the board
   const S=360,loop=f=>{const p=[];for(let i=0;i<S;i++){const t=i/S*TAU,q=f(t);p.push(q)}return p},rad=f=>loop(t=>{const r=f(t);return[r*cos(t),r*sin(t)]});
@@ -1114,7 +1114,7 @@ let boardDepth = 0.5; // [0:0.05:1] Shape depth (rounding, points, wobble)
 let boardLobes = 5;   // [2:1:24] Points, petals or teeth
 let boardTurn  = 0;   // [0:5:355] Rotate shape (degrees)
 let boardSeed  = 1;   // [1:1:99] Organic shape seed
-let boardEdge  = "trim"; // [trim,inside,centre] Edge cells
+let boardEdge  = "trim"; // [trim] Edge cells
 let boardOutline = "-1,-1 1,-1 1,0.2 0,1 -1,0.2"; // [text] Custom outline (x,y points or SVG path)
 board(boardShape, { depth: boardDepth, lobes: boardLobes, rotate: boardTurn, seed: boardSeed, edge: boardEdge, points: boardOutline });
 /* [Top surface] */
@@ -1198,7 +1198,7 @@ let boardDepth = 0.5; // [0:0.05:1] Shape depth (rounding, points, wobble)
 let boardLobes = 5;   // [2:1:24] Points, petals or teeth
 let boardTurn  = 0;   // [0:5:355] Rotate shape (degrees)
 let boardSeed  = 1;   // [1:1:99] Organic shape seed
-let boardEdge  = "trim"; // [trim,inside,centre] Edge cells
+let boardEdge  = "trim"; // [trim] Edge cells
 let boardOutline = "-1,-1 1,-1 1,0.2 0,1 -1,0.2"; // [text] Custom outline (x,y points or SVG path)
 board(boardShape, { depth: boardDepth, lobes: boardLobes, rotate: boardTurn, seed: boardSeed, edge: boardEdge, points: boardOutline });
 let tile   = "square"; // [square,cairo,hex,tri,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
@@ -1490,7 +1490,7 @@ let boardDepth = 0.5; // [0:0.05:1] Shape depth (rounding, points, wobble)
 let boardLobes = 5;   // [2:1:24] Points, petals or teeth
 let boardTurn  = 0;   // [0:5:355] Rotate shape (degrees)
 let boardSeed  = 1;   // [1:1:99] Organic shape seed
-let boardEdge  = "trim"; // [trim,inside,centre] Edge cells
+let boardEdge  = "trim"; // [trim] Edge cells
 let boardOutline = "-1,-1 1,-1 1,0.2 0,1 -1,0.2"; // [text] Custom outline (x,y points or SVG path)
 board(boardShape, { depth: boardDepth, lobes: boardLobes, rotate: boardTurn, seed: boardSeed, edge: boardEdge, points: boardOutline });
 let tile   = "cairo"; // [cairo,hex,square,tri,penrose,quad,hyperbolic,spiral,pinwheel] Tiling
