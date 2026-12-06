@@ -17,7 +17,7 @@
   const setScript = (text, nm) => {
     const n = nm ? String(nm).slice(0, 60) : name;
     if (nm) PRESETS[n] = text;
-    name = n; $('#pname').textContent = n; code.value = text; sig = ''; camFit = 0; run(true); save();
+    name = n; $('#pname').textContent = n; const chg = text !== code.value; code.value = text; sig = ''; camFit = 0; run(true); if (chg) save(); // an unchanged echo must not push history (it would wipe Redo)
   };
 
   let view = '3d';
