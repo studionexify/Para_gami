@@ -13,4 +13,4 @@ After any engine edit run `python3 paragami2/sync_engine.py`, then `node build.m
    - *Whole board*: the full design on its plate, no layout SVG and no numbers. Optional plate split into parts; seams run only through the channels between pieces, so no piece is ever split across two plate parts.
 5. **Show the real overhang angle.** The app reports the measured overhang (from vertical, from the real mesh) per piece and overall against a user limit, so bending, leaning or twisting can be tuned to avoid supports.
 
-Also: parts keep 0.8 mm clearance above the base; tops follow one wave; everything is numbered; patterns are original; default board 300 × 300 mm.
+Also: every wall, ribbon, groove rib or line is at least 0.8 mm wide; the controls run Part → Board → Flow (the Part tab shapes one element with `part()`, the Board tab sizes the board and its pattern scale, the Flow tab lays parts out); overhang past the limit is flagged, never blocking; parts keep 0.8 mm clearance above the base; tops follow one wave; everything is numbered; patterns are original; default board 300 × 300 mm.

@@ -213,9 +213,10 @@ function bands(t,n){n=max(1,round(n));return clamp(floor(clamp(t)*n)+1,1,n)}
 function artboard(w,h){if(!(w>0&&h>0))throw new Error("artboard() needs a positive width and height");__W=+w;__H=+h}
 // board(shape, {depth, lobes, seed, rotate, edge, points}): the outline the pieces fill, stretched to width × height. Cells keep
 // "trim" (default: every cell is cut to the outline, so the pattern fills the whole board), "inside" (whole cell in the outline) or "centre" (centre in it)
-let __BS=null;
+let __BS=null,__SCL=1,__TILE=0; // __SCL: the board's pattern scale (cell sizes, heights and leans); __TILE: the design repeats edge to edge
 const __BSH=["rectangle","rounded","circle","squircle","stadium","triangle","diamond","pentagon","hexagon","octagon","star","cross","arch","heart","ring","crescent","egg","leaf","drop","flower","cloud","gear","wavy","blob","pebble","coast","photo","custom"];
 function board(shape="rectangle",o={}){shape=String(shape);if(!__BSH.includes(shape))throw new Error('Unknown board shape "'+shape+'": use '+__BSH.join(", "));
+  __SCL=clamp(o.scale==null?1:+o.scale||1,.2,4);
   const d=clamp(o.depth==null?.5:+o.depth),k=max(2,round(o.lobes==null?5:+o.lobes)),rot=(+o.rotate||0)*PI/180,edge="trim",sd=+o.seed||1;
   if(!["inside","centre","trim"].includes(edge))throw new Error('board(): edge must be "inside", "centre" or "trim"');
   // closed outlines in unit space, later fitted to the box −1…1 so every shape fills the board
@@ -355,7 +356,7 @@ function __area(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.
 function __centroid(p){let A=0,x=0,y=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length],c=q[0]*r[1]-r[0]*q[1];A+=c;x+=(q[0]+r[0])*c;y+=(q[1]+r[1])*c}return[x/(3*A),y/(3*A)]}
 function __cell(poly){const src=poly.src;if(__area(poly)<0)poly=poly.slice().reverse();const[x,y]=__centroid(poly);return{poly,src,x,y,u:x/(__W/2),v:y/(__H/2),r:hypot(x,y)/(min(__W,__H)/2),a:atan2(y,x)}}
 function ngon(n,r,x=0,y=0,deg=0){n=round(n);if(n<3||!(r>0))throw new Error("ngon() needs 3+ sides and a positive radius");const o=deg*PI/180,p=[];for(let k=0;k<n;k++)p.push([x+r*cos(o+k*TAU/n),y+r*sin(o+k*TAU/n)]);return __cell(p)}
-function grid(type,W,H,s,k){W=+W;H=+H;s=+s;if(!(W>0&&H>0&&s>0))throw new Error("grid() needs a positive width, height and cell size");
+function grid(type,W,H,s,k){W=+W;H=+H;s=+s;if(!(W>0&&H>0&&s>0))throw new Error("grid() needs a positive width, height and cell size");s*=__SCL;
   if(W*H/(s*s)>20000)throw new Error("Too many cells: raise the cell size or shrink the board");
   __W=W;__H=H;const hw=W/2,hh=H/2,P=[],add=q=>{for(const c of __keep(q))P.push(c)};
   const n=ceil(W/s)+2,m=ceil(H/s)+2;
@@ -559,8 +560,8 @@ function block(c,o={},__i){if(__out.length>=6000)throw new Error("More than 6000
   let p=src.map(q=>[+q[0],+q[1]]);if(p.some(q=>!isFinite(q[0])||!isFinite(q[1])))throw new Error("block(): polygon has a non-number point");
   if(__area(p)<0)p.reverse();p=__clean(p);if(p.length<3||!__convex(p))throw new Error("block(): the footprint must be a convex polygon");
   const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw new Error("block(): option "+k+" is not a number");return v};
-  const h=max(num(o.h,20,"h"),.6),k=clamp(num(o.top,.6,"top")),gap=max(num(o.gap,1,"gap"),0),tw=clamp(num(o.twist,0,"twist"),-45,45)*PI/180;
-  const T=o.tilt||[0,0],S=o.shift||[0,0],sx0=num(T[0],0,"tilt"),sy0=num(T[1],0,"tilt"),ds=__OHt?min(1,__OHt*h/(hypot(+S[0]||0,+S[1]||0)||1)):1,dx=num(S[0],0,"shift")*ds,dy=num(S[1],0,"shift")*ds,g=clamp(round(num(o.group,1,"group")),1,6);
+  const h=max(num(o.h,20,"h")*__SCL,.6),k=clamp(num(o.top,.6,"top")),gap=max(num(o.gap,1,"gap"),0),tw=clamp(num(o.twist,0,"twist"),-45,45)*PI/180;
+  const T=o.tilt||[0,0],S=o.shift||[0,0],sx0=num(T[0],0,"tilt"),sy0=num(T[1],0,"tilt"),ds=__OHt?min(1,__OHt*h/(hypot(+S[0]||0,+S[1]||0)||1)):1,dx=num(S[0],0,"shift")*ds*__SCL,dy=num(S[1],0,"shift")*ds*__SCL,g=clamp(round(num(o.group,1,"group")),1,6);
   const b=__inset(p,gap/2),[cx,cy]=__centroid(b),n=b.length,V=b.map(q=>[q[0],q[1],0]),F=[b.map((_,i)=>n-1-i)];
   if(k<.001){V.push([cx+dx,cy+dy,h]);for(let i=0;i<n;i++)F.push([i,(i+1)%n,n])}
   else{const tx=cx+dx,ty=cy+dy,ca=cos(tw),sa=sin(tw),lm=k<1?.98/(1-k):Infinity;
@@ -616,11 +617,11 @@ function __loft(c,o,f,sc,id){
   const sm=clamp(num(o.smooth,1,"smooth")),bp0=ft==="round"?null:__inset(cp,gap/2),bp=bp0&&__round(bp0,sm*min(8,.5*rin)),pt=ft==="plate"?max(num(o.plate,3,"plate"),2):0;
   // the foot circle keeps 1.2 mm inside the cell edge, so a fully eased stalk can never reach a neighbour
   const r0=num(o.r,isFinite(rin)?min((rin-gap/2)*.9,rin-gap/2-1.2):10,"r")*sc;if(!(r0>=1))throw new Error("loft(): the foot radius r must be at least 1 mm (the cell may be too small)");
-  const hs=max(num(o.h,30,"h")-pt,2),h=pt+hs; // at least 2 mm of stalk above a plate
-  const Ln=o.lean||[0,0],lx=num(Ln[0],0,"lean")*f,ly=num(Ln[1],0,"lean")*f,cv=max(num(o.curve,1.6,"curve"),.3),
+  const hs=max(num(o.h,30,"h")*__SCL-pt,2),h=pt+hs; // at least 2 mm of stalk above a plate
+  const Ln=o.lean||[0,0],lx=num(Ln[0],0,"lean")*f*__SCL,ly=num(Ln[1],0,"lean")*f*__SCL,cv=max(num(o.curve,1.6,"curve"),.3),
     ez=v=>v>1?1+(v-1)*f:v,waist=ez(num(o.waist,1,"waist")),rim=ez(num(o.rim,1,"rim")),ratio=clamp(num(o.ratio,1,"ratio"),.02,1),bend=num(o.bend,0,"bend")*f,
     Fc=o.face||[0,0],fx0=num(Fc[0],0,"face")*f,fy0=num(Fc[1],0,"face")*f,rot=num(o.rot,0,"rot")*PI/180,
-    tw=num(o.twist,0,"twist")*PI/180,cup=max(num(o.cup,0,"cup"),0),wall=max(num(o.wall,1.2,"wall"),.8),g=clamp(round(num(o.group,1,"group")),1,6);
+    tw=num(o.twist,0,"twist")*PI/180,cup=max(num(o.cup,0,"cup")*__SCL,0),wall=max(num(o.wall,1.2,"wall"),.8),g=clamp(round(num(o.group,1,"group")),1,6);
   // mouth: 0 round … 1 the top grows towards the cell (kept clear of the neighbours). opening "morph" takes the cell's own outline, so mouths tile like
   // Voronoi cells; "super" a superformula outline sf:[petals, n1, n2, n3] turned sfturn degrees, scaled the same way to sit inside the cell; "soft" takes a smooth oval/teardrop (the outline's first three harmonics) scaled to sit inside it, like pebbles packed edge to edge
   const op=o.opening==null?"morph":String(o.opening);if(!["morph","soft","round","super"].includes(op))throw new Error('loft(): opening is "morph", "soft", "round" or "super"');
@@ -706,6 +707,160 @@ function __loft(c,o,f,sc,id){
   else fs.push({pl:[top.p,top.n],L:[[["cM",1]]]});
   const B={c:CC,f:fs,keep:[...(pt?__rg(0,K+1):[]),...(H?__rg(f0,F.length-f0):[])]};
   return{id,group:g,lab:H?f0:0,zone,V:V.flat(),F,H:Object.keys(HH).length?HH:null,nolab:__NUM>0&&!H,B,sm:1,tc:top.p,cap:c0}}
+// ---- part: one general element. A cross-section outline rises from a cell-shaped foot along a side profile to its top (top 0 = a point),
+// leaning, curling and twisting on the way. It may be hollow (open-top or a closed shell, the wall thickness changing from bottom to top,
+// with inner steps), and a flat top may be carved (grooves, dishes, ridges, contours) so tiles join into endless walls. ----
+const __P=[];
+const __PSH=["circle","cell","triangle","square","pentagon","hexagon","octagon","star","cross","flower","gear","leaf","drop","onion","heart","blade","bean","squircle","wavy","blob","shard"];
+const __PPR=["straight","dome","flare","s-curve","waist","bulb","bell","chamfer","pillow","stepped","column"];
+const __PCV=["none","arcs","circle","triangle","cross","ripple","ridges","waves","drips","dimples","scales","contours"];
+// the repeat mark: a design that tiles edge to edge (the preview shows its neighbours)
+function seamless(on=1){__TILE=on?1:0}
+// seam(x, y): smooth 0…1 field that repeats exactly over the board (width × height), for tiles that join into endless walls
+let __SF=null;function seam(x,y){if(!__SF||__SF.k!==__seed+"|"+__W+"|"+__H){const T=[];let a=0;for(let i=0;i<7;i++){let m=round(__h(i,301)*6-3),n=round(__h(i,302)*6-3);if(!m&&!n)m=1;const w=1/(1+.35*hypot(m,n));T.push([m,n,__h(i,303)*TAU,w]);a+=w}__SF={k:__seed+"|"+__W+"|"+__H,T,a}}
+  let v=0;for(const[m,n,p,w]of __SF.T)v+=w*cos(TAU*(m*x/__W+n*y/__H)+p);return .5+.5*v/__SF.a}
+// unit cross-section: points round the origin, counter-clockwise, farthest at radius 1
+function __pshape(sh,n,sd,N,rs){const P=[],poly=V=>{const m=max(1,round(N/V.length));V.forEach((a,i)=>{const b=V[(i+1)%V.length];for(let k=0;k<m;k++)P.push([a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m])})},
+    reg=(k,o=0)=>__rg(0,k).map(i=>[cos(o+i*TAU/k),sin(o+i*TAU/k)]),pol=f=>{for(let i=0;i<N;i++){const t=i*TAU/N,r=f(t);P.push([r*cos(t),r*sin(t)])}},par=f=>{for(let i=0;i<N;i++)P.push(f(i*TAU/N))};
+  switch(sh){
+    case"triangle":poly(reg(3,0));break;case"square":poly(reg(4,PI/4));break;case"pentagon":poly(reg(5,0));break;case"hexagon":poly(reg(6,0));break;case"octagon":poly(reg(8,PI/8));break;
+    case"star":{const k=max(3,n),ri=1-.75*sd;poly(__rg(0,2*k).map(i=>{const r=i&1?ri:1,a=i*PI/k;return[r*cos(a),r*sin(a)]}));break}
+    case"cross":{const w=.15+.5*(1-sd);poly([[w,-w],[1,-w],[1,w],[w,w],[w,1],[-w,1],[-w,w],[-1,w],[-1,-w],[-w,-w],[-w,-1],[w,-1]]);break}
+    case"flower":{const k=max(2,n);pol(t=>1-.5*sd*(.5-.5*cos(k*t)));break}
+    case"gear":{const k=max(3,n);pol(t=>1-.25*sd*(.5+.5*clamp(2.5*sin(k*t),-1,1)));break}
+    case"leaf":par(t=>[cos(t),.5*sin(t)*pow(abs(sin(t)),.3+.9*sd)]);break
+    case"blade":par(t=>[cos(t),.16*sin(t)]);break
+    case"drop":par(t=>[cos(t),.75*sin(t)*pow((1-cos(t))/2,.3+.9*sd)]);break
+    case"onion":par(t=>[cos(t),.9*sin(t)*pow((1-cos(t))/2,1.1+1.6*sd)]);break
+    case"heart":par(t=>[(13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t))/17,-16*pow(sin(t),3)/17]);break
+    case"bean":pol(t=>1-.5*sd*pow(max(0,-cos(t)),3));break
+    case"squircle":pol(t=>pow(pow(abs(cos(t)),4)+pow(abs(sin(t)),4),-.25));break
+    case"wavy":{const k=max(2,n);pol(t=>1+.16*sd*sin(k*t));break}
+    case"blob":{const A=[2,3,4].map(h=>[rs(h)*.3/h*2,rs(h+9)*TAU]);pol(t=>1+sd*A.reduce((s,[a,p],i)=>s+a*cos((i+2)*t+p),0));break}
+    case"shard":{const k=max(3,n);poly(__rg(0,k).map(i=>{const a=(i+.5*(rs(i)-.5))*TAU/k,r=1-.55*sd*rs(i+20);return[r*cos(a),r*sin(a)]}));break}
+    default:pol(()=>1)}
+  if(__area(P)<0)P.reverse();if(/drop|onion|heart|shard|blob|bean/.test(sh)){const c=__centroid(P);for(const q of P){q[0]-=c[0];q[1]-=c[1]}}
+  const R=max(...P.map(q=>hypot(q[0],q[1])));return P.map(q=>[q[0]/R,q[1]/R])}
+function part(c,o={}){if(__out.length>=6000)throw new Error("More than 6000 pieces: raise the cell size or shrink the board");
+  let b;try{b=__part(c,o,__out.length+1)}catch(e){if(c&&c.src&&/too small/.test(e.message))return;throw e}
+  __P.push({i:__out.length,c,o});__X.add(__out.length);__out.push(b);return b.id}
+function __part(c,o,id){const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw new Error("part(): option "+k+" is not a number");return v};
+  const src=c&&(c.poly||(Array.isArray(c)?c:null));if(!src||src.length<3)throw new Error("part() needs a cell from grid(), or {poly:[[x,y],…]}");
+  let cp=__clean(src.map(q=>[+q[0],+q[1]]));if(__area(cp)<0)cp.reverse();const[cx,cy]=__centroid(cp),rin=__inr(cp,cx,cy);
+  const pick=(v,L,d,k)=>{v=v==null?d:String(v);if(!L.includes(v))throw new Error("part(): "+k+' is one of '+L.join(", "));return v};
+  const sh=pick(o.shape,__PSH,"circle","shape"),pr=pick(o.profile,__PPR,"straight","profile"),hol=pick(o.hollow,["solid","open","closed"],"solid","hollow");
+  let cv=pick(o.carve,__PCV,"none","carve");
+  const S=__SCL,gap=max(num(o.gap,1,"gap"),0),h=max(num(o.h,30,"h")*S,1.5),T=clamp(num(o.top,.6,"top"),0,1.3),size=clamp(num(o.size,1,"size"),.2,1),
+    lean=num(o.lean,0,"lean"),dir=num(o.dir,0,"dir")*PI/180,curl=clamp(num(o.curl,1,"curl"),.3,6),tw=num(o.twist,0,"twist")*PI/180,slant=num(o.slant,0,"slant"),
+    lob=round(num(o.lobes,5,"lobes")),sd=clamp(num(o.sharp,.5,"sharp")),bul=clamp(num(o.bulge,.4,"bulge")),stp=clamp(round(num(o.steps,4,"steps")),2,12),
+    rdg=clamp(num(o.ridge,0,"ridge"),0,.95),rnd=clamp(num(o.round,.3,"round")),g=clamp(round(num(o.group,1,"group")),1,99),dr=typeof __DRAFT!=="undefined"&&__DRAFT,
+    hv=__hs(round(cx*7.31),round(cy*5.17),__seed),rs=k=>__hs(round(cx*7.31)+k*131,round(cy*5.17),__seed+17);
+  let morph=clamp(num(o.morph,.25,"morph")),asp=clamp(num(o.aspect,1,"aspect"),.05,1),turn=num(o.turn,0,"turn")*PI/180+(o.align?dir:0);
+  if(rin-gap/2<1.5)throw new Error("part(): the cell is too small");
+  let bp;try{bp=__round(__inset(cp,gap/2),rnd*min(8,.5*rin))}catch(e){throw new Error("part(): the cell is too small")}
+  const fr=__inr(bp,cx,cy);if(!(fr>=1))throw new Error("part(): the cell is too small");
+  // the foot outline seen from the cell centre: distance to it along angle a
+  const rho=a=>{const dx=cos(a),dy=sin(a);let b=1e9;for(let i=0;i<bp.length;i++){const p=bp[i],q=bp[(i+1)%bp.length],ex=q[0]-p[0],ey=q[1]-p[1],ax=p[0]-cx,ay=p[1]-cy,den=dx*ey-dy*ex;if(abs(den)<1e-12)continue;const t=(ax*ey-ay*ex)/den,u=(ax*dy-ay*dx)/den;if(t>0&&u>=-1e-9&&u<=1+1e-9)b=min(b,t)}return b<1e8?b:fr};
+  const N=dr?32:64;let U0,Fo,k;
+  if(sh==="cell"){ // the cell's own outline: corners kept, edges split in proportion to their length
+    const K=bp.length,ln=bp.map((q,i)=>hypot(bp[(i+1)%K][0]-q[0],bp[(i+1)%K][1]-q[1])),per=ln.reduce((a,b)=>a+b);U0=[];
+    bp.forEach((q,i)=>{const r=bp[(i+1)%K],m=max(1,round(N*ln[i]/per));for(let j=0;j<m;j++)U0.push([q[0]+(r[0]-q[0])*j/m-cx,q[1]+(r[1]-q[1])*j/m-cy])});
+    Fo=U0.map(u=>[cx+u[0],cy+u[1]]);k=1;morph=0;turn=0}
+  else{U0=__pshape(sh,lob,sd,N,rs);const a0=max(asp,min(1,.45/max(size*fr,1)));U0=U0.map(q=>[q[0],q[1]*a0]); // every part stays at least 0.9 mm across
+    const th=U0.map(u=>atan2(u[0]*sin(turn)+u[1]*cos(turn),u[0]*cos(turn)-u[1]*sin(turn)));
+    k=size*.97*min(...U0.map((u,i)=>rho(th[i])/max(hypot(u[0],u[1]),1e-6)));Fo=th.map(a=>{const r=rho(a);return[cx+r*cos(a),cy+r*sin(a)]})}
+  // side profile: the outline's scale at height share s (1 at the foot, top at s = 1)
+  const G={straight:s=>lerp(1,T,s),dome:s=>T+(1-T)*sqrt(max(0,1-s*s)),flare:s=>T+(1-T)*(1-s)*(1-s),"s-curve":s=>lerp(1,T,smoothstep(0,1,s)),
+    waist:s=>lerp(1,T,s)*(1-.6*bul*sin(PI*s)),bulb:s=>lerp(1,T,s)*(1+.45*bul*sin(PI*s)),bell:s=>T+(1-T)*pow(1-pow(s,1.4),2+2*bul),
+    chamfer:s=>{const c=.1+.4*bul;return s<1-c?1:lerp(1,T,(s-1+c)/c)},pillow:s=>s<.35?1:T+(1-T)*sqrt(max(0,1-pow((s-.35)/.65,2))),
+    column:s=>s<.7?1:T+(1-T)*sqrt(max(0,1-pow((s-.7)/.3,2))),stepped:s=>lerp(1,T,min(stp-1,floor(s*stp))/(stp-1))},gOf=G[pr];
+  const Lx=lean*h*cos(dir),Ly=lean*h*sin(dir),cd=cv==="none"||hol!=="solid"?0:min(max(num(o.carveDepth,3,"carveDepth"),0),h*.6),cdir=cos(dir),sdir=sin(dir);
+  const ringAt=s=>{const gv=gOf(s),e=pow(s,curl),px=cx+Lx*e,py=cy+Ly*e,w=morph>0?smoothstep(0,morph,s):1,a=turn+tw*s,ca=cos(a),sa=sin(a),q=1-rdg*s,zc=s*h,sl=slant*s*s;
+    return{s,p:[px,py,zc],pts:U0.map((u,i)=>{const X=u[0]*k*gv,Y=u[1]*q*k*gv;let x=px+X*ca-Y*sa,y=py+X*sa+Y*ca;const f=Fo[i];x=lerp(f[0]+px-cx,x,w);y=lerp(f[1]+py-cy,y,w);
+      return[x,y,zc-sl*((x-px)*cdir+(y-py)*sdir)]})}};
+  // samples up the side; stepped profiles get two rings per step (a ledge)
+  let SS=[];if(pr==="stepped"){for(let j=0;j<stp;j++){SS.push(j/stp);SS.push((j+1)/stp-1e-4)}SS.push(1)}
+  else{const M=(pr==="straight"&&!tw&&!lean&&!morph)?2:(dr?6:12)+(tw||curl!==1?6:0);for(let j=0;j<=M;j++)SS.push(j/M)}
+  const R=SS.map(ringAt),M=R.length-1,top=R[M],rT=k*gOf(1);
+  const apex=rT<.35;
+  // carve: a relief cut into a flat top, from the cell's own corners (tile motifs) or from board coordinates (they run on across every tile)
+  const gp=(d,w)=>d<w?.5+.5*cos(PI*d/w):0,sz=max(num(o.carveSize,40,"carveSize")*S,4),wd=clamp(num(o.carveWidth,.18,"carveWidth"),.03,.5),wm=max(wd*rin,1),ws=max(wd*sz,1);
+  let cvF=null;if(cd>0&&!apex){const K=cp.length,par=hv<.5?0:1,AV=[];
+    for(let i=0;i<K;i++)if(K%2||i%2===par){const a=cp[(i+K-1)%K],v=cp[i],b=cp[(i+1)%K];AV.push([v,.5*min(hypot(a[0]-v[0],a[1]-v[1]),hypot(b[0]-v[0],b[1]-v[1]))])}
+    const ta=turn+floor(hv*3)*TAU/3,tri=(x,y)=>{let d=-1e9;for(let i=0;i<3;i++){const a=ta+i*TAU/3;d=max(d,(x-cx)*cos(a)+(y-cy)*sin(a))}return d-.3*rin},
+      fu=x=>abs(fract(x+.5)-.5);
+    cvF={arcs:(x,y)=>max(0,...AV.map(([v,r])=>gp(abs(hypot(x-v[0],y-v[1])-r),wm))),
+      circle:(x,y)=>1-smoothstep(.55*rin-wm,.55*rin,hypot(x-cx,y-cy)),
+      triangle:(x,y)=>gp(abs(tri(x,y)),wm),
+      cross:(x,y)=>{const a=turn,u=(x-cx)*cos(a)+(y-cy)*sin(a),v=-(x-cx)*sin(a)+(y-cy)*cos(a);return max(gp(abs(u),wm),gp(abs(v),wm))},
+      ripple:(x,y)=>.5+.5*cos(TAU*hypot(x-cx,y-cy)/sz),
+      ridges:(x,y)=>gp(fu((x*cdir+y*sdir)/sz)*sz,ws),
+      waves:(x,y)=>{const u=x*cdir+y*sdir,v=-x*sdir+y*cdir;return gp(fu((u+.22*sz*sin(TAU*v/(2.2*sz)))/sz)*sz,ws)},
+      drips:(x,y)=>{const u=x*cdir+y*sdir,v=-x*sdir+y*cdir,i=floor(u/sz+.5);return gp(fu(u/sz)*sz,ws*(.35+.65*(.5+.5*sin(TAU*(v/(1.7*sz)+__h(i,77))))))},
+      dimples:(x,y)=>{const r=sz*.866,j=round(y/r),ox=j&1?sz/2:0,i=round((x-ox)/sz),d=hypot(x-ox-i*sz,y-j*r),rr=.42*sz;return d<rr?sqrt(1-d*d/(rr*rr)):0},
+      scales:(x,y)=>{const r=sz*.5;let m=0;const j0=floor(y/r);for(let j=j0-1;j<=j0+1;j++){const ox=j&1?sz/2:0,i=round((x-ox)/sz);for(const ii of[i-1,i,i+1]){const d=hypot(x-ox-ii*sz,y-j*r);m=max(m,gp(abs(d-.5*sz),ws*.6))}}return m},
+      contours:(x,y)=>{const n=clamp(round(400/sz),2,40),f=seam(x,y),e=.5,gx=(seam(x+e,y)-seam(x-e,y))/(2*e),gy=(seam(x,y+e)-seam(x,y-e))/(2*e),gl=max(hypot(gx,gy)*n,1e-3);return gp(fu(f*n)/gl,ws*.5)}}[cv]}
+  const ztop=(x,y)=>{const p=top.p;return h-slant*((x-p[0])*cdir+(y-p[1])*sdir)-(cvF?cd*cvF(x,y):0)};
+  // a carved top: a grid of rings from the top centre out to the rim; the side rings below drop clear of the deepest cut
+  let CK=null;if(cvF){top.pts.forEach(v=>v[2]=ztop(v[0],v[1]));const KK=dr?5:12,c=top.p;CK=[];for(let j=1;j<KK;j++){const f=j/KK;CK.push(top.pts.map(v=>{const x=c[0]+(v[0]-c[0])*f,y=c[1]+(v[1]-c[1])*f;return[x,y,ztop(x,y)]}))}
+    const lim=min(...top.pts.map(v=>v[2]),...CK.flat().map(v=>v[2]),ztop(c[0],c[1]))-.6,mz=max(...R[M-1].pts.map(v=>v[2]));if(mz>lim){const f=max(lim,.6)/mz;for(let j=1;j<M;j++)for(const v of R[j].pts)v[2]*=f}}
+  for(let j=1;j<=M;j++)R[j].pts.forEach((v,i)=>{v[2]=max(v[2],R[j-1].pts[i][2]+(pr==="stepped"?0:.05))});
+  // hollow: the wall is wall mm at the foot and wallTop mm at the top (measured square to the slope), changing along wallCurve
+  const wb=max(num(o.wall,1.6,"wall"),.8),wt=max(num(o.wallTop,o.wall==null?1.2:+o.wall,"wallTop"),.8),wc=clamp(num(o.wallCurve,1,"wallCurve"),.2,5),wv=s=>max(.8,lerp(wb,wt,pow(s,wc)));
+  const fl=max(num(o.floor,2,"floor"),.8),innerAt=(s,off)=>{const A=ringAt(s),s2=s<.97?s+.03:s-.03,B=ringAt(s2),dz=abs(B.p[2]-A.p[2])||1e-3;let ok=1;
+    const pts=A.pts.map((v,i)=>{const dx=v[0]-A.p[0],dy=v[1]-A.p[1],L=hypot(dx,dy)||1e-6,L2=hypot(B.pts[i][0]-B.p[0],B.pts[i][1]-B.p[1]),fac=min(2.5,sqrt(1+((L2-L)/dz)**2)),nl=L-off*fac;if(nl<.6)ok=0;return[A.p[0]+dx*nl/L,A.p[1]+dy*nl/L,v[2]]});
+    return ok?{p:A.p,pts,s}:null};
+  let mode=hol;if(mode==="open"&&apex)mode="closed";let IN=null;
+  if(mode==="open"){const sf=clamp(1-num(o.depth,.8,"depth"),fl/h,.95);let n=clamp(round(num(o.terraces,0,"terraces")),0,10);const L=[];
+    if(n>0){const f0=innerAt(sf,wv(sf));const rf=f0?min(...f0.pts.map(v=>hypot(v[0]-f0.p[0],v[1]-f0.p[1]))):0;let ld=min(num(o.ledge,99,"ledge"),(rf-.8)/n);if(ld<.6){n=max(0,floor((rf-.8)/.6));ld=.6}
+      const D=1-sf;for(let j=0;j<=n;j++){const a=1-j*D/(n+1),b=1-(j+1)*D/(n+1);L.push([a,wv(a)+j*ld],[b,wv(b)+j*ld])}}
+    else{for(const r of R)if(r.s>sf+1e-3)L.push([r.s,wv(r.s)]);L.reverse();L.push([sf,wv(sf)])}
+    IN=[];for(const[s,off]of L){const r=innerAt(s,off);if(!r)break;if(s>=1-1e-6)r.pts.forEach((v,i)=>v[2]=top.pts[i][2]);IN.push(r)}if(IN.length<2)IN=null}
+  else if(mode==="closed"){const s0=clamp(fl/h,0,.9),s1=1-max(num(o.roof,wt,"roof"),.8)/h;const L=[s0];for(const r of R)if(r.s>s0+1e-3&&r.s<s1-1e-3)L.push(r.s);L.push(s1);if(s1-s0<.05)L.length=0;
+    IN=[];for(const s of L){const r=innerAt(s,wv(s));if(!r)break;IN.push(r)}if(IN.length<2)IN=null}
+  // mesh: F[0] the foot (numbers go in it), then the outer wall, the inner wall, then caps
+  const V=[],F=[],add=r=>{const m=V.length;r.forEach(v=>V.push(v));return i=>m+((i%r.length)+r.length)%r.length},n0=U0.length;
+  const RI=R.slice(0,apex?M:M+1).map(r=>add(r.pts));F.push(__rg(0,n0).map(i=>RI[0](i)).reverse());
+  const wall=(A,B,flip)=>{for(let i=0;i<n0;i++){const t=[[A(i),A(i+1),B(i+1)],[A(i),B(i+1),B(i)]];for(const x of t)F.push(flip?x.reverse():x)}};
+  for(let j=0;j<RI.length-1;j++)wall(RI[j],RI[j+1]);
+  const fan=(A,c,up)=>{const ci=V.push(c)-1;for(let i=0;i<n0;i++)F.push(up?[ci,A(i),A(i+1)]:[ci,A(i+1),A(i)])};
+  let cap,zlo;const TI=RI[RI.length-1];
+  if(apex){cap=F.length;const ai=V.push([top.p[0],top.p[1],h])-1;for(let i=0;i<n0;i++)F.push([TI(i),TI(i+1),ai]);zlo=h*.5}
+  if(mode==="open"&&IN){const II=IN.map(r=>add(r.pts));wall(II[0],TI,true); // rim: outer top ring to inner top ring, facing up
+    for(let j=0;j<II.length-1;j++)wall(II[j+1],II[j],true);cap=F.length;const fz=IN[IN.length-1];fan(II[II.length-1],[fz.p[0],fz.p[1],fz.pts[0][2]],true);zlo=min(...fz.pts.map(v=>v[2]))}
+  else if(!apex){cap=F.length;
+    if(CK){const c=top.p,RK=CK.map(add);fan(RK[0],[c[0],c[1],ztop(c[0],c[1])],true);for(let j=0;j<RK.length-1;j++)wall(RK[j],RK[j+1],true);wall(RK[RK.length-1],TI,true)}
+    else fan(TI,[top.p[0],top.p[1],top.pts.reduce((a,v)=>a+v[2],0)/n0],true);zlo=min(...top.pts.map(v=>v[2]))}
+  if(mode==="closed"&&IN){const II=IN.map(r=>add(r.pts)),c=cap;for(let j=0;j<II.length-1;j++)wall(II[j],II[j+1],true);const a=IN[0],b=IN[IN.length-1];
+    fan(II[0],[a.p[0],a.p[1],a.pts[0][2]],true);fan(II[II.length-1],[b.p[0],b.p[1],b.pts.reduce((s,v)=>s+v[2],0)/n0],false);zlo=min(zlo,a.pts[0][2]);cap=c}
+  // closed: the void's own walls and caps sit after the outer surface but count as caps for the overhang check (its roof is bridged)
+  const f0=F.length;let H=null;
+  if(__NUM>0){let disp=0;const A0=R[0].pts,A1=R[1].pts;for(let i=0;i<n0;i++){const dz=A1[i][2]-A0[i][2];if(dz>1e-6)disp=max(disp,hypot(A1[i][0]-A0[i][0],A1[i][1]-A0[i][1])*__NUM/dz)}
+    H=__label(V,F,A0.map(v=>[v[0],v[1]]),id,disp,zlo)}
+  return{id,group:g,lab:H?f0:0,zone:1,V:V.flat(),F,H,nolab:__NUM>0&&!H,sm:o.facets==="faceted"?0:1,tc:[top.p[0],top.p[1],h],cap}}
+// effect stages for parts: height, top size and lean (tilt) and colour, each part rebuilt with its new options
+function __fxP(){if(!__FX||!__P.length)return;const Q=__P.map(q=>{const s=q.c&&(q.c.poly||q.c),p=__clean(s.map(v=>[+v[0],+v[1]]));if(__area(p)<0)p.reverse();return{q,c:q.c,p,o:Object.assign({},q.o,{tilt:[0,0]})}});
+  __fx0(Q);for(const r of Q){const q=r.q,o=q.o,h=r.o.h==null?(o.h==null?30:+o.h):+r.o.h,t=r.o.tilt||[0,0],a=(+o.dir||0)*PI/180,l=+o.lean||0,lx=l*cos(a)+t[0]*.5,ly=l*sin(a)+t[1]*.5;
+    const n=Object.assign({},o,{h,group:r.o.group==null?o.group:r.o.group,top:r.o.top==null?o.top:r.o.top});if(t[0]||t[1]){n.lean=hypot(lx,ly);n.dir=atan2(ly,lx)*180/PI}
+    try{__out[q.i]=__part(q.c,n,q.i+1);q.o=n}catch(e){__FXE=e.message}}}
+// contours(f, levels, res): the level lines of f(x, y) over the board as polylines [{pts, level, closed}], levels a count (evenly spread 0…1) or a list
+function contours(f,levels=8,res=4){if(typeof f!=="function")throw new Error("contours() needs f: (x, y) => value");const W=__W,H=__H,r=max(+res||4,1.5),nx=ceil(W/r),ny=ceil(H/r);
+  if(nx*ny>250000)throw new Error("contours(): res is too fine for this board");const X=i=>-W/2+i*W/nx,Y=j=>-H/2+j*H/ny,Z=[];
+  for(let j=0;j<=ny;j++){const row=[];for(let i=0;i<=nx;i++){const v=+f(X(i),Y(j));row.push(isFinite(v)?v:0)}Z.push(row)}
+  const nl=Array.isArray(levels)?levels.length:max(1,round(levels)),Ls=Array.isArray(levels)?levels.map(Number):__rg(0,nl).map(k=>(k+.5)/nl),out=[];
+  Ls.forEach((L,li)=>{const adj=new Map(),pt=new Map(),link=(a,b)=>{for(const[p,q]of[[a,b],[b,a]]){adj.has(p)?adj.get(p).push(q):adj.set(p,[q])}};
+    const E=(t,i,j)=>{const key=t+i+","+j;if(!pt.has(key)){const[a,b]=t==="h"?[[i,j],[i+1,j]]:[[i,j],[i,j+1]],za=Z[a[1]][a[0]],zb=Z[b[1]][b[0]],u=(L-za)/(zb-za);pt.set(key,[lerp(X(a[0]),X(b[0]),u),lerp(Y(a[1]),Y(b[1]),u)])}return key};
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=Z[j][i]>=L,b=Z[j][i+1]>=L,c=Z[j+1][i+1]>=L,d=Z[j+1][i]>=L,e=[];
+      if(a!==b)e.push(E("h",i,j));if(b!==c)e.push(E("v",i+1,j));if(d!==c)e.push(E("h",i,j+1));if(a!==d)e.push(E("v",i,j));
+      if(e.length===2)link(e[0],e[1]);else if(e.length===4){const m=(Z[j][i]+Z[j][i+1]+Z[j+1][i+1]+Z[j+1][i])/4>=L;if(m===a){link(e[0],e[1]);link(e[2],e[3])}else{link(e[0],e[3]);link(e[1],e[2])}}}
+    const seen=new Set(),walk=(s)=>{const P=[s];seen.add(s);let cur=s;for(;;){const nx2=(adj.get(cur)||[]).find(q=>!seen.has(q));if(!nx2)break;seen.add(nx2);P.push(nx2);cur=nx2}return P};
+    const starts=[...adj.keys()].filter(q=>adj.get(q).length===1);for(const s of starts)if(!seen.has(s))out.push({pts:walk(s).map(q=>pt.get(q)),level:L,index:li,closed:false});
+    for(const s of adj.keys())if(!seen.has(s)){const P=walk(s);out.push({pts:P.map(q=>pt.get(q)),level:L,index:li,closed:true})}});
+  return out.filter(l=>l.pts.length>2)}
+// pathOf(pts, closed): a polyline as path(s) → [x, y] for s 0…1, by length; pathLength(pts) its length in mm
+function pathOf(P,closed=false){const Q=closed?[...P,P[0]]:P,c=[0];for(let i=1;i<Q.length;i++)c.push(c[i-1]+hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]));const L=c[c.length-1]||1;
+  return s=>{const d=clamp(s)*L;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=d)lo=m;else hi=m}const u=(d-c[lo])/((c[hi]-c[lo])||1);return[lerp(Q[lo][0],Q[hi][0],u),lerp(Q[lo][1],Q[hi][1],u)]}}
+function pathLength(P,closed=false){let L=0;for(let i=1;i<P.length;i++)L+=hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(closed&&P.length>1)L+=hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1]);return L}
 // ---- slab, terrace, ribbon: pieces checked for clearance like lofts, but never eased: if one comes within 0.8 mm of another the build stops ----
 const __X=new Set();
 const __inr=(p,x,y)=>min(...p.map((a,i)=>{const b=p[(i+1)%p.length],l=hypot(b[0]-a[0],b[1]-a[1]);return abs((b[0]-a[0])*(a[1]-y)-(b[1]-a[1])*(a[0]-x))/l}));
@@ -775,7 +930,7 @@ function __ribbon1(o={}){if(__out.length>=6000)throw new Error("More than 6000 p
   const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw new Error("ribbon(): option "+k+" is not a number");return v};
   if(typeof o.path!=="function")throw new Error("ribbon() needs path: s => [x, y] for s 0…1");
   let n=max(8,round(num(o.steps,80,"steps"))),m=max(4,round(num(o.rows,16,"rows"))),t=num(o.t,2.4,"t"),w=max(num(o.rail,14,"rail"),t),fh=max(num(o.foot,6,"foot"),2),g=clamp(round(num(o.group,1,"group")),1,6);
-  if(t<1.2)throw new Error("ribbon(): t must be at least 1.2 mm");
+  if(t<.8)throw new Error("ribbon(): t must be at least 0.8 mm");
   const fn=(f,d,k)=>typeof f==="function"?f:(()=>num(f,d,k)),hf=fn(o.h,40,"h"),cf=fn(o.curl,0,"curl"),P=[];
   for(let i=0;i<=n;i++){const q=o.path(i/n);if(!q||!isFinite(q[0])||!isFinite(q[1]))throw new Error("ribbon(): path(s) must give [x, y] numbers");P.push([+q[0],+q[1]])}
   // the two faces of the sheet are control nets (rows up, points along the path) of B-spline surfaces; the mesh samples them, STEP export writes them exactly
@@ -862,7 +1017,7 @@ function surface(o={}){const n=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw ne
   const st=o.pattern==null?"waves":String(o.pattern);if(!["waves","rings","noise"].includes(st))throw new Error('surface(): pattern is "waves", "rings" or "noise"');
   __FLOW={flow:clamp(n(o.flow,1,"flow")),smooth:max(n(o.smooth,1,"smooth"),.3),ripple:max(n(o.ripple,0,"ripple"),0),wave:max(n(o.wave,120,"wave"),10),st}}
 function __flow(){const F=__FLOW;if(!F||!(F.flow>0))return;
-  const S=[...__L.map(l=>l.i),...__Bk.map(b=>b.i)].map(i=>__out[i].tc).filter(Boolean);if(S.length<3)return;
+  const S=[...__L.map(l=>l.i),...__Bk.map(b=>b.i),...__P.map(p=>p.i)].map(i=>__out[i].tc).filter(Boolean);if(S.length<3)return;
   let d=0;const nn=S.slice(0,300).map(p=>{let m=Infinity;for(const q of S)if(q!==p)m=min(m,hypot(q[0]-p[0],q[1]-p[1]));return m}).filter(isFinite).sort((a,b)=>a-b);d=nn[nn.length>>1]||10;
   const sg=F.smooth*d,R3=3*sg,G=new Map(),key=(i,j)=>i+','+j;S.forEach(p=>{const q=key(floor(p[0]/R3),floor(p[1]/R3));G.has(q)?G.get(q).push(p):G.set(q,[p])});
   const fit=(x,y)=>{let a=0,bx=0,by=0,xx=0,xy=0,yy=0,z=0,zx=0,zy=0;const i0=floor(x/R3),j0=floor(y/R3);
@@ -875,10 +1030,11 @@ function __flow(){const F=__FLOW;if(!F||!(F.flow>0))return;
   const at=(x,y)=>{const g=fit(x,y);if(!g)return null;if(rp){const e=.5;g[0]+=F.ripple*rp(x,y);g[1]+=F.ripple*(rp(x+e,y)-rp(x-e,y))/(2*e);g[2]+=F.ripple*(rp(x,y+e)-rp(x,y-e))/(2*e)}return g},
     Sz=(x,y)=>{const g=at(x,y);return g?g[0]:NaN},fl=F.flow,mix=(a,b)=>[lerp(+(a&&a[0])||0,b[0],fl),lerp(+(a&&a[1])||0,b[1],fl)];
   for(const l of __L){const t=__out[l.i].tc,g=t&&at(t[0],t[1]);if(!g)continue;const ok=(x,y)=>{const z=Sz(x,y);return isFinite(z)?z:t[2]};
-    const pt=l.o.footing==="plate"?max(+l.o.plate||3,2):0;l.o=Object.assign({},l.o,{h:max(lerp(t[2],g[0],fl),pt+4),face:mix(l.o.face,[g[1],g[2]]),__S:ok,__fl:fl});__out[l.i]=__loft(l.c,l.o,l.f,l.s,l.i+1)}
+    const pt=l.o.footing==="plate"?max(+l.o.plate||3,2):0;l.o=Object.assign({},l.o,{h:max(lerp(t[2],g[0],fl),pt+4)/__SCL,face:mix(l.o.face,[g[1],g[2]]),__S:ok,__fl:fl});__out[l.i]=__loft(l.c,l.o,l.f,l.s,l.i+1)}
   // a block whose number no longer fits under its new top is tilted back towards its own until it does
   for(const b of __Bk){const t=__out[b.i].tc,g=at(t[0],t[1]),o0=__out[b.i];if(!g)continue;
-    for(let a=1;a>.05;a*=.6){const oo=Object.assign({},b.o,{h:max(lerp(t[2],g[0],fl),.6),tilt:mix(b.o.tilt,[g[1]*a,g[2]*a])});block(b.c,oo,b.i);if(!__out[b.i].nolab){b.o=oo;break}__out[b.i]=o0}}}
+    for(let a=1;a>.05;a*=.6){const oo=Object.assign({},b.o,{h:max(lerp(t[2],g[0],fl),.6)/__SCL,tilt:mix(b.o.tilt,[g[1]*a,g[2]*a])});block(b.c,oo,b.i);if(!__out[b.i].nolab){b.o=oo;break}__out[b.i]=o0}}
+  for(const q of __P){const t=__out[q.i].tc,g=t&&at(t[0],t[1]);if(!g)continue;const oo=Object.assign({},q.o,{h:max(lerp(t[2],g[0],fl),2)/__SCL});try{__out[q.i]=__part(q.c,oo,q.i+1);q.o=oo}catch(e){}}}
 // ---- effect stages, set in the left panel (__FX), in this order: picture relief → attractors → curve & terraces → fill mask ----
 function __fx0(Q){const X=__FX;
   const C=Q.map(q=>__centroid(q.p)),cs=sqrt(Q.reduce((s,q)=>s+abs(__area(q.p)),0)/Q.length),hv=q=>q.o.h==null?20:+q.o.h;
@@ -934,7 +1090,7 @@ function __fxL(){if(!__FX||!__L.length)return;const Q=__L.map(l=>{const s=l.c&&(
     
     try{const b=__loft(l.c,n,l.f,l.s,l.i+1);l.o=n;__out[l.i]=b}catch(e){__FXE=e.message}}}
 let __FXE="";
-function __done(){__flow();__fx(__Bk);__fxL();const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,fxe:__FXE,W:__W,H:__H,eased,tight:__TIGHT,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline(__in0):null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
+function __done(){__flow();__fx(__Bk);__fxL();__fxP();const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,fxe:__FXE,W:__W,H:__H,eased,tight:__TIGHT,tile:__TILE,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline(__in0):null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
