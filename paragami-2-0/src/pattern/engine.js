@@ -593,13 +593,13 @@ const MODE = {}; for (const m of MODES) MODE[m.id] = m;
 
 /* ---------- spec: defaults, normalisation, window ---------- */
 const TN = ['height', 'angle', 'fluidity', 'variation'], TR = { height: [0, 1], angle: [0, 35], fluidity: [0, 1], variation: [0, 1] };
-function defT(t) { return { on: false, min: TR[t][0], max: TR[t][1], noise: 0, ctl: [], mode: 'value' }; }
+function defT(t) { return { on: false, min: TR[t][0], max: TR[t][1], noise: 0, ctl: [], mode: 'value', unifyValue: true, unifyRange: false }; }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 function defaults(id) {
   const m = MODE[id] || MODE.array, p = {};
   for (const d of m.params) p[d.k] = clone(d.def);
   const targets = {}; for (const t of TN) targets[t] = defT(t);
-  targets.height.on = true; targets.height.ctl = [{ kind: 'point', pts: [[0, 0]], v: 1, r: 220, falloff: 'smooth' }];
+  targets.height.on = true; targets.height.ctl = [{ kind: 'point', pts: [[0, 0]], v: 1, falloff: 'linear' }];
   return { v: 1, seed: 1, mode: m.id, p, boundary: { type: 'none' }, style: { shape: 'circle', size: 19, rot: 0 }, underside: { holes: false, web: 1.2, minHole: 2 }, targets };
 }
 function norm(spec) {
@@ -683,37 +683,45 @@ function cells(spec, W, H) {
 /* ---------- fields ---------- */
 function fall(type, s) {
   if (s <= 0) return 0;
-  if (type === 'linear') return clamp01(s);
   if (type === 'sharp') return smooth(s / 0.12);
-  return smooth(s);
-}
-function ctlEval(c, T, x, y) {
-  const r = c.r > 0 ? c.r : 150; let d, t;
-  const L = c.kind === 'point' ? null : ctlLine(c);
-  if (!L || L.p.length === 1) { const p = (c.pts && c.pts[0]) || [0, 0]; d = hypot(x - p[0], y - p[1]); t = d / r; }
-  else { const q = lineDist(L, x, y); d = q[0]; t = q[1]; }
-  const f = fall(c.falloff, 1 - d / r), v = c.v == null ? 1 : +c.v;
-  return [f, T.mode === 'range' && c.v2 != null ? lerpv(v, +c.v2, clamp01(t)) * f : v * f, f];
+  if (type === 'smooth') return smooth(s);
+  return clamp01(s); // 'linear' (default, the SolidVents law)
 }
 function targetOf(spec, t) { const s = spec.targets && spec.targets[t]; return s ? Object.assign(defT(t), s, { ctl: Array.isArray(s.ctl) ? s.ctl : [] }) : defT(t); }
-/* combine rule: power-weighted blend (w = influence^4) of each controller's own value*influence; where one controller dominates it
-   equals that controller (SolidVents 'max for overlapping'), ties blend smoothly. Isolated controllers fade to 0 (the base). */
-function field(spec, target, x, y, W, H) {
-  const T = targetOf(spec, target); if (T.on === false) return 0;
-  let num = 0, den = 0;
-  for (const c of T.ctl) { const e = ctlEval(c, T, x, y), w = e[2] * e[2] * e[2] * e[2]; num += w * e[1]; den += w; }
-  let v = den > 1e-12 ? num / den : 0;
-  const nz = clamp01(T.noise || 0);
-  if (nz > 0) {
-    W = W || 300; H = H || 300; const m = max(W, H), sc = T.scale > 0 ? T.scale : 3;
-    const n = fbm((x + W / 2) / m * sc, (y + H / 2) / m * sc, (spec.seed | 0) * 13 + TN.indexOf(target) * 977, 3);
-    v = T.ctl.length ? v + nz * (n - 0.5) : nz * n;
+function radiusOf(T, c, W, H) { // own radius (default 0.25 x min(W,H)); with unifyRange every controller shares T.range, else the radius of ctl[sel]
+  if (T.unifyRange && T.ctl.length) { if (T.range > 0) return +T.range; const q = T.ctl[clampv(T.sel | 0, 0, T.ctl.length - 1)]; if (q && q.r > 0) return +q.r; }
+  return c.r > 0 ? +c.r : 0.25 * min(W || 300, H || 300);
+}
+/* Controller law (SolidVents section 5): t = min(d/R,1); value = base + (v - base) * falloff(1 - t). base = T.base (default 0, the far-field
+   value). With base 0 this is the Angle law v*(1-t); with base 1 it is exactly the Size law v + (1-v)*t. Overlapping controllers: the one with the
+   smaller d/R wins outright (no blending), ties go to the earlier controller. */
+function fieldCore(spec, T, target, x, y, W, H, quiet) {
+  if (T.on === false) return 0;
+  const bs = isFinite(+T.base) ? clamp01(+T.base) : 0, uv = T.unifyValue !== false && isFinite(+T.value) && T.value !== null && T.value !== '';
+  let bt = Infinity, win = null, wd = 0, wL = null, wR = 1;
+  for (const c of T.ctl) {
+    const R = radiusOf(T, c, W, H), L = c.kind === 'point' ? null : ctlLine(c); let d;
+    if (!L || L.p.length === 1) { const p = (c.pts && c.pts[0]) || [0, 0]; d = hypot(x - p[0], y - p[1]); } else d = lineDist(L, x, y)[0];
+    const t = min(d / R, 1);
+    if (t < bt) { bt = t; win = c; wd = d; wL = L; wR = R; }
+  }
+  let v = bs;
+  if (win && bt < 1) {
+    let val = uv ? +T.value : (win.v == null ? 1 : +win.v);
+    if (T.mode === 'range' && win.v2 != null) { const tt = wL && wL.p.length > 1 ? lineDist(wL, x, y)[1] : wd / wR; val = lerpv(val, +win.v2, clamp01(tt)); }
+    v = bs + (val - bs) * fall(win.falloff, 1 - bt);
+  }
+  const nz = clampv(+T.noise || 0, 0, 2);
+  if (nz > 0 && !quiet) { // Size noise law: value x (1 + N*u), u ~ U(-0.5,0.5) per mark (hash of the position); with no controller: N*U(0,1)
+    const u = hash2(round(x * 10), round(y * 10), (spec.seed | 0) * 13 + TN.indexOf(target) * 977 + 5) - 0.5;
+    v = T.ctl.length ? v * (1 + nz * u) : nz * (u + 0.5);
   }
   return clamp01(v);
 }
-function gradient(spec, target, x, y, W, H) {
-  const e = max(1, 0.004 * max(W || 300, H || 300));
-  return [(field(spec, target, x + e, y, W, H) - field(spec, target, x - e, y, W, H)) / (2 * e), (field(spec, target, x, y + e, W, H) - field(spec, target, x, y - e, W, H)) / (2 * e)];
+function field(spec, target, x, y, W, H) { return fieldCore(spec, targetOf(spec, target), target, x, y, W, H, false); }
+function gradient(spec, target, x, y, W, H) { // of the noise-free field, so tilt directions stay smooth
+  const T = targetOf(spec, target), e = max(1, 0.004 * max(W || 300, H || 300)), f = (a, b) => fieldCore(spec, T, target, a, b, W, H, true);
+  return [(f(x + e, y) - f(x - e, y)) / (2 * e), (f(x, y + e) - f(x, y - e)) / (2 * e)];
 }
 
 /* ---------- sample ---------- */
