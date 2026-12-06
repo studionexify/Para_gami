@@ -208,6 +208,20 @@ t('generated script runs: one block per cell, sliders override the seed, holes u
   assert.notDeepStrictEqual(a, b, 'pattern seed slider changes the layout');
   assert(PG.script(PG.defaults('hex'), 'let width = 400;  // [200:10:1200] W\nlet height = 400; // [200:10:1200] H').includes('let width = 400;'));
 });
+t('script(newSpec, previousScript) keeps every slider the user edited', () => {
+  let sc = PG.script(PG.defaults('hex'), { width: 400, height: 350 });
+  sc = sc.replace(/let rise   = 60;/, 'let rise   = 97;').replace(/let colours = 4;/, 'let colours = 6;').replace(/let width  = 400;/, 'let width  = 420;');
+  const next = PG.defaults('kagome'); next.seed = 11; next.underside.holes = true;
+  const sc2 = PG.script(next, sc);
+  assert(/let rise   = 97;/.test(sc2) && /let colours = 6;/.test(sc2) && /let width  = 420;/.test(sc2) && /let height = 350;/.test(sc2), 'sliders kept');
+  assert(/let pseed  = 11;/.test(sc2) && sc2.includes('perf(c,'), 'seed and loop rewritten');
+  assert.deepStrictEqual(PG.parse(sc2), PG.util.norm(next));
+  assert.strictEqual((sc2.match(/@pattern/g) || []).length, 1); assert.strictEqual((sc2.match(/const pspec/g) || []).length, 1);
+});
+t('sample().at() trusts .i for trimmed cells whose centroid moved', () => {
+  const s = PG.defaults('hex'), sm = PG.sample(s, 300, 300), c = sm.cells[7];
+  assert.strictEqual(sm.at({ i: 7, x: c.x + 3, y: c.y - 2, px: c.px, py: c.py }), sm.values[7]);
+});
 
 console.log('\nmode           group       points on 500x500');
 for (const [id, g, n] of table) console.log(id.padEnd(14) + g.padEnd(12) + n);

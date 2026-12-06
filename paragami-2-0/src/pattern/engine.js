@@ -114,7 +114,8 @@ function voronoi(xs, ys, win) {
   for (let i = 0; i < cols * rows; i++) start[i + 1] += start[i];
   const fill = start.slice(0, cols * rows);
   for (let i = 0; i < n; i++) items[fill[cy[i] * cols + cx[i]]++] = i;
-  const maxK = min(max(cols, rows) + 1, 40), polys = new Array(n), nbs = new Array(n);
+  const maxK = min(max(cols, rows) + 1, 40), // shortcut: cells needing more than 40 rings (extreme slivers) are clipped only by nearer neighbours; raise if the fuzz area check ever fails
+     polys = new Array(n), nbs = new Array(n);
   const maxd2 = (P, px, py) => { let m = 0; for (let k = 0; k < P.length; k += 2) { const dx = P[k] - px, dy = P[k + 1] - py, d = dx * dx + dy * dy; if (d > m) m = d; } return m; };
   for (let i = 0; i < n; i++) {
     const px = xs[i], py = ys[i]; let P = win.slice(), R2 = maxd2(P, px, py); const nbl = []; let dead = false;
@@ -756,8 +757,8 @@ function sample(spec, W, H) {
   const grid = new Map(); for (let i = 0; i < n; i++) grid.set(round(cs[i].x * 100) + ',' + round(cs[i].y * 100), i);
   const val = {
     cells: cs, values: res,
-    at(cell) { // by .i if it matches this cell set, else by position
-      if (cell && cell.i != null && cs[cell.i] && abs(cs[cell.i].x - cell.x) < 1e-3 && abs(cs[cell.i].y - cell.y) < 1e-3) return res[cell.i];
+    at(cell) { // by .i when present (trimmed cells move their centroid, so only px/py are compared), else by position
+      if (cell && cell.i != null && cs[cell.i] && (cell.px == null || (abs(cs[cell.i].px - cell.px) < 1e-3 && abs(cs[cell.i].py - cell.py) < 1e-3))) return res[cell.i];
       const j = grid.get(round(cell.x * 100) + ',' + round(cell.y * 100)); if (j != null) return res[j];
       let b = 0, bd = Infinity; for (let i = 0; i < n; i++) { const d = hypot(cs[i].x - cell.x, cs[i].y - cell.y); if (d < bd) { bd = d; b = i; } }
       return res[b];
@@ -779,24 +780,32 @@ function stats(spec, W, H) {
 /* ---------- script / parse ---------- */
 const PERF_SHAPE = { circle: ['circle'], rrect: ['cell'], hex: ['poly', 6], star: ['star', 5], slot: ['cell'] };
 function script(spec, base) {
-  spec = norm(spec); const b = (base && typeof base === 'object') ? base : {}, js = JSON.stringify(spec);
-  const header = typeof base === 'string' ? base.replace(/\s*$/, '\n') :
-    '/* [Board] */\nlet width  = ' + (b.width || 300) + ';  // [200:10:1200] Artwork width (mm)\nlet height = ' + (b.height || 300) + ';  // [200:10:1200] Artwork height (mm)\n';
-  const v = (k, d) => b[k] != null ? b[k] : d, ps = PERF_SHAPE[spec.style.shape] || PERF_SHAPE.circle, u = spec.underside, st = spec.style;
+  spec = norm(spec); const js = JSON.stringify(spec), title = '// Pattern design: ' + MODE[spec.mode].label + '. Edit it in the Pattern panel; the line below stores the design.';
+  const ps = PERF_SHAPE[spec.style.shape] || PERF_SHAPE.circle, u = spec.underside, st = spec.style;
   const mk = u.holes
     ? 'perf(c, { h: base + rise * s.h, shape: ' + JSON.stringify(ps[0]) + (ps[1] ? ', n: ' + ps[1] : '') + ', size: ' + (+st.size || 10) + ', rot: ' + (+st.rot || 0) + ', gap, web: ' + (+u.web || 1.2) + ', minHole: ' + (+u.minHole || 2) + ', group: bands(s.h, colours) });'
     : 'block(c, { h: base + rise * s.h, top, gap, tilt: s.tilt, group: bands(s.h, colours) });';
-  return '// Pattern design: ' + MODE[spec.mode].label + '. Edit it in the Pattern panel; the line below stores the design.\n' +
-    '// @pattern ' + js + '\n' + header +
+  const tail = 'const pspec = Object.assign(' + js + ', { seed: pseed });\n' +
+    'const pfield = PG.sample(pspec, width, height);\n' +
+    'for (const c of PG.cellsFor(pspec, width, height)) {\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
+  // Regenerating from an existing pattern script: keep every slider line (and any edits above the loop), rewrite only the stored design and the loop.
+  if (typeof base === 'string' && /^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(base) && /^const pspec = /m.test(base)) {
+    const head = base.slice(0, base.search(/^const pspec = /m))
+      .replace(/^[ \t]*\/\/[ \t]*@pattern[ \t].*$/m, () => '// @pattern ' + js)
+      .replace(/^\/\/ Pattern design:.*$/m, () => title)
+      .replace(/^(let[ \t]+pseed[ \t]*=[ \t]*)-?\d+/m, (m0, p1) => p1 + spec.seed);
+    return head + tail;
+  }
+  const b = (base && typeof base === 'object') ? base : {}, v = (k, d) => b[k] != null ? b[k] : d;
+  const header = typeof base === 'string' ? base.replace(/\s*$/, '\n') :
+    '/* [Board] */\nlet width  = ' + v('width', 300) + ';  // [200:10:1200] Artwork width (mm)\nlet height = ' + v('height', 300) + ';  // [200:10:1200] Artwork height (mm)\n';
+  return title + '\n// @pattern ' + js + '\n' + header +
     '/* [Blocks] */\nlet gap    = ' + v('gap', 1) + ';    // [0:0.1:4] Block gap (mm)\n' +
     'let base   = ' + v('base', 8) + ';    // [2:1:60] Rim / base height (mm)\n' +
     'let rise   = ' + v('rise', 60) + ';   // [0:1:160] Height range (mm)\n' +
     'let top    = ' + v('top', 0.85) + '; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)\n' +
     '/* [Colour] */\nlet colours = ' + v('colours', 4) + ';   // [1:1:6] Colour groups\n' +
-    '/* [Pattern] */\nlet pseed  = ' + spec.seed + ';    // [1:1:999] Pattern seed\n' +
-    'const pspec = Object.assign(' + js + ', { seed: pseed });\n' +
-    'const pfield = PG.sample(pspec, width, height);\n' +
-    'for (const c of PG.cellsFor(pspec, width, height)) {\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
+    '/* [Pattern] */\nlet pseed  = ' + spec.seed + ';    // [1:1:999] Pattern seed\n' + tail;
 }
 function parse(text) {
   if (typeof text !== 'string') return null;
