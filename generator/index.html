@@ -290,7 +290,9 @@ th{font-weight:600}
     </div>
     <div class="tp" id="tref" role="tabpanel"><dl class="doc">
       <dt><code>grid(tile, width, height, cell)</code></dt>
-      <dd>Cells tiling the artboard: <code>"square"</code>, <code>"hex"</code>, <code>"tri"</code>, <code>"cairo"</code> (pentagons), <code>"polar"</code> (rings around a hexagon), <code>"rect"</code> (strips <code>k</code> × cell tall, default 3), <code>"voronoi"</code> (irregular cells, <code>k</code> = jitter 0…1, follows <code>seed()</code>), <code>"sunflower"</code> (a golden-angle spiral filling a disc). Pass <code>k</code> as a fifth argument: <code>grid(tile, width, height, cell, k)</code>. Neighbours share whole edges, so every gap is even. Each cell has <code>x, y</code> (mm, centre 0,0), <code>u, v</code> (−1…1), <code>r</code> (0 centre, 1 nearer edge) and <code>a</code> (radians). Numbered top-left to bottom-right.</dd>
+      <dd>Cells tiling the artboard: <code>"square"</code>, <code>"hex"</code>, <code>"tri"</code>, <code>"cairo"</code> (pentagons), <code>"polar"</code> (rings around a hexagon), <code>"rect"</code> (strips <code>k</code> × cell tall, default 3), <code>"voronoi"</code> (irregular cells, <code>k</code> = jitter 0…1, follows <code>seed()</code>), <code>"sunflower"</code> (a golden-angle spiral filling a disc), <code>"penrose"</code> (two rhombi of edge <code>cell</code> that never repeat, five-fold symmetric; the pattern follows <code>seed()</code>), <code>"quad"</code> (a quad-tree of rectangles, <code>cell</code> the smallest; <code>k</code> 0…1 is how much of the board splits). Pass <code>k</code> as a fifth argument: <code>grid(tile, width, height, cell, k)</code>. Neighbours share whole edges, so every gap is even. Each cell has <code>x, y</code> (mm, centre 0,0), <code>u, v</code> (−1…1), <code>r</code> (0 centre, 1 nearer edge) and <code>a</code> (radians). Numbered top-left to bottom-right.</dd>
+      <dt><code>moire(x, y, pitch, turn, rings)</code> · <code>chladni(x, y, m, n)</code> · <code>gielis(x, y, m, n1, n2, n3, pitch)</code> · <code>zmap(x, y, fn, zoom)</code> · <code>gyroid(x, y, period, z)</code> · <code>arcmaze(x, y, size, width)</code></dt>
+      <dd>Pattern fields: each returns 0…1 at a board point, like <code>noise(x, y)</code>, to drive height, mouth, lean or colour. <code>moire</code>: two gratings <code>turn</code>° apart (<code>rings</code> 1: two ring sets). <code>chladni</code>: standing-wave modes <code>m</code>, <code>n</code> of a vibrating plate; nodal lines sit at 0.5. <code>gielis</code>: rings shaped by the superformula (<code>m</code> petals, <code>n1…n3</code> shape, <code>pitch</code> mm apart). <code>zmap</code>: the board as a complex plane through <code>fn</code> 0 z², 1 1/z, 2 sin z, 3 z³, 4 (z−1)/(z+1). <code>gyroid</code>: a slice of the minimal surface at depth <code>z</code> mm. <code>arcmaze</code>: Truchet tiles <code>size</code> mm wide with quarter-circle arcs turned at random (follows <code>seed()</code>).</dd>
       <dt><code>block(cell, {h, top, tilt, twist, shift, gap, group})</code></dt>
       <dd>One solid block. <code>h</code> mm · <code>top</code> 0 pyramid … 1 prism · <code>tilt:[sx,sy]</code> top slope · <code>twist</code> ±45° · <code>shift:[dx,dy]</code> · <code>gap</code> mm · <code>group</code> colour 1–6. The gap is cut evenly from every edge. Tops stay flat, so every block prints face-down.</dd>
       <dt><code>loft(cell, {h, footing, plate, r, lean, curve, waist, rim, mouth, opening, fill, face, cup, wall, ratio, bend, rot, twist, sides, rings, profile, gap, group})</code></dt>
@@ -511,13 +513,41 @@ function grid(type,W,H,s,k){W=+W;H=+H;s=+s;if(!(W>0&&H>0&&s>0))throw new Error("
   // rect: cells s wide and k × s tall (default 3), for strips, louvres and pleats
   else if(type==="rect"){const t=s*(k>0?+k:3);for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const x=i*s,y=j*t,d=s/2,e=t/2;add([[x-d,y-e],[x+d,y-e],[x+d,y+e],[x-d,y+e]])}}
   else if(type==="voronoi"||type==="sunflower")P.push(...__vor(type,W,H,s,k).map(__keep).filter(Boolean));
-  else throw new Error('Unknown tiling "'+type+'": use "square", "hex", "tri", "cairo", "polar", "rect", "voronoi" or "sunflower"');
+  // penrose: de Bruijn pentagrid, two rhombi (edge s) that never repeat, five-fold symmetric; the offsets follow seed()
+  else if(type==="penrose"){const e=[],g=[];let sg=0;for(let i=0;i<5;i++)e.push([cos(TAU*i/5),sin(TAU*i/5)]);for(let i=0;i<4;i++){g.push((__h(i,41)-.5)*.5);sg+=g[i]}g.push(-sg);
+    const R=ceil(hypot(hw,hh)/s)+3,lx=hw+2*s,ly=hh+2*s;
+    for(let j=0;j<5;j++)for(let m2=j+1;m2<5;m2++){const[ax,ay]=e[j],[bx,by]=e[m2],det=ax*by-ay*bx;
+      for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){const pa=a+g[j],pb=b+g[m2],px=(pa*by-pb*ay)/det,py=(ax*pb-bx*pa)/det;if(abs(px*s)>lx||abs(py*s)>ly)continue;
+        let sx=0,sy=0;for(let l=0;l<5;l++){if(l===j||l===m2)continue;const K=ceil(px*e[l][0]+py*e[l][1]-g[l]);sx+=K*e[l][0];sy+=K*e[l][1]}
+        add([[0,0],[1,0],[1,1],[0,1]].map(([u,v])=>[(sx+(a+u)*ax+(b+v)*bx)*s,(sy+(a+u)*ay+(b+v)*by)*s]))}}}
+  // quad: a quad-tree of rectangles, s the smallest; k 0…1 (default .6) is how much of the board splits, in patches that follow seed()
+  else if(type==="quad"){const S=4*s,nx=ceil(W/S),ny=ceil(H/S),t=k==null?.6:clamp(+k),Q=(x0,y0,w,h,l)=>{const cx=x0+w/2,cy=y0+h/2;
+      if(l<2&&fbm(cx/(3*S),cy/(3*S),3)>1-t*(l?.8:1.2)){Q(x0,y0,w/2,h/2,l+1);Q(x0+w/2,y0,w/2,h/2,l+1);Q(x0,y0+h/2,w/2,h/2,l+1);Q(x0+w/2,y0+h/2,w/2,h/2,l+1)}
+      else add([[x0,y0],[x0+w,y0],[x0+w,y0+h],[x0,y0+h]])};
+    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)Q(-hw+i*W/nx,-hh+j*H/ny,W/nx,H/ny,0)}
+  else throw new Error('Unknown tiling "'+type+'": use "square", "hex", "tri", "cairo", "polar", "rect", "voronoi", "sunflower", "penrose" or "quad"');
   // number rows top to bottom, left to right; a row is every cell within 0.45 cell of the row's highest centre
   const C=P.map(q=>__cell(q)).sort((a,b)=>b.y-a.y),out=[];let row=[],y0=0;for(const c of C){if(row.length&&y0-c.y>s*.45){out.push(...row.sort((a,b)=>a.x-b.x));row=[]}if(!row.length)y0=c.y;row.push(c)}return out.concat(row.sort((a,b)=>a.x-b.x))}
 // photo(x, y): brightness 0 (dark) … 1 (light) of the loaded photo at board point x, y (mm); the photo covers the board. With no photo, a soft built-in gradient.
 function photo(x,y){const I=__IMG;if(!I)return clamp(1.05-1.5*hypot(x/__W,y/__H*1.2+.05));
   const sc=max(__W/I.w,__H/I.h),u=clamp(x/sc+I.w/2-.5,0,I.w-1),v=clamp(I.h/2-y/sc-.5,0,I.h-1),i=floor(u),j=floor(v),a=u-i,b=v-j,G=(p,q)=>I.d[min(q,I.h-1)*I.w+min(p,I.w-1)];
   return((G(i,j)*(1-a)+G(i+1,j)*a)*(1-b)+(G(i,j+1)*(1-a)+G(i+1,j+1)*a)*b)/255}
+// ---- pattern fields: each gives 0…1 at a board point x, y (mm), like noise(), to drive height, mouth, lean or colour ----
+// moire: two gratings turned `turn` degrees apart (circles=1: two ring sets), sampled coarsely they beat into broad fringes
+function moire(x,y,pitch=12,turn=4,circles=0){const a=turn*PI/180,P=max(+pitch,.5),u=circles?hypot(x,y):y,v=circles?hypot(x-P*sin(a)*5,y):x*sin(a)+y*cos(a);return .5+.25*(cos(TAU*u/P)+cos(TAU*v/P))}
+// chladni: a vibrating square plate, standing-wave modes m and n over the board; the nodal lines sit at 0.5
+function chladni(x,y,m=3,n=5){const u=x/__W+.5,v=y/__H+.5;return .5+.25*(cos(m*PI*u)*cos(n*PI*v)-cos(n*PI*u)*cos(m*PI*v))}
+// gielis: rings shaped by the superformula r(θ) = (|cos(mθ/4)|^n2 + |sin(mθ/4)|^n3)^(-1/n1), `pitch` mm apart
+function gielis(x,y,m=6,n1=1,n2=1,n3=1,pitch=30){const t=m*atan2(y,x)/4,r=clamp(pow(pow(abs(cos(t)),n2)+pow(abs(sin(t)),n3),-1/(n1||1e-3)),.05,20);return .5+.5*cos(TAU*hypot(x,y)/(max(+pitch,1)*r))}
+// zmap: a complex function of the board (fn 0 z², 1 1/z, 2 sin z, 3 z³, 4 (z−1)/(z+1)), zoomed `zoom`×; phase and size of the result make spiralling ridges
+function zmap(x,y,fn=0,zoom=1){const R=min(__W,__H)/2/max(+zoom||1,.05),a=x/R,b=y/R;let u,v;switch(round(fn)){
+  case 1:{const d=a*a+b*b||1e-9;u=a/d;v=-b/d;break}case 2:u=sin(a)*Math.cosh(b);v=cos(a)*Math.sinh(b);break;case 3:u=a*a*a-3*a*b*b;v=3*a*a*b-b*b*b;break;
+  case 4:{const d=(a+1)*(a+1)+b*b||1e-9;u=(a*a-1+b*b)/d;v=2*b/d;break}default:u=a*a-b*b;v=2*a*b}
+  return .5+.25*cos(3*atan2(v,u))+.25*cos(2*log(hypot(u,v)+1e-6))}
+// gyroid: a slice of the triply periodic minimal surface, one repeat every `period` mm, at depth z (mm)
+function gyroid(x,y,period=60,z=0){const k=TAU/max(+period,1),X=x*k,Y=y*k,Z=z*k;return .5+(sin(X)*cos(Y)+sin(Y)*cos(Z)+sin(Z)*cos(X))/3}
+// arcmaze: Truchet tiles, size mm square, each with two quarter-circle arcs turned at random (follows seed()); width 0.02…0.5 of a tile
+function arcmaze(x,y,size=40,width=.2){const S=max(+size,1),i=floor(x/S),j=floor(y/S);let u=x/S-i,v=y/S-j;if(__h(i,j)<.5)u=1-u;return 1-smoothstep(0,clamp(+width,.02,.5),min(abs(hypot(u,v)-.5),abs(hypot(1-u,1-v)-.5)))}
 function __cut(P,a,b,c){const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],dp=a*p[0]+b*p[1]-c,dq=a*q[0]+b*q[1]-c;if(dp<=0)o.push(p);if(dp*dq<0){const t=dp/(dp-dq);o.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])])}}return o}
 // voronoi: jittered grid points (k = jitter 0…1, from seed()); sunflower: golden-angle spiral filling a disc. Each cell is the board cut by the bisector with every nearby point, so neighbours share whole edges
 function __vor(type,W,H,s,k){const hw=W/2,hh=H/2,pts=[],out=[];k=k==null?.8:clamp(+k);
@@ -952,7 +982,7 @@ surface({ flow: topFlow, smooth: topSmooth, ripple: topRipple, pattern: topPatte
 `;
 const PRESETS={
 'Interference':`// Interference: two wave sources overlap into a lattice of peaks.
-${HEAD}let tile   = "square"; // [square,hex,tri,cairo] Tiling
+${HEAD}let tile   = "square"; // [square,hex,tri,cairo,penrose,quad] Tiling
 let cell   = 40;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -970,7 +1000,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + amp * t, top, gap, group: bands(t, colours) });
 }`,
 'Swell':`// Swell: parallel waves cross the board; tops lean with the wave.
-${HEAD}let tile   = "square"; // [square,hex,tri,cairo] Tiling
+${HEAD}let tile   = "square"; // [square,hex,tri,cairo,penrose,quad] Tiling
 let cell   = 40;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -990,7 +1020,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + amp * t, top, gap, tilt: [g * ca, g * sa], group: bands(t, colours) });
 }`,
 'Raindrops':`// Raindrops: ripples from scattered drops meet on a still pond.
-${HEAD}let tile   = "hex"; // [hex,square,tri,cairo] Tiling
+${HEAD}let tile   = "hex"; // [hex,square,tri,cairo,penrose,quad] Tiling
 let cell   = 40;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1025,7 +1055,7 @@ let boardSeed  = 1;   // [1:1:99] Organic shape seed
 let boardEdge  = "inside"; // [inside,centre,trim] Edge cells
 let boardOutline = "-1,-1 1,-1 1,0.2 0,1 -1,0.2"; // [text] Custom outline (x,y points or SVG path)
 board(boardShape, { depth: boardDepth, lobes: boardLobes, rotate: boardTurn, seed: boardSeed, edge: boardEdge, points: boardOutline });
-let tile   = "square"; // [square,cairo,hex,tri] Tiling
+let tile   = "square"; // [square,cairo,hex,tri,penrose,quad] Tiling
 let cell   = 40;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1104,7 +1134,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + rise * t, top, gap, group: bands(t, colours) });
 }`,
 'Ziggurat':`// Ziggurat: terraces stepping up to a flat summit.
-${HEAD}let tile   = "square"; // [square,hex,tri,cairo] Tiling
+${HEAD}let tile   = "square"; // [square,hex,tri,cairo,penrose,quad] Tiling
 let cell   = 40;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1156,7 +1186,7 @@ for (const c of grid("hex", width, height, cell)) {
   block(c, { h: base + rise * t, top, gap, group: bands(t, colours) });
 }`,
 'Crystal':`// Crystal: triangles with random tilts catch the light like quartz.
-${HEAD}let tile   = "tri"; // [tri,square,hex,cairo] Tiling
+${HEAD}let tile   = "tri"; // [tri,square,hex,cairo,penrose,quad] Tiling
 let cell   = 50;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1175,7 +1205,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + rise * t, top, gap, tilt: [cos(a) * s, sin(a) * s], group: bands(t, colours) });
 }`,
 'Pyramid field':`// Pyramid field: an egg-crate of pyramids whose tips lean to the centre.
-${HEAD}let tile   = "square"; // [square,hex,tri,cairo] Tiling
+${HEAD}let tile   = "square"; // [square,hex,tri,cairo,penrose,quad] Tiling
 let cell   = 45;   // [24:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1205,7 +1235,7 @@ for (const c of grid("square", width, height, cell)) {
   block(c, { h, top: 1, gap, tilt: a ? [s, 0] : [0, s], group: 1 + (a * 2 + ((i + j) & 1)) % colours });
 }`,
 'Slope':`// Slope: a clean ramp across the board, banded in colour; a good first print.
-${HEAD}let tile   = "hex"; // [hex,square,tri,cairo] Tiling
+${HEAD}let tile   = "hex"; // [hex,square,tri,cairo,penrose,quad] Tiling
 let cell   = 50;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1222,7 +1252,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + rise * t, top, gap, group: bands(t, colours) });
 }`,
 'Op-art bulge':`// Op-art bulge: equal blocks whose tops tilt in rings, so the flat board seems to swell.
-${HEAD}let tile   = "square"; // [square,hex,tri,cairo] Tiling
+${HEAD}let tile   = "square"; // [square,hex,tri,cairo,penrose,quad] Tiling
 let cell   = 36;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1317,7 +1347,7 @@ let boardSeed  = 1;   // [1:1:99] Organic shape seed
 let boardEdge  = "inside"; // [inside,centre,trim] Edge cells
 let boardOutline = "-1,-1 1,-1 1,0.2 0,1 -1,0.2"; // [text] Custom outline (x,y points or SVG path)
 board(boardShape, { depth: boardDepth, lobes: boardLobes, rotate: boardTurn, seed: boardSeed, edge: boardEdge, points: boardOutline });
-let tile   = "cairo"; // [cairo,hex,square,tri] Tiling
+let tile   = "cairo"; // [cairo,hex,square,tri,penrose,quad] Tiling
 let cell   = 44;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1339,7 +1369,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + relief * t, top: 1, gap, tilt: [gx, gy], group: bands(t, colours) });
 }`,
 'Brain coral':`// Brain coral: meandering ridges and grooves wind across the board.
-${HEAD}let tile   = "hex"; // [hex,cairo,square,tri] Tiling
+${HEAD}let tile   = "hex"; // [hex,cairo,square,tri,penrose,quad] Tiling
 let cell   = 30;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1359,7 +1389,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + rise * t, top, gap, group: bands(t, colours) });
 }`,
 'Branch coral':`// Branch coral: ridged noise grows into forking branches; tops follow the branches.
-${HEAD}let tile   = "cairo"; // [cairo,hex,square,tri] Tiling
+${HEAD}let tile   = "cairo"; // [cairo,hex,square,tri,penrose,quad] Tiling
 let cell   = 32;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1386,7 +1416,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + rise * t, top: 1, gap, tilt: [gx, gy], group: bands(t, colours) });
 }`,
 'Polyp reef':`// Polyp reef: round coral heads of many sizes crowd a gently rolling reef.
-${HEAD}let tile   = "hex"; // [hex,cairo,square,tri] Tiling
+${HEAD}let tile   = "hex"; // [hex,cairo,square,tri,penrose,quad] Tiling
 let cell   = 30;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1414,7 +1444,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + rise * t, top: 1, gap, tilt: [gx, gy], group: bands(t, colours) });
 }`,
 'Lichen':`// Lichen: wobbly growth rings spread from scattered spores and fade at the edges.
-${HEAD}let tile   = "cairo"; // [cairo,hex,square,tri] Tiling
+${HEAD}let tile   = "cairo"; // [cairo,hex,square,tri,penrose,quad] Tiling
 let cell   = 32;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1440,7 +1470,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + rise * t, top, gap, group: bands(t, colours) });
 }`,
 'Kelp drift':`// Kelp drift: long fronds sway in the current; tops lean with the flow.
-${HEAD}let tile   = "hex"; // [hex,cairo,square,tri] Tiling
+${HEAD}let tile   = "hex"; // [hex,cairo,square,tri,penrose,quad] Tiling
 let cell   = 30;   // [20:1:120] Block size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1465,7 +1495,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + amp * t, top: 1, gap, tilt: [gx, gy], group: bands(t, colours) });
 }`,
 'Anemone garden':`// Anemone garden: stalks with open cups lean out of the board, longest downstream, like a reef in a current.
-${HEAD}let tile   = "square"; // [square,hex] Tiling
+${HEAD}let tile   = "square"; // [square,hex,penrose,quad] Tiling
 let cell   = 40;   // [28:1:90] Spacing (mm)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
 let footing = "morph"; // [morph,plate,round] Base shape
@@ -1494,7 +1524,7 @@ for (const c of grid(tile, width, height, cell)) {
             group: bands(0.6 * t + 0.4 * random(), colours) });
 }`,
 'Feather fins':`// Feather fins: thin curved blades sweep out of the board along a flowing field, like scales or feathers.
-${HEAD}let tile   = "square"; // [square,hex] Tiling
+${HEAD}let tile   = "square"; // [square,hex,penrose,quad] Tiling
 let cell   = 30;   // [22:1:70] Spacing (mm)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
 let footing = "morph"; // [morph,plate,round] Base shape
@@ -1521,7 +1551,7 @@ for (const c of grid(tile, width, height, cell)) {
             ratio: thin, bend: curl, rot: d * 180 / PI + 90, sides: 16, rings: 12, gap, group: bands(n * 1.4 - 0.2, colours) });
 }`,
 'Coral funnels':`// Coral funnels: hollow trumpets ride a rolling swell; each leans downhill with the flow and its mouth opens into its own cell, so the tops tile like Voronoi cells.
-${HEAD}let tile   = "voronoi"; // [voronoi,hex,square,sunflower] Tiling
+${HEAD}let tile   = "voronoi"; // [voronoi,hex,square,sunflower,penrose,quad] Tiling
 let cell   = 34;   // [24:1:80] Spacing (mm)
 let jitter = 0.7;  // [0:0.05:1] Irregularity (voronoi)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
@@ -1556,7 +1586,7 @@ for (const c of grid(tile, width, height, cell, jitter)) {
             lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
 }`,
 'Sea grass swirl':`// Sea grass swirl: tapering blades of grass bend around a whirlpool, stronger towards the rim.
-${HEAD}let tile   = "hex"; // [hex,square] Tiling
+${HEAD}let tile   = "hex"; // [hex,square,penrose,quad] Tiling
 let cell   = 30;   // [22:1:70] Spacing (mm)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
 let footing = "morph"; // [morph,plate,round] Base shape
@@ -1579,7 +1609,7 @@ for (const c of grid(tile, width, height, cell)) {
             group: bands(t, colours) });
 }`,
 'Barnacles':`// Barnacles: hollow volcano cones of every size crowd the rock; all lean downhill with the swell and their craters face along it.
-${HEAD}let tile   = "hex"; // [hex,square] Tiling
+${HEAD}let tile   = "hex"; // [hex,square,penrose,quad] Tiling
 let cell   = 40;   // [24:1:90] Spacing (mm)
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
 let footing = "morph"; // [morph,plate,round] Base shape
@@ -1627,7 +1657,7 @@ for (const c of grid(tile, width, height, cell)) {
             cup, gap, group: bands(r * 0.8 + 0.2 * f, colours) });
 }`,
 'Photo mosaic':`// Photo mosaic: block heights follow a photo, so the picture shows in relief and shadow. Load your own photo with the picture button in the toolbar.
-${HEAD}let tile   = "square"; // [square,hex,tri,voronoi] Tiling
+${HEAD}let tile   = "square"; // [square,hex,tri,voronoi,penrose,quad] Tiling
 let cell   = 16;   // [8:1:60] Pixel size (mm)
 let gap    = 0.6;  // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1645,7 +1675,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + rise * t, top, gap, group: bands(t, colours) });
 }`,
 'Tilted cubes':`// Tilted cubes: equal blocks whose tops turn towards or away from the light, so a photo appears in light and shadow alone.
-${HEAD}let tile   = "square"; // [square,hex,tri] Tiling
+${HEAD}let tile   = "square"; // [square,hex,tri,penrose,quad] Tiling
 let cell   = 20;   // [10:1:60] Block size (mm)
 let gap    = 0.8;  // [0:0.1:4] Gap between blocks (mm)
 /* [Shape] */
@@ -1679,7 +1709,7 @@ for (const c of grid("rect", width, height, cell, aspect)) {
   block(c, { h: base + abs(s) * cell / 2, top: 1, gap, tilt: [s, 0], group: bands(t, colours) });
 }`,
 'Shard flow':`// Shard flow: sharp pyramids whose tips are combed along a swirling current, like a field of shards in the wind.
-${HEAD}let tile   = "tri"; // [tri,square,hex,voronoi] Tiling
+${HEAD}let tile   = "tri"; // [tri,square,hex,voronoi,penrose,quad] Tiling
 let cell   = 30;   // [16:1:90] Shard size (mm)
 let gap    = 1.2;  // [0:0.1:4] Gap between shards (mm)
 /* [Shape] */
@@ -1698,7 +1728,7 @@ for (const c of grid(tile, width, height, cell)) {
   block(c, { h: base + rise * t, top: 0, gap, shift: [cos(a) * lean * cell, sin(a) * lean * cell], group: bands(t, colours) });
 }`,
 'Tube forest':`// Tube forest: open tubes of mixed sizes crowd together; every top is cut on a slant that follows one rolling wave.
-${HEAD}let tile   = "voronoi"; // [voronoi,sunflower,hex] Tiling
+${HEAD}let tile   = "voronoi"; // [voronoi,sunflower,hex,penrose,quad] Tiling
 let cell   = 30;   // [20:1:80] Spacing (mm)
 let jitter = 0.9;  // [0:0.05:1] Irregularity
 let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
@@ -1905,7 +1935,7 @@ for (let x = -R + p / 2; x < R; x += p) {
          top: u => { const y = -c + 2 * c * u, q = min(1, hypot(x, y) / R); return base + R * rise * sqrt(1 - q * q) + ripple * 0.5 * (1 - cos(q * ripples * TAU)); } });
 }`,
 'Topo islands':`// Topo islands: stepped islands like stacked contour plates; every coastline wobbles and shrinks towards the summit.
-${HEAD}let tile   = "voronoi"; // [voronoi,hex,square] Tiling
+${HEAD}let tile   = "voronoi"; // [voronoi,hex,square,penrose,quad] Tiling
 let cell   = 70;   // [40:5:200] Island spacing (mm)
 let jitter = 0.8;  // [0:0.05:1] Irregularity
 let gap    = 2;    // [0:0.1:6] Gap between islands (mm)
@@ -1925,7 +1955,7 @@ for (const c of grid(tile, width, height, cell, jitter)) {
                r: (a, k, R) => R * (1 - 0.9 * k / lv) * (1 - wobble * fbm((c.x + cos(a) * R) / scale, (c.y + sin(a) * R) / scale + k * 0.4, 3)) });
 }`,
 'Contour terraces':`// Contour terraces: a landscape of stacked plates; every tile is a small stepped hill whose height comes from one rolling surface.
-${HEAD}let tile   = "hex"; // [hex,square,voronoi,sunflower] Tiling
+${HEAD}let tile   = "hex"; // [hex,square,voronoi,sunflower,penrose,quad] Tiling
 let cell   = 50;   // [30:1:120] Tile size (mm)
 let gap    = 1;    // [0:0.1:4] Gap between tiles (mm)
 /* [Shape] */
@@ -1990,6 +2020,233 @@ for (let i = 0; i < rings; i++) {
   ribbon({ path: s => [r * cos(o + gapA / 2 + s * (TAU - gapA)), r * sin(o + gapA / 2 + s * (TAU - gapA))], steps: 120,
            h: s => h * (0.85 + 0.15 * sin(s * PI)), curl: -curl, t: thick, rail, group: bands(1 - i / rings, colours) });
 }`,
+'Penrose crystal':`// Penrose crystal: a never-repeating, five-fold tiling of two rhombi; each rises into a faceted crystal, tallest at the centre, the fat rhombi a little higher than the thin ones.
+${HEAD}let cell   = 36;   // [20:1:90] Edge length (mm)
+let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
+let shift  = 3;    // [1:1:99] Pattern seed
+/* [Shape] */
+let base   = 8;    // [2:1:40] Lowest block (mm)
+let rise   = 70;   // [0:1:150] Extra height at the centre (mm)
+let fat    = 1.3;  // [0.5:0.05:2] Fat rhombus height (x thin)
+let top    = 0.2;  // [0:0.05:1] Top size (0 = point)
+let spin   = 0;    // [0:5:45] Twist (degrees)
+/* [Colour] */
+let colours = 2;   // [1:1:6] Colour groups
+
+seed(shift);
+for (const c of grid("penrose", width, height, cell)) {
+  const p = c.poly, d1 = hypot(p[0][0] - p[2][0], p[0][1] - p[2][1]), d2 = hypot(p[1][0] - p[3][0], p[1][1] - p[3][1]);
+  const wide = max(d1, d2) / min(d1, d2) < 2, t = clamp(1 - c.r);
+  block(c, { h: (base + rise * t) * (wide ? fat : 1), top, twist: spin, gap, group: colours < 3 ? (wide ? 1 : colours) : bands(t, colours) });
+}`,
+'Penrose trumpets':`// Penrose trumpets: hollow trumpets stand on a five-fold Penrose tiling; a slice of the gyroid surface sets their heights and the way each one leans, and every mouth opens into its own rhombus.
+${HEAD}let tile   = "penrose"; // [penrose,quad,voronoi,hex] Tiling
+let cell   = 40;   // [24:1:90] Spacing (mm)
+let jitter = 0.6;  // [0:0.05:1] Irregularity or split (voronoi, quad)
+let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
+let footing = "morph"; // [morph,plate,round] Base shape
+let plate  = 3;    // [2:0.5:10] Plate thickness (mm)
+/* [Pattern] */
+let period = 220;  // [80:10:600] Gyroid repeat (mm)
+let slice  = 40;   // [0:5:300] Slice depth (mm)
+/* [Shape] */
+let base   = 14;   // [6:1:40] Lowest piece (mm)
+let rise   = 55;   // [0:1:140] Height range (mm)
+let lean   = 0.1;  // [0:0.05:1.2] Lean with the slope
+let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
+let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
+let flare  = 1.35;  // [1:0.05:2.2] Mouth flare
+let opening = "soft"; // [soft,morph,round] Mouth shape
+let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
+let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
+let sd     = 3;    // [1:1:99] Seed
+/* [Colour] */
+let colours = 4;   // [1:1:6] Colour groups
+
+seed(sd);
+const f = (x, y) => gyroid(x, y, period, slice);
+for (const c of grid(tile, width, height, cell, jitter)) {
+  const t = f(c.x, c.y), e = 2, h = base + rise * t;
+  let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
+  const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
+  loft(c, { h, footing, plate, r: foot * cell / 2, waist: pinch, rim: flare, opening, mouth, rot: atan2(gy, gx) * 180 / PI + 90,
+            lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
+}`,
+'Quad-tree towers':`// Quad-tree towers: the board splits again and again where the pattern is busy; the smaller the block, the taller it stands, like a city seen from above.
+${HEAD}let cell   = 24;   // [14:1:60] Smallest block (mm)
+let split  = 0.6;  // [0:0.05:1] How much splits
+let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
+let quad   = 3;    // [1:1:99] Pattern seed
+/* [Shape] */
+let base   = 6;    // [2:1:40] Lowest block (mm)
+let rise   = 55;   // [0:1:150] Extra height on the smallest (mm)
+let top    = 0.5;  // [0:0.05:1] Top size (0 = pyramid)
+let spin   = 0;    // [0:5:45] Twist (degrees)
+/* [Colour] */
+let colours = 4;   // [1:1:6] Colour groups
+
+seed(quad);
+for (const c of grid("quad", width, height, cell, split)) {
+  const xs = c.poly.map(q => q[0]), t = clamp((4 * cell - (max(...xs) - min(...xs))) / (3 * cell));
+  block(c, { h: base + rise * t, top, twist: spin, gap, group: bands(t, colours) });
+}`,
+'Truchet maze':`// Truchet maze: square tiles, each with two quarter-circle arcs turned at random, join into endless winding paths; blocks rise along the paths and lean down their sides.
+${HEAD}let cell   = 20;   // [10:1:50] Block size (mm)
+let gap    = 1;    // [0:0.1:4] Gap between blocks (mm)
+/* [Pattern] */
+let tile   = 80;   // [40:5:300] Tile size (mm)
+let wid    = 0.25; // [0.05:0.01:0.5] Path width
+let maze   = 5;    // [1:1:99] Seed
+/* [Shape] */
+let base   = 5;    // [2:1:40] Lowest block (mm)
+let rise   = 55;   // [0:1:140] Path height (mm)
+let top    = 0.6;  // [0:0.05:1] Top size (0 = pyramid)
+let lean   = 0.5;  // [0:0.05:1] Tops follow the slope
+/* [Colour] */
+let colours = 3;   // [1:1:6] Colour groups
+
+seed(maze);
+const f = (x, y) => arcmaze(x, y, tile, wid), e = cell / 2;
+for (const c of grid("square", width, height, cell)) {
+  const t = f(c.x, c.y), gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
+  block(c, { h: base + rise * t, top, tilt: [-gx * lean, -gy * lean], gap, group: bands(t, colours) });
+}`,
+'Moire pillars':`// Moire pillars: two gratings, lines or rings turned a few degrees apart, are read by a coarse grid of tubes, so broad fringes of tall and short pillars appear that were never drawn.
+${HEAD}let tile   = "hex"; // [hex,square,penrose,quad] Tiling
+let cell   = 26;   // [16:1:90] Spacing (mm)
+let jitter = 0.6;  // [0:0.05:1] Irregularity or split (voronoi, quad)
+let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
+let footing = "morph"; // [morph,plate,round] Base shape
+let plate  = 3;    // [2:0.5:10] Plate thickness (mm)
+/* [Pattern] */
+let pitch  = 16;   // [4:0.5:60] Grating pitch (mm)
+let turn   = 5;    // [0:0.5:30] Turn between gratings (degrees)
+let rings  = 0;    // [0:1:1] Rings instead of lines (1 = on)
+/* [Shape] */
+let base   = 12;   // [6:1:40] Lowest piece (mm)
+let rise   = 60;   // [0:1:140] Height range (mm)
+let lean   = 0;    // [0:0.05:1.2] Lean with the slope
+let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
+let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
+let flare  = 1.35;  // [1:0.05:2.2] Mouth flare
+let opening = "soft"; // [soft,morph,round] Mouth shape
+let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
+let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
+let sd     = 5;    // [1:1:99] Seed
+/* [Colour] */
+let colours = 4;   // [1:1:6] Colour groups
+
+seed(sd);
+const f = (x, y) => moire(x, y, pitch, turn, rings);
+for (const c of grid(tile, width, height, cell, jitter)) {
+  const t = f(c.x, c.y), e = 2, h = base + rise * t;
+  let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
+  const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
+  loft(c, { h, footing, plate, r: foot * cell / 2, waist: pinch, rim: flare, opening, mouth, rot: atan2(gy, gx) * 180 / PI + 90,
+            lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
+}`,
+'Chladni cups':`// Chladni cups: the standing waves of a vibrating plate; sand gathers on the still nodal lines, so the cups are lowest there and rise towards the peaks and troughs.
+${HEAD}let tile   = "square"; // [square,hex,penrose,quad] Tiling
+let cell   = 30;   // [18:1:90] Spacing (mm)
+let jitter = 0.6;  // [0:0.05:1] Irregularity or split (voronoi, quad)
+let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
+let footing = "morph"; // [morph,plate,round] Base shape
+let plate  = 3;    // [2:0.5:10] Plate thickness (mm)
+/* [Pattern] */
+let modeM  = 3;    // [1:1:12] Wave mode across
+let modeN  = 5;    // [1:1:12] Wave mode along
+/* [Shape] */
+let base   = 10;  // [6:1:40] Lowest piece (mm)
+let rise   = 90;   // [0:1:140] Height range (mm)
+let lean   = 0;    // [0:0.05:1.2] Lean with the slope
+let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
+let pinch  = 0.8;  // [0.35:0.05:1] Neck pinch
+let flare  = 1.2;   // [1:0.05:2.2] Mouth flare
+let opening = "soft"; // [soft,morph,round] Mouth shape
+let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
+let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
+let sd     = 2;    // [1:1:99] Seed
+/* [Colour] */
+let colours = 4;   // [1:1:6] Colour groups
+
+seed(sd);
+const f = (x, y) => clamp(abs(chladni(x, y, modeM, modeN) * 2 - 1) * 1.6);
+for (const c of grid(tile, width, height, cell, jitter)) {
+  const t = f(c.x, c.y), e = 2, h = base + rise * t;
+  let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
+  const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
+  loft(c, { h, footing, plate, r: foot * cell / 2, waist: pinch, rim: flare, opening, mouth, rot: atan2(gy, gx) * 180 / PI + 90,
+            lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
+}`,
+'Gielis bloom':`// Gielis bloom: rings shaped by the superformula, the curve behind starfish, petals and flowers, spread across the board; tubes rise and lean along each ring and open outwards.
+${HEAD}let tile   = "hex"; // [hex,sunflower,voronoi,penrose,quad] Tiling
+let cell   = 28;   // [16:1:90] Spacing (mm)
+let jitter = 0.6;  // [0:0.05:1] Irregularity or split (voronoi, quad)
+let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
+let footing = "morph"; // [morph,plate,round] Base shape
+let plate  = 3;    // [2:0.5:10] Plate thickness (mm)
+/* [Pattern] */
+let petals = 6;    // [2:1:16] Petals
+let sharp  = 1;    // [0.2:0.1:4] Roundness (n1)
+let curveA = 1.5;  // [0.3:0.1:6] Shape A (n2)
+let curveB = 1.5;  // [0.3:0.1:6] Shape B (n3)
+let ring   = 60;   // [20:5:200] Ring spacing (mm)
+/* [Shape] */
+let base   = 10;   // [6:1:40] Lowest piece (mm)
+let rise   = 40;   // [0:1:140] Height range (mm)
+let lean   = 0;    // [0:0.05:1.2] Lean with the slope
+let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
+let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
+let flare  = 1.35;  // [1:0.05:2.2] Mouth flare
+let opening = "soft"; // [soft,morph,round] Mouth shape
+let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
+let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
+let sd     = 4;    // [1:1:99] Seed
+/* [Colour] */
+let colours = 4;   // [1:1:6] Colour groups
+
+seed(sd);
+const f = (x, y) => gielis(x, y, petals, sharp, curveA, curveB, ring);
+for (const c of grid(tile, width, height, cell, jitter)) {
+  const t = f(c.x, c.y), e = 2, h = base + rise * t;
+  let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
+  const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
+  loft(c, { h, footing, plate, r: foot * cell / 2, waist: pinch, rim: flare, opening, mouth, rot: atan2(gy, gx) * 180 / PI + 90,
+            lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
+}`,
+'Complex-map trumpets':`// Complex-map trumpets: the board is read as a complex plane and passed through a function; phase and size of the answer spiral into ridges that the trumpets follow.
+${HEAD}let tile   = "hex"; // [hex,sunflower,voronoi,penrose,quad] Tiling
+let cell   = 28;   // [16:1:90] Spacing (mm)
+let jitter = 0.6;  // [0:0.05:1] Irregularity or split (voronoi, quad)
+let gap    = 1;    // [0:0.1:4] Gap between bases (mm)
+let footing = "morph"; // [morph,plate,round] Base shape
+let plate  = 3;    // [2:0.5:10] Plate thickness (mm)
+/* [Pattern] */
+let fn     = 0;    // [0:1:4] Function (0 z squared, 1 one over z, 2 sine z, 3 z cubed, 4 Moebius)
+let zoom   = 1.2;  // [0.3:0.1:4] Zoom
+/* [Shape] */
+let base   = 12;   // [6:1:40] Lowest piece (mm)
+let rise   = 55;   // [0:1:140] Height range (mm)
+let lean   = 0;    // [0:0.05:1.2] Lean with the slope
+let foot   = 0.55; // [0.4:0.05:0.95] Foot size (share of cell)
+let pinch  = 0.6;  // [0.35:0.05:1] Neck pinch
+let flare  = 1.35;  // [1:0.05:2.2] Mouth flare
+let opening = "soft"; // [soft,morph,round] Mouth shape
+let mouth  = 0.75; // [0:0.05:1] Mouth fills the cell
+let wall   = 1.2;  // [0.8:0.1:3] Wall thickness (mm)
+let sd     = 3;    // [1:1:99] Seed
+/* [Colour] */
+let colours = 4;   // [1:1:6] Colour groups
+
+seed(sd);
+const f = (x, y) => zmap(x, y, fn, zoom);
+for (const c of grid(tile, width, height, cell, jitter)) {
+  const t = f(c.x, c.y), e = 2, h = base + rise * t;
+  let gx = (f(c.x + e, c.y) - f(c.x - e, c.y)) / (2 * e) * rise, gy = (f(c.x, c.y + e) - f(c.x, c.y - e)) / (2 * e) * rise;
+  const sl = min(1, 1 / (hypot(gx, gy) + 1e-9)); gx *= sl; gy *= sl;  // keep the slope under 45 degrees
+  loft(c, { h, footing, plate, r: foot * cell / 2, waist: pinch, rim: flare, opening, mouth, rot: atan2(gy, gx) * 180 / PI + 90,
+            lean: [-gx * lean * h, -gy * lean * h], face: [gx, gy], cup: h, wall, rings: 10, gap, group: bands(t, colours) });
+}`,
 'Own shapes':`// Own shapes: an octagon-and-square tiling made with ngon(). Shapes share whole edges, so every gap is even.
 // Edit it, or pass {poly:[[x,y],…]} to block() for any convex footprint.
 ${HEAD}let side   = 24;   // [10:1:60] Edge length (mm)
@@ -2027,7 +2284,7 @@ const save=()=>{store.set({name,code:code.value,pal,board,num:num.checked,nsz:+n
 const CAT={Waves:['Ripple','Interference','Swell','Raindrops','Dunes'],Radial:['Facet dome','Sunburst','Galaxy','Bloom','Vortex','Ziggurat','Twist field'],
   Nature:['Terrain','Honeycomb','Crystal'],Organic:['Brain coral','Branch coral','Polyp reef','Lichen','Kelp drift'],
   Sculpted:['Anemone garden','Feather fins','Coral funnels','Sea grass swirl','Barnacles','Opening bloom'],Geometric:['Slope','Pyramid field','Basket weave','Op-art bulge'],Photo:['Photo mosaic','Tilted cubes'],'Folds & spikes':['Pleated louvres','Shard flow'],
-  'Tubes & pins':['Tube forest','Tube dahlia','Pin rings'],Cells:['Foam cells','Pebbles'],'Fins & slices':['Fin ring','Fin flower','Contour slices','Sliced dome'],'Layers & sheets':['Topo islands','Contour terraces','Ruffles','Rose ribbons'],'Own shapes':['Own shapes','Mandala']};
+  'Tubes & pins':['Tube forest','Tube dahlia','Pin rings'],Cells:['Foam cells','Pebbles'],'Fins & slices':['Fin ring','Fin flower','Contour slices','Sliced dome'],'Layers & sheets':['Topo islands','Contour terraces','Ruffles','Rose ribbons'],'Own shapes':['Own shapes','Mandala'],Mathematical:['Penrose crystal','Penrose trumpets','Quad-tree towers','Truchet maze','Moire pillars','Chladni cups','Gielis bloom','Complex-map trumpets']};
 console.assert(Object.values(CAT).flat().sort().join()===Object.keys(PRESETS).sort().join(),'every preset sits in one menu group');
 
 // ---- slider lines ----

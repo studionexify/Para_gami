@@ -337,13 +337,41 @@ function grid(type,W,H,s,k){W=+W;H=+H;s=+s;if(!(W>0&&H>0&&s>0))throw new Error("
   // rect: cells s wide and k × s tall (default 3), for strips, louvres and pleats
   else if(type==="rect"){const t=s*(k>0?+k:3);for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const x=i*s,y=j*t,d=s/2,e=t/2;add([[x-d,y-e],[x+d,y-e],[x+d,y+e],[x-d,y+e]])}}
   else if(type==="voronoi"||type==="sunflower")P.push(...__vor(type,W,H,s,k).map(__keep).filter(Boolean));
-  else throw new Error('Unknown tiling "'+type+'": use "square", "hex", "tri", "cairo", "polar", "rect", "voronoi" or "sunflower"');
+  // penrose: de Bruijn pentagrid, two rhombi (edge s) that never repeat, five-fold symmetric; the offsets follow seed()
+  else if(type==="penrose"){const e=[],g=[];let sg=0;for(let i=0;i<5;i++)e.push([cos(TAU*i/5),sin(TAU*i/5)]);for(let i=0;i<4;i++){g.push((__h(i,41)-.5)*.5);sg+=g[i]}g.push(-sg);
+    const R=ceil(hypot(hw,hh)/s)+3,lx=hw+2*s,ly=hh+2*s;
+    for(let j=0;j<5;j++)for(let m2=j+1;m2<5;m2++){const[ax,ay]=e[j],[bx,by]=e[m2],det=ax*by-ay*bx;
+      for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){const pa=a+g[j],pb=b+g[m2],px=(pa*by-pb*ay)/det,py=(ax*pb-bx*pa)/det;if(abs(px*s)>lx||abs(py*s)>ly)continue;
+        let sx=0,sy=0;for(let l=0;l<5;l++){if(l===j||l===m2)continue;const K=ceil(px*e[l][0]+py*e[l][1]-g[l]);sx+=K*e[l][0];sy+=K*e[l][1]}
+        add([[0,0],[1,0],[1,1],[0,1]].map(([u,v])=>[(sx+(a+u)*ax+(b+v)*bx)*s,(sy+(a+u)*ay+(b+v)*by)*s]))}}}
+  // quad: a quad-tree of rectangles, s the smallest; k 0…1 (default .6) is how much of the board splits, in patches that follow seed()
+  else if(type==="quad"){const S=4*s,nx=ceil(W/S),ny=ceil(H/S),t=k==null?.6:clamp(+k),Q=(x0,y0,w,h,l)=>{const cx=x0+w/2,cy=y0+h/2;
+      if(l<2&&fbm(cx/(3*S),cy/(3*S),3)>1-t*(l?.8:1.2)){Q(x0,y0,w/2,h/2,l+1);Q(x0+w/2,y0,w/2,h/2,l+1);Q(x0,y0+h/2,w/2,h/2,l+1);Q(x0+w/2,y0+h/2,w/2,h/2,l+1)}
+      else add([[x0,y0],[x0+w,y0],[x0+w,y0+h],[x0,y0+h]])};
+    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)Q(-hw+i*W/nx,-hh+j*H/ny,W/nx,H/ny,0)}
+  else throw new Error('Unknown tiling "'+type+'": use "square", "hex", "tri", "cairo", "polar", "rect", "voronoi", "sunflower", "penrose" or "quad"');
   // number rows top to bottom, left to right; a row is every cell within 0.45 cell of the row's highest centre
   const C=P.map(q=>__cell(q)).sort((a,b)=>b.y-a.y),out=[];let row=[],y0=0;for(const c of C){if(row.length&&y0-c.y>s*.45){out.push(...row.sort((a,b)=>a.x-b.x));row=[]}if(!row.length)y0=c.y;row.push(c)}return out.concat(row.sort((a,b)=>a.x-b.x))}
 // photo(x, y): brightness 0 (dark) … 1 (light) of the loaded photo at board point x, y (mm); the photo covers the board. With no photo, a soft built-in gradient.
 function photo(x,y){const I=__IMG;if(!I)return clamp(1.05-1.5*hypot(x/__W,y/__H*1.2+.05));
   const sc=max(__W/I.w,__H/I.h),u=clamp(x/sc+I.w/2-.5,0,I.w-1),v=clamp(I.h/2-y/sc-.5,0,I.h-1),i=floor(u),j=floor(v),a=u-i,b=v-j,G=(p,q)=>I.d[min(q,I.h-1)*I.w+min(p,I.w-1)];
   return((G(i,j)*(1-a)+G(i+1,j)*a)*(1-b)+(G(i,j+1)*(1-a)+G(i+1,j+1)*a)*b)/255}
+// ---- pattern fields: each gives 0…1 at a board point x, y (mm), like noise(), to drive height, mouth, lean or colour ----
+// moire: two gratings turned `turn` degrees apart (circles=1: two ring sets), sampled coarsely they beat into broad fringes
+function moire(x,y,pitch=12,turn=4,circles=0){const a=turn*PI/180,P=max(+pitch,.5),u=circles?hypot(x,y):y,v=circles?hypot(x-P*sin(a)*5,y):x*sin(a)+y*cos(a);return .5+.25*(cos(TAU*u/P)+cos(TAU*v/P))}
+// chladni: a vibrating square plate, standing-wave modes m and n over the board; the nodal lines sit at 0.5
+function chladni(x,y,m=3,n=5){const u=x/__W+.5,v=y/__H+.5;return .5+.25*(cos(m*PI*u)*cos(n*PI*v)-cos(n*PI*u)*cos(m*PI*v))}
+// gielis: rings shaped by the superformula r(θ) = (|cos(mθ/4)|^n2 + |sin(mθ/4)|^n3)^(-1/n1), `pitch` mm apart
+function gielis(x,y,m=6,n1=1,n2=1,n3=1,pitch=30){const t=m*atan2(y,x)/4,r=clamp(pow(pow(abs(cos(t)),n2)+pow(abs(sin(t)),n3),-1/(n1||1e-3)),.05,20);return .5+.5*cos(TAU*hypot(x,y)/(max(+pitch,1)*r))}
+// zmap: a complex function of the board (fn 0 z², 1 1/z, 2 sin z, 3 z³, 4 (z−1)/(z+1)), zoomed `zoom`×; phase and size of the result make spiralling ridges
+function zmap(x,y,fn=0,zoom=1){const R=min(__W,__H)/2/max(+zoom||1,.05),a=x/R,b=y/R;let u,v;switch(round(fn)){
+  case 1:{const d=a*a+b*b||1e-9;u=a/d;v=-b/d;break}case 2:u=sin(a)*Math.cosh(b);v=cos(a)*Math.sinh(b);break;case 3:u=a*a*a-3*a*b*b;v=3*a*a*b-b*b*b;break;
+  case 4:{const d=(a+1)*(a+1)+b*b||1e-9;u=(a*a-1+b*b)/d;v=2*b/d;break}default:u=a*a-b*b;v=2*a*b}
+  return .5+.25*cos(3*atan2(v,u))+.25*cos(2*log(hypot(u,v)+1e-6))}
+// gyroid: a slice of the triply periodic minimal surface, one repeat every `period` mm, at depth z (mm)
+function gyroid(x,y,period=60,z=0){const k=TAU/max(+period,1),X=x*k,Y=y*k,Z=z*k;return .5+(sin(X)*cos(Y)+sin(Y)*cos(Z)+sin(Z)*cos(X))/3}
+// arcmaze: Truchet tiles, size mm square, each with two quarter-circle arcs turned at random (follows seed()); width 0.02…0.5 of a tile
+function arcmaze(x,y,size=40,width=.2){const S=max(+size,1),i=floor(x/S),j=floor(y/S);let u=x/S-i,v=y/S-j;if(__h(i,j)<.5)u=1-u;return 1-smoothstep(0,clamp(+width,.02,.5),min(abs(hypot(u,v)-.5),abs(hypot(1-u,1-v)-.5)))}
 function __cut(P,a,b,c){const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],dp=a*p[0]+b*p[1]-c,dq=a*q[0]+b*q[1]-c;if(dp<=0)o.push(p);if(dp*dq<0){const t=dp/(dp-dq);o.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])])}}return o}
 // voronoi: jittered grid points (k = jitter 0…1, from seed()); sunflower: golden-angle spiral filling a disc. Each cell is the board cut by the bisector with every nearby point, so neighbours share whole edges
 function __vor(type,W,H,s,k){const hw=W/2,hh=H/2,pts=[],out=[];k=k==null?.8:clamp(+k);
@@ -763,9 +791,14 @@ const LT={
   noise:{n:'Noise',p:[['size','Feature size (mm)',40,10,800,220],['oct','Detail',1,1,6,3],['seed','Seed',0,1,99,1]],f:'fbm(x/$size+$seed*7.13,y/$size-$seed*3.71,$oct)'},
   cells:{n:'Cells',p:[['size','Cell size (mm)',40,5,400,150],['m','Look',['domes','ridges','plates']],['seed','Seed',0,1,99,3]],f:'vor(x/$size,y/$size,$seed,$m)'},
   truchet:{n:'Truchet arcs',p:[['size','Tile size (mm)',40,5,400,140],['wid','Arc width',.05,.01,.5,.18],['seed','Seed',0,1,99,5]],f:'truchet(x/$size,y/$size,$wid,$seed)'},
+  moire:{n:'Moire',p:[['pitch','Pitch (mm)',4,.5,60,16],['turn','Turn (degrees)',0,.5,30,5],['rings','Rings (1) or lines (0)',0,1,1,0]],f:'moire(x,y,$pitch,$turn,$rings)'},
+  chladni:{n:'Chladni plate',p:[['m','Mode across',1,1,12,3],['n','Mode along',1,1,12,5]],f:'chladni(x,y,$m,$n)'},
+  gielis:{n:'Superformula rings',p:[['m','Petals',2,1,16,6],['n1','Roundness',.2,.1,4,1],['n2','Shape A',.3,.1,6,1.5],['n3','Shape B',.3,.1,6,1.5],['pitch','Ring spacing (mm)',20,5,200,60]],f:'gielis(x,y,$m,$n1,$n2,$n3,$pitch)'},
+  zmap:{n:'Complex map',p:[['fn','Function (0 z2, 1 1/z, 2 sin, 3 z3, 4 Mobius)',0,1,4,0],['zoom','Zoom',.3,.1,4,1.2]],f:'zmap(x,y,$fn,$zoom)'},
+  gyroid:{n:'Gyroid',p:[['period','Repeat (mm)',80,10,600,220],['z','Slice depth (mm)',0,5,300,40]],f:'gyroid(x,y,$period,$z)'},
   checker:{n:'Checker',p:[['size','Square size (mm)',20,5,400,120],['ang','Turn (°)',0,5,90,0]],f:'checker(x,y,$size,$ang)'}};
 const BLENDS=['add','multiply','max','min','difference','screen'];
-const BOARD=[['w','Artwork width (mm)',200,10,1200,600],['h','Artwork height (mm)',200,10,1200,600],['tile','Tiling',['square','hex','tri','cairo','polar']],['cell','Block size (mm)',20,1,120,36],['gap','Gap between blocks (mm)',0,.1,4,1],
+const BOARD=[['w','Artwork width (mm)',200,10,1200,600],['h','Artwork height (mm)',200,10,1200,600],['tile','Tiling',['square','hex','tri','cairo','polar','penrose','quad']],['cell','Block size (mm)',20,1,120,36],['gap','Gap between blocks (mm)',0,.1,4,1],
   ['shape','Board shape',['rectangle', 'rounded', 'circle', 'squircle', 'stadium', 'triangle', 'diamond', 'pentagon', 'hexagon', 'octagon', 'star', 'cross', 'arch', 'heart', 'ring', 'crescent', 'egg', 'leaf', 'drop', 'flower', 'cloud', 'gear', 'wavy', 'blob', 'pebble', 'coast', 'photo', 'custom']],['depth','Shape depth (rounding, points, wobble)',0,.05,1,.5],['lobes','Points, petals or teeth',2,1,24,5],['turn','Rotate shape (degrees)',0,5,355,0],['bseed','Organic shape seed',1,1,99,1],['edge','Edge cells',['inside','centre','trim']]];
 const OUTLINE='-1,-1 1,-1 1,0.2 0,1 -1,0.2';
 const SPACE=[['sym','Symmetry',['none','mirror','quad','kaleido']],['folds','Kaleidoscope folds',2,1,12,6],['warp','Warp (mm)',0,5,200,0],['wsize','Warp size (mm)',40,10,600,200],['seed','Seed',0,1,999,1]];
