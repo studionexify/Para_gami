@@ -1,0 +1,184 @@
+// Pattern module inside the real Generator page: panel <-> script <-> 3D mesh, both ways.
+// Run: node tests/test_pattern_integration.cjs   (PG_NODE_MODULES -> folder with three/ and earcut/; PG_SHOTS -> screenshot dir)
+const { open } = require('./pw_helper.cjs'); const path = require('path'), os = require('os'), fs = require('fs'), cp = require('child_process');
+const SRC = path.resolve(__dirname, '..'), INDEX = path.join(SRC, 'index.html');
+const SHOTS = process.env.PG_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'pgshots-'));
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) { fails++; process.exitCode = 1; } };
+const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.test(x));
+
+(async () => {
+  // ---- static: both engine copies are byte-identical to src/pattern/engine.js, and index.html is in sync with the sources
+  const html = fs.readFileSync(INDEX, 'utf8'), eng = fs.readFileSync(path.join(SRC, 'src/pattern/engine.js'), 'utf8').replace(/\n+$/, '');
+  const grab = (from, a, b) => { const i = html.indexOf(a, from), j = html.indexOf(b, i); return i < 0 || j < 0 ? null : html.slice(i + a.length, j); };
+  const t0 = html.indexOf('<script type="text/plain" id="engine">');
+  ok(grab(t0, '/*PG:begin-engine*/\n', '\n/*PG:end-engine*/') === eng, 'Worker engine text carries engine.js byte for byte');
+  ok(grab(html.indexOf('<script id="pg-engine">'), '/*PG:begin-engine*/\n', '\n/*PG:end-engine*/') === eng, 'page script carries engine.js byte for byte');
+  ok(html.includes('<script id="pg-panel">' + fs.readFileSync(path.join(SRC, 'src/pattern/panel.js'), 'utf8')) && html.includes('<style id="pg-panel-css">' + fs.readFileSync(path.join(SRC, 'src/pattern/panel.css'), 'utf8') + '</style>'), 'panel.js and panel.css inlined unchanged');
+  ok(cp.spawnSync('python3', [path.join(SRC, 'src/patch_pattern.py'), '--check']).status === 0, 'patch_pattern.py --check: index.html is up to date (re-running changes nothing)');
+
+  const { browser, page, errors } = await open(INDEX);
+  await page.setViewportSize({ width: 1500, height: 900 });
+  const zmax = () => page.evaluate(() => window.__paragami.data && window.__paragami.data.m.zmax);
+  const stat = () => page.evaluate(() => { const d = window.__paragami.data; return { n: d.blocks.length, z: d.m.zmax, v: d.blocks.reduce((a, b) => a + b.V.length, 0), sz: d.blocks.reduce((a, b) => { for (let i = 2; i < b.V.length; i += 3) a += b.V[i]; return a; }, 0), holes: d.blocks.filter(b => b.hole).length, err: document.getElementById('err').textContent }; });
+  const mark = () => page.evaluate(() => { window.__prev = window.__paragami.data; });
+  const built = async () => { await page.waitForFunction(() => window.__paragami.data !== window.__prev && !document.getElementById('busy').textContent, null, { timeout: 25000 }); await page.waitForTimeout(150); return stat(); };
+  const script = () => page.evaluate(() => window.__paragami.code.value);
+  const spec = () => page.evaluate(() => window.__pgpanel.getSpec());
+  const scr = (x, y) => page.evaluate(([x, y]) => window.__pgpanel._screen(x, y), [x, y]);
+  const num = async (sel, v) => { await page.fill(sel + ' input[type=number]', String(v)); await page.press(sel + ' input[type=number]', 'Enter'); };
+  const setMode = async id => { await page.click('#pgcol [data-act=mode]'); await page.waitForSelector('.pgp-pop'); await page.click('.pgp-pop [data-id="' + id + '"]'); };
+
+  await page.waitForFunction(() => window.__paragami.data && !document.getElementById('busy').textContent, null, { timeout: 25000 });
+  await page.waitForTimeout(500);
+  // ---- load, panel, first run
+  ok(clean(errors).length === 0, 'page loads with no errors ' + JSON.stringify(clean(errors)));
+  ok(await page.evaluate(() => document.getElementById('pname').textContent) === 'Pattern', 'first run starts on the Pattern design');
+  const titles = await page.evaluate(() => [...document.querySelectorAll('#pgcol .pgp-sec>summary')].map(s => s.textContent.trim()));
+  ok(titles.length === 6 && /Gradient/.test(titles[0]) && titles.some(t => /Pattern Mode/.test(t)) && titles.some(t => /Canvas/.test(t)) && titles.some(t => /Boundary/.test(t)) && titles.some(t => /Presets/.test(t)), 'right column shows the panel sections: ' + titles.join(' | '));
+  ok(/@pattern \{/.test(await script()) && /PG\.cellsFor/.test(await script()), 'the Pattern design script carries @pattern and calls PG');
+  let s0 = await stat();
+  ok(s0.n > 50 && !s0.err && s0.z > 40, 'Pattern design builds real blocks: ' + JSON.stringify(s0));
+  ok(await page.evaluate(() => [...document.querySelectorAll('#gal .card, #gal [role=option], #gal button')].length >= 0 && window.__paragami.presets().includes('Pattern')), 'Pattern is in the design list');
+
+  // ---- mode switch changes the script and the mesh
+  const sc0 = await script(); await mark(); await setMode('hex'); let s1 = await built();
+  const sc1 = await script();
+  ok(sc1 !== sc0 && /"mode":"hex"/.test(sc1), 'mode switch rewrites the textarea script');
+  ok(s1.n !== s0.n && s1.n > 20 && !s1.err, 'mode switch changes the 3D piece count ' + s0.n + ' -> ' + s1.n);
+  ok(await page.evaluate(() => document.getElementById('pname').textContent) === 'Pattern', 'edits stay on the current design name');
+  // sliders survive regeneration: change Block gap in the Generator, then edit the pattern
+  await page.evaluate(() => { const t = window.__paragami.code; t.value = t.value.replace(/let gap\s+= [\d.]+/, 'let gap    = 2.5'); t.dispatchEvent(new Event('input')); });
+  await page.waitForTimeout(500); await mark(); await setMode('array'); await built();
+  ok(/let gap\s+= 2\.5/.test(await script()), 'regenerating from the panel keeps user-edited sliders');
+  ok(/"mode":"array"/.test(await script()), 'panel mode follows');
+
+  // ---- 2D / 3D toggle and 2D editing
+  ok(await page.evaluate(() => window.__view()) === '3d', 'starts in 3D');
+  await page.click('#vw2d'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => window.__view() === '2d' && !document.getElementById('pg2d').hidden && document.querySelector('#pg2d .pgp-cv').getBoundingClientRect().width > 300), '2D editor visible with a sized canvas');
+  ok(/^Points: \d+ \| Hole Ratio: [\d.]+ %$/.test(await page.textContent('#pg2d .pgp-readout')), '2D readout');
+  await page.screenshot({ path: path.join(SHOTS, 'int_2d_dark.png') });
+  // clear the default controller (flat), then add a Point controller in 2D
+  await page.click('#pgcol [data-act=clear]'); await mark(); const sFlat = await built();
+  ok(sFlat.z < 12, 'cleared controllers -> flat relief (z ' + sFlat.z + ')');
+  await page.click('#pgcol [data-tool=point]'); const pc = await scr(60, 40); await page.mouse.click(pc.x, pc.y);
+  await mark(); const sPt = await built();
+  ok((await spec()).targets.height.ctl.length === 1 && /"ctl":\[\{"kind":"point"/.test(await script()), 'Point controller from the 2D view is written into the script');
+  ok(sPt.z > sFlat.z + 20, 'Point controller raises the mesh ' + sFlat.z + ' -> ' + sPt.z);
+  await page.keyboard.press('Escape');
+  // select it with the select tool, change Center value on the Height tab
+  await page.click('#pgcol [data-tab=height]'); const hh = await scr(60, 40); await page.mouse.click(hh.x, hh.y);
+  const zHi = await zmax(); await mark(); await num('#pgcol [data-k=center]', 0.3); const sLo = await built();
+  ok(Math.abs((await spec()).targets.height.ctl[0].v - 0.3) < 0.011 && sLo.z < zHi - 15, 'Height controller value 0.8 -> 0.3 lowers the mesh ' + zHi + ' -> ' + sLo.z);
+  await mark(); await num('#pgcol [data-k=center]', 1); const sMax = await built();
+  ok(sMax.z > sLo.z + 30, 'raising it again raises the mesh to ' + sMax.z);
+  // Angle target changes the tilt of the tops (bounding box grows without touching Height)
+  await page.click('#pgcol [data-tab=angle]'); await page.click('#pgcol [data-tool=point]'); const pa = await scr(-70, -50); await page.mouse.click(pa.x, pa.y); await page.keyboard.press('Escape');
+  await mark(); const sAng = await built();
+  ok(Math.abs(sAng.sz - sMax.sz) > 50 && !sAng.err && /"angle":\{"on":true/.test(await script()), 'Angle controller tilts tops (sum z ' + Math.round(sMax.sz) + ' -> ' + Math.round(sAng.sz) + ')');
+  // underside through-holes use perf()
+  await page.click('#pgcol [data-tab=height]');
+  await mark(); await page.click('#pgcol [data-k=holes] .knob'); const sHole = await built();
+  ok(/perf\(c,/.test(await script()) && sHole.holes > 20 && sAng.holes === 0 && !sHole.err, 'Through-holes switch the loop to perf(): pieces with holes ' + sAng.holes + ' -> ' + sHole.holes);
+  await mark(); await page.click('#pgcol [data-k=holes] .knob'); await built();
+  await page.click('#vw3d'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => window.__view() === '3d' && document.getElementById('pg2d').hidden), 'back to 3D');
+
+  // ---- undo (panel history, then the Generator's own history)
+  const modeNow = (await spec()).mode;
+  await mark(); await setMode('voronoi'); await built();
+  ok((await spec()).mode === 'voronoi', 'mode voronoi');
+  await page.focus('#pgcol [data-act=mode]'); await mark(); await page.keyboard.press('Control+z'); await built();
+  ok((await spec()).mode === modeNow && new RegExp('"mode":"' + modeNow + '"').test(await script()), 'Ctrl+Z in the panel undoes once (mode ' + modeNow + ' again, script too)');
+  await mark(); await page.keyboard.press('Control+Shift+z'); await built();
+  ok((await spec()).mode === 'voronoi', 'redo reapplies');
+  await page.waitForTimeout(1500); await page.click('#undo'); await page.waitForTimeout(1200);
+  const um = (/"mode":"(\w+)"/.exec(await script()) || [])[1];
+  ok(um !== 'voronoi' && (await spec()).mode === um, 'Generator undo button changes the script and the panel follows (mode ' + um + ')');
+
+  // ---- script edits flow back to the panel (textarea, sliders)
+  await page.evaluate(() => { const t = window.__paragami.code; t.value = t.value.replace(/let pseed\s*= \d+/, 'let pseed  = 77'); });
+  await page.waitForTimeout(700);
+  ok((await spec()).seed === 77, 'editing the Pattern seed slider line updates the panel seed');
+  const noteSc = await script();
+  await page.evaluate(() => { const t = window.__paragami.code; const l = t.value.split('\n'); const i = l.findIndex(x => x.startsWith('// @pattern ')); const o = JSON.parse(l[i].slice(11)); o.style.size = 11; l[i] = '// @pattern ' + JSON.stringify(o); t.value = l.join('\n'); t.dispatchEvent(new Event('input')); });
+  await page.waitForTimeout(900);
+  ok((await spec()).style.size === 11, 'typing into the @pattern line updates the panel (point size 11)');
+  ok(noteSc.length > 0, 'script text readable');
+
+  // ---- Board size from the panel (Canvas Settings) writes the Width slider
+  await mark(); await num('#pgcol [data-k=width]', 400); await built();
+  ok(/let width\s+= 400/.test(await script()), 'Canvas Settings width writes the script');
+  ok(await page.evaluate(() => document.querySelector('input[type=number][data-p=width]').value) === '400', '... and the Generator Width slider');
+  await mark(); await num('#pgcol [data-k=width]', 300); await built();
+
+  // ---- Fluidity and Variation targets change the tops/heights (each with its own controller)
+  for (const tab of ['fluidity', 'variation']) {
+    const a = await stat(); await page.click('#pgcol [data-tab=' + tab + ']'); await page.click('#pgcol [data-tool=point]');
+    await page.evaluate(() => document.querySelector('#pg2d').dispatchEvent(new Event('x'))); await page.click('#vw2d'); await page.waitForTimeout(300);
+    const pp = await scr(-30, 20); await mark(); await page.mouse.click(pp.x, pp.y); const b = await built(); await page.keyboard.press('Escape');
+    ok(Math.abs(b.sz - a.sz) > 1 && !b.err && (await spec()).targets[tab].on && (await spec()).targets[tab].ctl.length === 1, tab + ' controller changes the mesh (sum z ' + Math.round(a.sz) + ' -> ' + Math.round(b.sz) + ')');
+    await page.click('#vw3d'); await page.waitForTimeout(200);
+  }
+  await page.click('#pgcol [data-tab=height]');
+
+  // ---- 6000-piece cap: a layout far past the cap is clamped by the engine and builds without error
+  await mark(); await page.evaluate(() => { const P = window.__paragami, sp = PG.parse(P.code.value); sp.mode = 'array'; sp.p = Object.assign(PG.defaults('array').p, { xSpacing: 4, zSpacing: 4 });
+    P.setScript(PG.script(sp, P.code.value).replace(/let width\s+= \d+/, 'let width  = 600').replace(/let height\s+= \d+/, 'let height = 600')); });
+  const sCap = await built();
+  const clamped = await page.evaluate(() => PG.cells(window.__pgpanel.getSpec(), 600, 600).clamped === true);
+  ok(clamped && sCap.n <= 6000 && sCap.n > 1000 && !sCap.err, '4 mm array on a 600 mm board is clamped by the engine and builds within 6000 pieces: ' + sCap.n + ' pieces, err "' + sCap.err + '"');
+  await mark(); await page.evaluate(() => { const P = window.__paragami; P.setScript(P.code.value.replace(/let width\s+= \d+/, 'let width  = 300').replace(/let height\s+= \d+/, 'let height = 300')); }); await built();
+
+  // ---- Non-rectangular board: PG.cellsFor trims through __keep
+  await page.evaluate(() => { const t = window.__paragami.code; t.value = t.value.replace('let boardShape = "rectangle"', 'let boardShape = "circle"'); t.dispatchEvent(new Event('input')); });
+  await mark(); const sCirc = await built();
+  ok(sCirc.n > 30 && !sCirc.err, 'circle board builds ' + sCirc.n + ' pieces through cellsFor/__keep');
+  await page.evaluate(() => { const t = window.__paragami.code; t.value = t.value.replace('let boardShape = "circle"', 'let boardShape = "rectangle"'); t.dispatchEvent(new Event('input')); });
+  await mark(); await built();
+
+  // ---- seed / presets do not break the loop; Live sync off decouples
+  await page.click('#livebtn'); await page.waitForTimeout(100);
+  const before = await script(); await setMode('hex'); await page.waitForTimeout(700);
+  ok((await script()) === before && !/"mode":"hex"/.test(await script()), 'Live sync off: panel edits do not touch the script');
+  await page.click('#livebtn'); await page.waitForTimeout(700);
+  ok(await page.evaluate(() => document.getElementById('livebtn').getAttribute('aria-pressed')) === 'true', 'Live sync back on');
+  await mark(); await setMode('array'); await built();
+
+  // ---- another design: empty state; back to Pattern restores
+  await page.evaluate(() => window.__paragami.load('Ripple')); await page.waitForTimeout(1200);
+  ok(await page.evaluate(() => { const e = document.querySelector('#pgcol .pgp-empty'); return !!e && !e.hidden && /No pattern in this design/.test(e.textContent) && !!e.querySelector('[data-act=create]'); }), 'a design without @pattern shows the empty state with Create pattern design');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#pgcol .pgp-sec')].every(s => s.offsetParent === null)), 'panel sections hidden in the empty state');
+  await page.screenshot({ path: path.join(SHOTS, 'int_empty_dark.png') });
+  await page.click('#pgcol [data-act=create]'); await page.waitForTimeout(1500);
+  ok(/@pattern \{/.test(await script()) && /^Pattern/.test(await page.evaluate(() => document.getElementById('pname').textContent)), 'Create pattern design turns the design into a pattern (name starts with Pattern)');
+  await page.evaluate(() => window.__paragami.load('Ripple')); await page.waitForTimeout(1000);
+  await page.evaluate(() => window.__paragami.load('Pattern')); await page.waitForTimeout(1200);
+  ok(await page.evaluate(() => !!window.__pgpanel.getSpec() && document.querySelectorAll('#pgcol .pgp-sec').length === 6 && [...document.querySelectorAll('#pgcol .pgp-sec')].some(s => s.offsetParent !== null)), 'switching back to Pattern restores the panel');
+
+  // ---- reload persists
+  await mark(); await setMode('poisson'); await built(); await page.waitForTimeout(1200);
+  await page.reload(); await page.waitForFunction(() => window.__paragami && window.__paragami.data && !document.getElementById('busy').textContent, null, { timeout: 25000 }); await page.waitForTimeout(800);
+  ok((await spec()) && (await spec()).mode === 'poisson' && /"mode":"poisson"/.test(await script()), 'reload restores the last script and panel (poisson)');
+  ok(clean(errors).length === 0, 'no page errors in the whole session ' + JSON.stringify(clean(errors)));
+
+  // ---- screenshots (dark / light), responsive stacking
+  await mark(); await setMode('array'); await built();
+  await page.screenshot({ path: path.join(SHOTS, 'int_3d_dark.png') });
+  await page.evaluate(() => window.pgTheme('light')); await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(SHOTS, 'int_3d_light.png') });
+  await page.click('#vw2d'); await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(SHOTS, 'int_2d_light.png') });
+  await page.click('#vw3d'); await page.evaluate(() => window.pgTheme('blender'));
+  for (const [w, h] of [[1000, 800], [700, 900]]) {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(900);
+    const g = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const v = r('#view'), p = r('#pgcol'); return { vy: v.bottom, py: p.top, pw: p.width, sw: document.documentElement.scrollWidth, secs: [...document.querySelectorAll('#pgcol .pgp-sec')].filter(s => s.getBoundingClientRect().width > 100).length }; });
+    ok(g.py >= g.vy - 2 && g.pw >= w - 4 && g.sw <= w + 1 && g.secs === 6, 'stacked at ' + w + ': panel below the viewport, full width, six sections, no overflow ' + JSON.stringify(g));
+    await page.screenshot({ path: path.join(SHOTS, 'int_resp_' + w + '.png') });
+    await page.click('#vw2d'); await page.waitForTimeout(500);
+    ok(await page.evaluate(() => { const c = document.querySelector('#pg2d .pgp-cv').getBoundingClientRect(); return c.width > 200 && c.height > 100; }), '2D canvas sized at ' + w);
+    await page.click('#vw3d');
+  }
+  console.log('screenshots: ' + SHOTS); console.log(fails ? 'FAILURES: ' + fails : 'ALL OK');
+  await browser.close();
+})().catch(e => { console.error(e); process.exit(1); });

@@ -33,7 +33,18 @@ The Paragami Generator with a Blender-style three-column layout. The original Pa
 
 ## Pattern module
 
-See [docs/pattern-contract.md](docs/pattern-contract.md) for the engine API (`PG`), the spec schema, the host object and the UI rules, and `docs/solidvents-behavior.md` for the behaviour reference. Sources live in `src/pattern/` (`engine.js`, `panel.js`, `panel.css`); `src/patch_pattern.py` is the only edit path into `index.html`.
+The right column is a SolidVents-style pattern panel and the centre has a 2D pattern editor next to the 3D view. The pattern lives in the Generator script (a `// @pattern {json}` line plus a block loop), so the panel, the textarea, the sliders, undo and the 3D mesh stay in sync both ways.
+
+- **Pattern design**: pick `Pattern` in the design picker (a fresh first run starts on it; later runs restore `paragami-gen`). Any design without an `@pattern` line shows "No pattern in this design" with **Create pattern design**.
+- **Panels** (right column): Gradient Control (tabs Height / Angle / Fluidity / Variation, Noise, Point / Line / Curve controllers, Center value, Value / Range, Clear), Point Style (with through-holes on the underside), Pattern Mode (layouts and their parameters, Seed), Canvas Settings (Width / Height, mirrors the Generator sliders), Boundary, Presets.
+- **2D view**: toggle `3D` / `2D Pattern` above the viewport (or View menu, `window.__view('2d')`). Tools: V select, P point, L line, C curve, Z zoom, R ruler; right-click a line adds a point; Delete removes; `Points: N | Hole Ratio: X %` readout. Ctrl+Z / Ctrl+Shift+Z inside the panel use the panel history, elsewhere the Generator's.
+- **How edits reach the 3D blocks**: panel -> `PG.script(spec, currentScript)` -> `__paragami.setScript`. Only the `@pattern` line, the seed value and the loop are rewritten, so Block gap, base, Height range, Top size, Colour groups and the Board block you edited stay. The loop builds cells with `PG.cellsFor` (engine cells passed through the Generator's `__cell` / `__keep`, so non-rectangular boards and `boardEdge` trim apply), samples the targets with `PG.sample` and calls `block()` (or `perf()` when through-holes are on). Height sets the block height (`base + rise * field`), Angle the top tilt, Fluidity smooths height and tilt over neighbours, Variation adds seeded jitter. Up to 6000 pieces (the engine and the Generator share the cap).
+- **Live sync** (button above the column): off = panel edits do not touch the script and script edits do not reach the panel; turning it on reloads the panel from the script.
+- Axis convention is the contract's (+y up, counter-clockwise). The Array mode shows SolidVents' Z offset and angle labels with their sign flipped, but stores contract values.
+
+### Source of truth and how it is spliced
+
+`src/pattern/` holds `engine.js` (pure, one IIFE exposing `PG`), `panel.js`, `panel.css` and `mount.js` (host wiring onto `__paragami`). `python3 src/patch_pattern.py` inlines them into `index.html` (idempotent, fails loudly when an anchor is missing, `--check` reports whether the page is up to date): engine.js goes twice (Worker engine text, plus `PG.cellsFor` using `__cell` / `__keep`; and a page script for the 2D editor), panel.css into a `<style>`, panel.js and mount.js into `<script>`s, and it registers the `Pattern` design. After editing anything in `src/pattern/` run the script and commit `index.html`. See [docs/pattern-contract.md](docs/pattern-contract.md) for the `PG` API, spec schema and host object, and `docs/solidvents-behavior.md` for the behaviour reference.
 
 ## Other files
 
@@ -47,6 +58,8 @@ Playwright (Chromium, launched with `--no-sandbox`), against `index.html` via `f
 
 - `test_resp.cjs`: layout, menus, column drags, responsive stacking, 3D/2D toggle, script/live hooks.
 - `test_theme.cjs`: dark/light toggle and persistence.
-- `test_all.cjs`: clicks through every Generator control, builds every built-in design (49).
+- `test_all.cjs`: clicks through every Generator control, builds every built-in design (50: the 49 originals plus Pattern).
+- `test_pattern_integration.cjs`: the pattern module in the real page (panel <-> script <-> 3D mesh, 2D editor, undo, empty state, reload, themes, responsive); also asserts both inlined engine copies are byte-identical to `src/pattern/engine.js` and that `patch_pattern.py --check` is clean.
+- `test_pattern_engine.cjs`: the `PG` engine in Node (107 checks). `test_pattern_ui.cjs`: the panel against `pattern_harness.html` (real engine).
 - `test_root.cjs`: `perf()` script plus every export format.
 - `test_perf.cjs`: `perf()` mesh validity over tilings, boards and hole shapes (no browser).
