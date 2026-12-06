@@ -180,6 +180,31 @@ body.splitm #livebtn{display:inline-flex}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .pic[hidden],.photorow[hidden],.row.off{display:none!important}
 .btn[hidden]{display:none!important}
+.area{display:none;align-items:center;margin-right:6px;padding:0 10px 0 4px;border-right:1px solid var(--line);font-size:11px;font-weight:600;white-space:nowrap;color:var(--ink)}
+.seg>.area{display:inline-flex}
+.emb .bar>.area{display:inline-flex}
+body .ws{grid-template-columns:var(--lw,248px) minmax(0,1fr)}
+body .ws.side,body .ws.guide{grid-template-columns:var(--lw,248px) minmax(0,1fr) 340px}
+@media(min-width:1500px){body .ws.side,body .ws.guide{grid-template-columns:var(--lw,248px) minmax(0,1fr) 380px}}
+body.splitm .ws.side,body.splitm .ws.guide{grid-template-columns:var(--lw,248px) minmax(0,1fr)}
+.left{position:relative}
+.cres{position:absolute;top:0;right:0;bottom:0;width:5px;cursor:col-resize;z-index:6;touch-action:none}
+.cres:hover,.cres.on{background:var(--pri);opacity:.85}
+.cres:focus-visible{outline:none;background:var(--acc)}
+@media(max-width:999px){
+body.splitm{grid-template-columns:minmax(0,1fr);grid-template-rows:max-content var(--labh,42vh) 6px minmax(0,1fr);align-content:start}
+body.splitm>.bar{align-self:start}
+body.splitm>.lab{grid-column:1;grid-row:2}
+body.splitm>#splitter{grid-column:1;grid-row:3;cursor:row-resize}
+body.splitm>.ws{grid-column:1;grid-row:4}
+}
+@media(max-width:760px){
+body.splitm{grid-template-rows:max-content 80vh max-content}
+body.splitm>#splitter{display:none}
+body.splitm>.ws{grid-row:3}
+.cres{display:none}
+.bar .bl{display:none}
+}
 html[data-theme=blender]{--bg:#1d1d1d;--pane:#303030;--card:#545454;--pane2:#3d3d3d;--ink:#e6e6e6;--mute:#a8a8a8;--line:#1d1d1d;--lineh:#6a6a6a;--pri:#e87d0d;--prih:#f79a3a;--acc:#7aa3e8;--accs:#4772b3;--err:#ff8a8a;--sh:none;--field:#545454;--fieldh:#656565;--fill:#4772b3;--hdr:#303030;color-scheme:dark}
 html[data-theme=blender] body{background:#1d1d1d;color:var(--ink)}
 html[data-theme=blender] ::selection{background:#4772b3;color:#fff}
@@ -305,6 +330,7 @@ html[data-theme=blender] :focus-visible{outline:1px solid #7aa3e8;outline-offset
 </head>
 <body>
 <header class="bar">
+<b class="area">Pattern lab</b>
 <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7z"/><circle cx="12" cy="12" r="3"/></svg></span>Paragami 2 <span>Pattern lab</span></div>
 <div class="tg" role="group" aria-label="Recipe">
 <select id="start" aria-label="Start from a recipe"></select>
@@ -475,5 +501,6 @@ let __live=!1,__last="";const __vars=()=>{const mp=new Map;for(const[t,l,,,s]of 
 window.__out=()=>{if(!__live||!me)return;let code;try{code=B(m,$||"Untitled")}catch{return}if(code===__last)return;__last=code;parent.postMessage({p2live:{name:String($||"Untitled").trim(),code}},"*")};
 addEventListener("message",e=>{const t=e.data&&e.data.p2theme;e.source===parent&&(t==="blender"||t==="light")&&(document.documentElement.dataset.theme=t)}),document.querySelectorAll(".ptabs button").forEach(b=>b.title=[...b.childNodes].filter(n=>n.nodeType==3).map(n=>n.data).join("").trim()),addEventListener("message",e=>{if(!me||e.source!==parent||!e.data)return;const d=e.data;if("p2split"in d){__live=!!d.p2split;document.body.classList.toggle("sp-on",__live);__last="";__live&&window.__out()}if(d.p2sync&&typeof d.p2sync.code=="string"&&__live&&__apply(d.p2sync.code)){F(),Y();try{__last=B(m,$||"Untitled")}catch{}Z()}});
 c("#mut").oninput=()=>H(c("#mut")),H(c("#mut")),window.__p2={compile:B,mutate:te,build:W,get rec(){return m},get data(){return X},setRec:E,STARTS:U,get brood(){return P}};const G=N.get("p2-now",null);ae(),G&&G.rec&&Array.isArray(G.rec.layers)&&G.rec.layers.every(e=>v[e.type])?E(G.rec,G.nm||"Untitled"):E(U["Kaleido bloom"],"Kaleido bloom")}</script>
+<script>(()=>{const K="pg-lw-lab",L=document.querySelector(".ws>.left");if(!L)return;const h=document.createElement("div"),R=document.documentElement,fit=()=>requestAnimationFrame(()=>dispatchEvent(new Event("resize"))),mx=()=>Math.max(200,L.parentElement.getBoundingClientRect().width-260),set=w=>{w=Math.round(Math.min(mx(),Math.max(200,w)));R.style.setProperty("--lw",w+"px");try{localStorage.setItem(K,w)}catch(e){}fit()};h.className="cres";h.tabIndex=0;h.setAttribute("role","separator");h.setAttribute("aria-orientation","vertical");h.setAttribute("aria-label","Resize controls column (arrow keys, double-click resets)");L.appendChild(h);try{const v=+localStorage.getItem(K);v&&R.style.setProperty("--lw",Math.min(mx(),Math.max(200,v))+"px")}catch(e){}h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);h.classList.add("on")};h.onpointermove=e=>{h.classList.contains("on")&&set(e.clientX-L.getBoundingClientRect().left)};h.onpointerup=()=>h.classList.remove("on");h.ondblclick=()=>{R.style.removeProperty("--lw");try{localStorage.removeItem(K)}catch(e){}fit()};h.onkeydown=e=>{const k=e.key==="ArrowLeft"?-16:e.key==="ArrowRight"?16:0;k&&(e.preventDefault(),set(L.getBoundingClientRect().width+k))}})()</script>
 </body>
 </html>
