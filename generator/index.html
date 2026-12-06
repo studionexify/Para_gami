@@ -71,7 +71,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .pane{background:var(--pane);overflow:auto;min-height:0}
 .left{border-right:2px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
 /* control tabs: one section at a time, so the panel rarely scrolls */
-.ptabs{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:1px;padding:6px 6px 0;border-bottom:2px solid var(--line);background:var(--pane2)}
+.ptabs{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:1px;padding:6px 6px 0;border-bottom:2px solid var(--line);background:var(--pane2)}
 .ptabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 6px;border:0;border-radius:9px 9px 0 0;background:none;color:var(--mute);font-size:12px;font-weight:500;line-height:1.2;transition:background-color .15s,color .15s}
 .ptabs button:hover{background:#ffe9d2;color:var(--ink)}
 .ptabs button svg{width:17px;height:17px}
@@ -174,6 +174,20 @@ table{border-collapse:collapse;width:100%;font-size:12px}
 th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600}
 .foot{font-size:12px;color:var(--mute);margin-top:14px}
+/* effect stages: picture relief, attractors, curve & terraces, fill mask */
+.sec>summary b{margin-left:auto;padding:1px 8px;border-radius:9px;font-size:12px;font-weight:600;background:var(--accs);color:var(--acc)}
+.sec>summary b[hidden]{display:none}
+.sec>summary b+*{margin-left:0}
+.sec>summary:has(b:not([hidden]))::after{margin-left:10px}
+.tog.row1{padding:0 0 10px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.btns .btn{height:30px;padding:0 10px;font-size:12px}
+.pic{display:block;width:100%;max-height:120px;object-fit:contain;border-radius:9px;background:var(--pane2);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+.chips button{height:28px;padding:0 9px;border:2px solid var(--line);border-radius:14px;background:var(--card);font-size:12px}
+.chips button[aria-pressed=true]{border-color:#db2777;color:#9d174d;background:#fdf2f8}
+.drw{display:none;position:absolute;inset:0;background:#fff;padding:52px 10px 10px;touch-action:none;cursor:crosshair}
+.drw svg{width:100%;height:100%;display:block}
 @media(max-width:760px){body{overflow:auto;height:auto}.ws{display:flex;flex-direction:column}.view{height:62vh;flex:none;order:-1}.pp{overflow:visible}.left{overflow:visible}.right{position:fixed;top:0;height:100%}.pick{min-width:0;flex:1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:6px}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -222,6 +236,7 @@ th{font-weight:600}
       <button type="button" role="tab" id="pt-board" data-t="board" aria-controls="pp-board" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Board</button>
       <button type="button" role="tab" id="pt-shape" data-t="shape" aria-controls="pp-shape" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 21 8v8l-9 5-9-5V8z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Flow</button>
       <button type="button" role="tab" id="pt-colour" data-t="colour" aria-controls="pp-colour" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>Colour</button>
+      <button type="button" role="tab" id="pt-fx" data-t="fx" aria-controls="pp-fx" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.2 5.6L20 9l-4.5 3.8L17 19l-5-3.2L7 19l1.5-6.2L4 9l5.8-.4z"/></svg>Effects<b class="cnt" id="fxn" hidden></b></button>
       <button type="button" role="tab" id="pt-print" data-t="print" aria-controls="pp-print" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>Print<b class="cnt warn" id="prn" hidden>!</b></button>
     </div>
     <div class="pp" id="pp-part" role="tabpanel" aria-labelledby="pt-part" hidden><div id="g-part"></div></div>
@@ -234,6 +249,7 @@ th{font-weight:600}
     </div>
     <div class="pp" id="pp-board" role="tabpanel" aria-labelledby="pt-board" hidden><div id="g-board"></div></div>
     <div class="pp" id="pp-colour" role="tabpanel" aria-labelledby="pt-colour" hidden><div id="g-colour"></div><div class="pals" id="pals"></div><div class="pal" id="pal"></div></div>
+    <div class="pp" id="pp-fx" role="tabpanel" aria-labelledby="pt-fx" hidden><p class="note" style="margin:0 2px">Stages run after the design on every block, top to bottom. Open one to set it up.</p><div id="fx" style="display:contents"></div></div>
     <div class="pp" id="pp-print" role="tabpanel" aria-labelledby="pt-print" hidden>
       <section class="blk"><h4>Numbers under each piece</h4>
         <label class="tog"><input type="checkbox" id="num" checked><span class="knob"></span>Deboss numbers</label>
@@ -254,6 +270,7 @@ th{font-weight:600}
       <button type="button" id="t3d" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20.7 7v10L12 22 3.3 17V7zM12 12l8.7-5M12 12v10M12 12 3.3 7"/></svg><span>3D relief</span></button>
       <button type="button" id="tund" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h18M7 13h10"/><path d="M12 16v6m-3-3 3 3 3-3"/></svg><span>Underside</span></button>
       <button type="button" id="tlay" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>Assembly layout</span></button>
+      <button type="button" id="tdrw" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3-6 6 2 9-4s5-5 9-2"/><circle cx="6" cy="7" r="2"/></svg><span>Draw</span></button>
       <i class="dv" aria-hidden="true"></i>
       <button type="button" id="toh" aria-pressed="false" aria-label="Overhang overlay" title="Colour faces by overhang: green within the limit, red over it" style="font-size:12px;padding:0 8px">Overhang</button>
       <button type="button" id="tdim" aria-pressed="true" aria-label="Dimensions" title="Show board dimensions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17h18M3 14v6M21 14v6M7 4l-3 3 3 3M17 4l3 3-3 3M4 7h16"/></svg><span>Dimensions</span></button>
@@ -263,6 +280,7 @@ th{font-weight:600}
     <p id="verr"></p>
     <canvas id="cv" aria-label="3D preview of the relief"></canvas>
     <div class="lay" id="lay"></div>
+    <div class="drw" id="drw"></div>
     <button type="button" class="mchip" id="mchip" title="Model details and print settings"></button>
     <span class="hint" id="hint">Drag to orbit · scroll to zoom · right-drag to pan</span>
   </main>
@@ -305,6 +323,8 @@ th{font-weight:600}
       <dd>The outline the pieces fill, stretched to the board: geometric <code>"rectangle"</code>, <code>"rounded"</code>, <code>"circle"</code>, <code>"squircle"</code>, <code>"stadium"</code>, <code>"triangle"</code>, <code>"diamond"</code>, <code>"pentagon"</code>, <code>"hexagon"</code>, <code>"octagon"</code>, <code>"star"</code>, <code>"cross"</code>, <code>"arch"</code>, <code>"ring"</code>, <code>"crescent"</code>; soft <code>"heart"</code>, <code>"egg"</code>, <code>"leaf"</code>, <code>"drop"</code>, <code>"flower"</code>, <code>"cloud"</code>, <code>"gear"</code>, <code>"wavy"</code>; organic <code>"blob"</code>, <code>"pebble"</code>, <code>"coast"</code> (change with <code>seed</code>); <code>"photo"</code> (the dark parts of the loaded photo); <code>"custom"</code> (<code>points</code>: <code>"x,y x,y …"</code> in any units, or an SVG path of straight lines). <code>depth</code> 0…1 sets rounding, star points, petal and wobble depth; <code>lobes</code> the points, petals or teeth; <code>rotate</code> degrees. <code>edge</code>: <code>"trim"</code> (default) cuts edge cells to the outline, any outline, so the pattern fills the whole board (a cut cell keeps the whole cell as <code>cell.src</code>; pieces under 5 mm wide are left out); Other values are ignored: the pattern always fills the board. Tilings follow it, and slabs and ribbons are cut to it. <code>inBoard(x, y)</code> or <code>inBoard(cell)</code> tests it in your own loops.</dd>
       <dt><code>artboard(width, height)</code></dt>
       <dd>Board size for <code>u, v, r</code> and the layout when you skip <code>grid()</code>.</dd>
+      <dt>Effect stages (left panel)</dt>
+      <dd>Run after the script on every block, in order: <b>Picture relief</b> (a picture's brightness to heights and colour groups, dithered across blocks), <b>Attractors</b> (points, strokes and areas drawn in the Draw view pull height, top size, lean or colour), <b>Curve &amp; terraces</b> (reshape heights, snap them to steps) and <b>Fill mask</b> (hidden blocks drop to the lowest height). They are saved in this browser, in the package's <code>effects.json</code> and in the last line of its <code>script.js</code>: paste that script back and the effects come with it (a picture must be loaded again).</dd>
       <dt><code>/* [Group] */</code></dt>
       <dd>A comment line on its own starts a new group of controls in the left panel.</dd>
       <dt><code>noise(x,y)</code> · <code>fbm(x,y,oct)</code> · <code>seed(n)</code> · <code>random()</code></dt>
@@ -1022,6 +1042,11 @@ function __part(c,o,id){const num=(v,d,k)=>{v=v==null?d:+v;if(!isFinite(v))throw
   if(__NUM>0){let disp=0;const A0=R[0].pts,A1=R[1].pts;for(let i=0;i<n0;i++){const dz=A1[i][2]-A0[i][2];if(dz>1e-6)disp=max(disp,hypot(A1[i][0]-A0[i][0],A1[i][1]-A0[i][1])*__NUM/dz)}
     H=__label(V,F,A0.map(v=>[v[0],v[1]]),id,disp,zlo)}
   return{id,group:g,lab:H?f0:0,zone:1,V:V.flat(),F,H,nolab:__NUM>0&&!H,sm:o.facets==="faceted"?0:1,tc:[top.p[0],top.p[1],h],cap}}
+// effect stages for parts: height, top size and lean (tilt) and colour, each part rebuilt with its new options
+function __fxP(){if(!__FX||!__P.length)return;const Q=__P.map(q=>{const s=q.c&&(q.c.poly||q.c),p=__clean(s.map(v=>[+v[0],+v[1]]));if(__area(p)<0)p.reverse();return{q,c:q.c,p,o:Object.assign({},q.o,{tilt:[0,0]})}});
+  __fx0(Q);for(const r of Q){const q=r.q,o=q.o,h=r.o.h==null?(o.h==null?30:+o.h):+r.o.h,t=r.o.tilt||[0,0],a=(+o.dir||0)*PI/180,l=+o.lean||0,lx=l*cos(a)+t[0]*.5,ly=l*sin(a)+t[1]*.5;
+    const n=Object.assign({},o,{h,group:r.o.group==null?o.group:r.o.group,top:r.o.top==null?o.top:r.o.top});if(t[0]||t[1]){n.lean=hypot(lx,ly);n.dir=atan2(ly,lx)*180/PI}
+    try{__out[q.i]=__part(q.c,n,q.i+1);q.o=n}catch(e){__FXE=e.message}}}
 // contours(f, levels, res): the level lines of f(x, y) over the board as polylines [{pts, level, closed}], levels a count (evenly spread 0…1) or a list
 function contours(f,levels=8,res=4){if(typeof f!=="function")throw new Error("contours() needs f: (x, y) => value");const W=__W,H=__H,r=max(+res||4,1.5),nx=ceil(W/r),ny=ceil(H/r);
   if(nx*ny>250000)throw new Error("contours(): res is too fine for this board");const X=i=>-W/2+i*W/nx,Y=j=>-H/2+j*H/ny,Z=[];
@@ -1214,13 +1239,62 @@ function __flow(){const F=__FLOW;if(!F||!(F.flow>0))return;
   for(const b of __Bk){const t=__out[b.i].tc,g=at(t[0],t[1]),o0=__out[b.i];if(!g)continue;
     for(let a=1;a>.05;a*=.6){const oo=Object.assign({},b.o,{h:max(lerp(t[2],g[0],fl),.6)/__SCL,tilt:mix(b.o.tilt,[g[1]*a,g[2]*a])});block(b.c,oo,b.i);if(!__out[b.i].nolab){b.o=oo;break}__out[b.i]=o0}}
   for(const q of __P){const t=__out[q.i].tc,g=t&&at(t[0],t[1]);if(!g)continue;const oo=Object.assign({},q.o,{h:max(lerp(t[2],g[0],fl),2)/__SCL});try{__out[q.i]=__part(q.c,oo,q.i+1);q.o=oo}catch(e){}}}
+// ---- effect stages, set in the left panel (__FX), in this order: picture relief → attractors → curve & terraces → fill mask ----
+function __fx0(Q){const X=__FX;
+  const C=Q.map(q=>__centroid(q.p)),cs=sqrt(Q.reduce((s,q)=>s+abs(__area(q.p)),0)/Q.length),hv=q=>q.o.h==null?20:+q.o.h;
+  const range=()=>{let a=1e9,b=-1e9;for(const q of Q){a=min(a,hv(q));b=max(b,hv(q))}return[a,b]};
+  if(X.img){const I=X.img,w=I.w,ih=I.h,d=I.d,s=max(w/__W,ih/__H); // picture covers the board, bilinear samples
+    const smp=(x,y)=>{const px=clamp(w/2+x*s-.5,0,w-1),py=clamp(ih/2-y*s-.5,0,ih-1),i=floor(px),j=floor(py),fx=px-i,fy=py-j,i1=min(i+1,w-1),j1=min(j+1,ih-1);
+      return(d[j*w+i]*(1-fx)*(1-fy)+d[j*w+i1]*fx*(1-fy)+d[j1*w+i]*(1-fx)*fy+d[j1*w+i1]*fx*fy)/255};
+    const T=Q.map((q,k)=>{const[cx,cy]=C[k];let t=smp(cx,cy);for(const[x,y]of q.p)t+=smp((x+cx)/2,(y+cy)/2);return t/(q.p.length+1)});
+    const L=max(2,round(I.levels)),qz=t=>clamp(round(clamp(t)*(L-1)),0,L-1)/(L-1),out=T.map(qz);
+    if(I.dither==="bayer"){const B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],m4=v=>((v%4)+4)%4;
+      T.forEach((t,k)=>out[k]=qz(t+((B[m4(floor(-C[k][1]/cs))*4+m4(floor(C[k][0]/cs))]+.5)/16-.5)/(L-1)))}
+    else if(I.dither==="fs"||I.dither==="atkinson"){ // error diffusion over the cell graph: error goes to later cells within 1.6 cells, by inverse distance (Atkinson keeps ¾)
+      const G=new Map(),key=(i,j)=>i+","+j;C.forEach(([x,y],k)=>{const K=key(floor(x/cs),floor(y/cs));if(!G.has(K))G.set(K,[]);G.get(K).push(k)});
+      const E=T.slice(),f=I.dither==="atkinson"?.75:1;
+      for(let k=0;k<Q.length;k++){out[k]=qz(E[k]);const e=(E[k]-out[k])*f;if(!e)continue;const[x,y]=C[k],gi=floor(x/cs),gj=floor(y/cs),nb=[];let ws=0;
+        for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(const j of G.get(key(gi+a,gj+b))||[]){if(j<=k)continue;const dd=hypot(C[j][0]-x,C[j][1]-y);if(dd<1.6*cs){nb.push([j,1/dd]);ws+=1/dd}}
+        for(const[j,wt]of nb)E[j]+=e*wt/ws}}
+    Q.forEach((q,k)=>{q.o.h=lerp(hv(q),I.lo+out[k]*(I.hi-I.lo),I.mix);if(I.col)q.o.group=1+round(out[k]*(max(1,round(I.cols))-1))})}
+  if(X.att&&X.att.length){ // distance to a point, a stroke or a closed area (0 inside), and the nearest point on it
+    const near=(x,y,e)=>{const P=e.pts,n=P.length;if(e.kind==="point"||n<2)return[hypot(x-P[0][0],y-P[0][1]),P[0]];
+      const cl=e.kind==="area"&&n>2;let best=[1e9,P[0]];
+      for(let i=0;i<(cl?n:n-1);i++){const a=P[i],b=P[(i+1)%n],ex=b[0]-a[0],ey=b[1]-a[1],L=ex*ex+ey*ey,t=L?clamp(((x-a[0])*ex+(y-a[1])*ey)/L):0,px=a[0]+t*ex,py=a[1]+t*ey,dd=hypot(x-px,y-py);if(dd<best[0])best=[dd,[px,py]]}
+      if(cl){let ins=false;for(let i=0,j=n-1;i<n;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}if(ins)return[0,null]}
+      return best};
+    Q.forEach((q,k)=>{const[x,y]=C[k],best={};
+      for(const e of X.att){if(!e.pts||!e.pts.length||!(e.r>0))continue;const[dd,np]=near(x,y,e);let f=e.hard?(dd<e.r?1:0):clamp(1-dd/e.r);if(!e.hard)f=f*f*(3-2*f);
+        if(f>0&&f>(best[e.ch]?best[e.ch].f:0))best[e.ch]={f,e,dd,np}}
+      for(const c in best){const{f,e,dd,np}=best[c];
+        if(c==="height")q.o.h=lerp(hv(q),e.v,f);else if(c==="top")q.o.top=lerp(q.o.top==null?.6:+q.o.top,e.v,f);else if(c==="colour"){if(f>=.5)q.o.group=e.v}
+        else if(c==="tilt"&&np&&dd>1e-6){const t=q.o.tilt||[0,0];q.o.tilt=[+t[0]+(x-np[0])/dd*e.v*f,+t[1]+(y-np[1])/dd*e.v*f]}}})}
+  if(X.curve){const V=X.curve,[a,b]=range(),k=max(1,round(V.folds||1)),n=round(V.steps||0);
+    const F={linear:t=>t,in:t=>t*t,out:t=>1-(1-t)*(1-t),s:t=>t*t*(3-2*t),fold:t=>.5-.5*cos(PI*k*t)}[V.type]||(t=>t);
+    if(b-a>1e-6)for(const q of Q){let t=(hv(q)-a)/(b-a);t=lerp(t,F(t),V.amt);if(n>=2)t=round(clamp(t)*(n-1))/(n-1);q.o.h=a+clamp(t)*(b-a)}}
+  if(X.mask&&X.mask.fill<1){ // Book of Shapes' Fill Mask: hidden blocks drop to the lowest height, flat on top
+    const M=X.mask,[a]=range(),g=M.angle*PI/180,ax=cos(g),ay=sin(g),rch=abs(ax)+abs(ay),fq=4/(max(M.scale,.05)*max(__W,__H)),sd=round(M.seed)||0;
+    Q.forEach((q,k)=>{const[x,y]=C[k],depth=.5-(x/__W*ax+y/__H*ay)/rch,dice=fract(sin(x*7919.31+y*3371.97+(sd+6)*311.77)*43758.5453);
+      const nz=clamp((__ns(x*fq+sd*17.31,y*fq,sd)-.5)*1.5+.5),dd=lerp(dice,nz,M.noise),dir=(depth+M.edge*dd)/(1+M.edge);
+      if(!(lerp(dd,dir,M.dir)<M.fill)){q.o.h=a;q.o.tilt=[0,0];q.o.twist=0}})}}
+// blocks are built at once; after surface() flow, effects change their recorded options (__Bk) and rebuild each block in place
+function __fx(Q){if(!__FX||!Q.length)return;for(const q of Q){q.o=Object.assign({},q.o);const s=q.c&&(q.c.poly||q.c);q.p=__clean(s.map(v=>[+v[0],+v[1]]));if(__area(q.p)<0)q.p.reverse()}
+  __fx0(Q);for(const q of Q)block(q.c,q.o,q.i)}
 // pieces with a downward face (not on the board, over 0.2 mm²) steeper than the limit plus 1°
 // a loft's cap (top or cup floor) faces up as a whole, though its strip triangles may not, so the check stops before it
 function __ohLeft(){if(!__OHt)return 0;const lim=sin(atan(__OHt)+PI/180);let n=0;
   for(const b of __out){const V=b.V,e=b.cap||b.lab||b.F.length;for(let fi=0;fi<e;fi++){const f=b.F[fi];if(f.every(j=>V[3*j+2]<1))continue;let nx=0,ny=0,nz=0;
     for(let i=0;i<f.length;i++){const a=3*f[i],c=3*f[(i+1)%f.length];nx+=(V[a+1]-V[c+1])*(V[a+2]+V[c+2]);ny+=(V[a+2]-V[c+2])*(V[a]+V[c]);nz+=(V[a]-V[c])*(V[a+1]+V[c+1])}
     const l=hypot(nx,ny,nz);if(l>.4&&-nz/l>lim){n++;break}}}return n}
-function __done(){__flow();const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,tight:__TIGHT,tile:__TILE,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline(__in0):null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
+// the same effect stages for sculpted pieces: height, mouth size (top), lean (tilt) and colour; each piece is rebuilt with its new options
+function __fxL(){if(!__FX||!__L.length)return;const Q=__L.map(l=>{const s=l.c&&(l.c.poly||l.c),p=__clean(s.map(v=>[+v[0],+v[1]]));if(__area(p)<0)p.reverse();
+    return{l,c:l.c,p,o:Object.assign({},l.o,{top:l.o.mouth,tilt:[0,0]})}});
+  __fx0(Q);for(const q of Q){const l=q.l,o=l.o,h=q.o.h==null?+(o.h==null?30:o.h):+q.o.h,t=q.o.tilt||[0,0],ln=o.lean||[0,0];
+    const n=Object.assign({},o,{h,group:q.o.group==null?o.group:q.o.group,lean:[+ln[0]+t[0]*h*.5,+ln[1]+t[1]*h*.5]});if(q.o.top!=null)n.mouth=clamp(+q.o.top);if(o.__S){const S0=o.__S,dz=h-o.h;n.__S=(x,y)=>S0(x,y)+dz} // cups follow the surface, so the surface moves with the new height
+    
+    try{const b=__loft(l.c,n,l.f,l.s,l.i+1);l.o=n;__out[l.i]=b}catch(e){__FXE=e.message}}}
+let __FXE="";
+function __done(){__flow();__fx(__Bk);__fxL();__fxP();const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,fxe:__FXE,W:__W,H:__H,eased,tight:__TIGHT,tile:__TILE,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline(__in0):null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
 </script>
 
 <script>for(const c of document.querySelectorAll('.stack td')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}</script>
@@ -1721,7 +1795,7 @@ for(const[k,m,ns]of[['path','contours','levels scale detail step shortest lseed'
 const relevant=(n,v)=>{if(VREL[n]&&!VREL[n](v))return false;if(v.partType==="Design's own"&&n.startsWith('part')&&n!=='partType')return false;if(PREL[n]&&v.partType!=null)return PREL[n](v);const sh=v.boardShape;if(sh==null)return true;if(n in BSH)return BSH[n].split(' ').includes(sh);if(n==='boardTurn')return!['rectangle','circle','rounded','stadium','squircle'].includes(sh);return true};
 function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(p.opts||'')).join('|');
   if(s===sig){for(const p of P){for(const el of document.querySelectorAll(`[data-p="${p.name}"]`)){if(el.classList.contains('psel')){const sp=el.querySelector('span');if(sp.textContent!==p.val){el.setAttribute('aria-label','Starting part: '+p.val);sp.textContent=p.val;el.firstChild.textContent='';pthumb(p.val).then(B=>{if(B&&sp.textContent===p.val)el.firstChild.innerHTML=isoSvg(B)})}}else if(el.type==='checkbox')el.checked=p.val==='1';else if(el!==document.activeElement){el.value=p.val;if(el.type==='range')fill(el)}}}tidy(P);return}
-  sig=s;for(const t of['part','shape','board','colour'])$('#g-'+t).textContent=''; // below, a design's main group comes first and opens
+  sig=s;for(const t of['part','shape','board','colour'])$('#g-'+t).textContent=''; // below, a design's main group (Relief in lab designs) comes first and opens
   if(!P.length){$('#g-shape').innerHTML='<p class="note">No slider lines in the script.</p>';tidy(P);return}
   if(!P.some(p=>TABOF(p.grp)==='part'))$('#g-part').innerHTML='<p class="note">This design is made of standing ribbons or slices, so there is no single part to shape. Every other design has a Part tab: pick a part there to replace its pieces.</p>';
   const rk=g=>/^(Shape|Relief|Flow)$/.test(g)?0:g==='Top surface'?2:1,grps=[...new Set(P.map(p=>p.grp))].sort((a,b)=>rk(a)-rk(b)),per={},secs=new Map();for(const g of grps)(per[TABOF(g)]||(per[TABOF(g)]=[])).push(g);
@@ -1779,9 +1853,9 @@ function queue(ms){clearTimeout(timer);if(ms>0){timer=setTimeout(()=>run(true),m
   if(worker&&worker.draft){pend=1;return}run(true)}
 // the first line holds the constants, so a script line is the reported line - ENGINE_LINES - 2
 let IMG=null;try{IMG=JSON.parse(localStorage.getItem('paragami-photo')||'null')}catch{IMG=null}
-const SRC=(c,depth,base=null,draft=0)=>'const __BASE='+JSON.stringify(base)+',__OH='+(BASE.oh?+BASE.ang||0:0)+',__DRAFT='+(draft?1:0)+',__NUM='+depth+',__NSZ='+(+nsz.value||5)+',__IMG='+JSON.stringify(IMG)+';\n'+ENGINE+'\n;try{(()=>{\n'+c+'\n})();__done()}catch(e){postMessage({error:String(e&&e.message||e),stack:String(e&&e.stack||"")})}';
+const SRC=(c,depth,f=null,base=null,draft=0)=>'const __BASE='+JSON.stringify(base)+',__OH='+(BASE.oh?+BASE.ang||0:0)+',__DRAFT='+(draft?1:0)+',__NUM='+depth+',__NSZ='+(+nsz.value||5)+',__IMG='+JSON.stringify(IMG)+',__FX='+JSON.stringify(f)+';\n'+ENGINE+'\n;try{(()=>{\n'+c+'\n})();__done()}catch(e){postMessage({error:String(e&&e.message||e),stack:String(e&&e.stack||"")})}';
 function run(draft=false){clearTimeout(timer);clearTimeout(fullT);pend=0;controls();if(!draft)save();if(worker)worker.terminate();
-  const src=SRC(code.value,num.checked&&window.earcut&&!draft?0.4:0,null,draft); // drafts skip the underside numbers: triangulating them is most of a redraw
+  const src=SRC(code.value,num.checked&&window.earcut&&!draft?0.4:0,payload(),null,draft); // drafts skip the underside numbers: triangulating them is most of a redraw
   const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=worker=new Worker(url);w.draft=draft;$('#busy').textContent='Building…';
   const kill=setTimeout(()=>{if(worker===w){w.terminate();fail('Stopped after 30 s: the script may loop forever.')}},30000);
   const end=()=>{clearTimeout(kill);URL.revokeObjectURL(url);w.terminate();if(worker===w){worker=null;$('#busy').textContent='';if(pend)run(true)}};
@@ -1834,7 +1908,7 @@ function show(){const m=measure(data.blocks),groups=groupsOf(),oh=ohScan(data.bl
   $('#prn').hidden=!over;$('#prn').title=over?`${over} pieces steeper than ${BASE.ang}°`:'';
   const gf=$('#gfig');gf.textContent='';const B=document.createElement('b');B.textContent=`This design: ${f0(data.blocks.length)} blocks in ${groups.length} colour${groups.length>1?'s':''}`;
   gf.append(B,`Tallest block ${f1(m.zmax)} mm · about ${grams>=1000?f1(grams/1000)+' kg':f0(grams)+' g'} of PLA at 2 walls and 5 % infill · board ${f0(m.x1-m.x0)} × ${f0(m.y1-m.y0)} mm`);
-  draw3d();if(view==='lay')$('#lay').innerHTML=svg(true)}
+  draw3d();if(view==='lay')$('#lay').innerHTML=svg(true);if(view==='draw')drawView()}
 // every colour group has a hex value: groups past the end of the list get a spread of hues
 const hexOf=(h,sat,l)=>{const a=sat*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
 const newColour=i=>hexOf((i*137.508)%360,.55,.5);
@@ -2018,13 +2092,14 @@ function zip(files){const en=new TextEncoder(),parts=[],cen=[];let off=0;
 function pack(){const t=name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),bs=data.blocks,gs=[...new Set(bs.map(b=>b.group))].sort(),F=[];
   // one STEP per colour used, all in board coordinates: import them together and they assemble into the whole relief
   for(const g of gs)F.push({name:`${t}/STEP/COLOUR_0${g}.step`,data:step(bs.filter(b=>b.group===g),`${t}-colour-0${g}`)});
-  F.push({name:`${t}/LAYOUT/layout.svg`,data:svg(false)},{name:`${t}/script.js`,data:code.value});
+  F.push({name:`${t}/LAYOUT/layout.svg`,data:svg(false)},{name:`${t}/script.js`,data:code.value+'\n// effects: '+JSON.stringify(fx)},{name:`${t}/effects.json`,data:JSON.stringify({...payload(),img:payload().img?{...payload().img,d:'(picture data omitted)'}:null},null,1)});
   F.push({name:`${t}/README.txt`,data:`${name}: ${bs.length} pieces, ${gs.length} colour groups, ${f0(data.m.x1-data.m.x0)} x ${f0(data.m.y1-data.m.y0)} mm, tallest ${f1(data.m.zmax)} mm.
 Units: millimetres. Colours: ${gs.map(g=>pal[g-1]).join(', ')}.
 STEP/    one file per colour group (${gs.length} in all), every piece a separate solid B<number>_C<colour>, all in board position.
          Import all ${gs.length} files together: they form the whole relief. Assign each file its filament, then split to objects.
          Curved pieces (sculpted, fins, layers, ribbons) are exact B-spline surfaces, so the slicer can tessellate them as finely as you like.
 Numbers: ${num.checked?`Poppins Bold up to ${nsz.value} mm tall, all facing the board top, debossed 0.4 mm`+' into each base, mirrored to read from below':'off (plain bases)'}
+effects.json  the effect stages used (picture relief, attractors, curve, fill mask; blocks only); script.js carries them too in its last line, all but the picture itself
 LAYOUT/  1:1 numbered layout. Print at 100 % and check the 50 mm bar
 Print: 0.2 mm layers (0.12-0.16 mm for curved pieces), 2-3 walls, 0-5 % infill, 3 top / 2 bottom; blocks face-down, fins on their numbered side.
 In the slicer, raise the STEP import precision (smaller linear/angular deviation) for the smoothest curves.
@@ -2039,7 +2114,7 @@ async function give(file,blob){const st=$('#status');
 // ---- mesh exports: 3MF and STL. Pieces: numbered, packed on the bed, one object per colour. Whole board: on its base, no numbers, cut into bed-sized tiles ----
 const BASE=(()=>{const d={h:3,bed:256,dims:true,oh:true,ang:45,split:'auto',sx:2,sy:2};try{return Object.assign(d,JSON.parse(localStorage.getItem('paragami-base')||'{}'))}catch{return d}})();
 const saveBase=()=>{try{localStorage.setItem('paragami-base',JSON.stringify(BASE))}catch{}};
-function build(depth,base){return new Promise((res,rej)=>{const url=URL.createObjectURL(new Blob([SRC(code.value,depth,base)],{type:'text/javascript'})),w=new Worker(url),end=()=>{w.terminate();URL.revokeObjectURL(url)};
+function build(depth,base){return new Promise((res,rej)=>{const url=URL.createObjectURL(new Blob([SRC(code.value,depth,payload(),base)],{type:'text/javascript'})),w=new Worker(url),end=()=>{w.terminate();URL.revokeObjectURL(url)};
   w.onmessage=e=>{end();e.data.error?rej(new Error(e.data.error)):res(e.data)};w.onerror=e=>{e.preventDefault();end();rej(new Error(e.message||'Script error'))}})}
 // pieces as one mesh, each moved by shift(b)
 function meshOf(bs,shift=()=>[0,0,0]){const P=[],T=[];for(const b of bs){const o=P.length/3,[dx,dy,dz]=shift(b);
@@ -2147,12 +2222,12 @@ $('#toh').onclick=()=>{init3d();if(!R)return;R.ohOn=!R.ohOn;$('#toh').setAttribu
   m.onchange=()=>{BASE.split=m.value;dis();saveBase()};for(const[k,e]of[['sx',a],['sy',b]])e.onchange=()=>{const v=Math.min(9,Math.max(1,Math.round(+e.value)||1));BASE[k]=v;e.value=v;saveBase()}}
 $('#tdim').setAttribute('aria-pressed',BASE.dims);$('#tdim').onclick=()=>{BASE.dims=!BASE.dims;saveBase();$('#tdim').setAttribute('aria-pressed',BASE.dims);if(R&&R.dims){R.dims.visible=BASE.dims;R.draw()}};
 $('#dlsvg').onclick=()=>{xmShow(false);if(data)give(name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-layout.svg',new Blob([svg(false)],{type:'image/svg+xml'}))};
-window.__paragami={set:(n,v)=>{const p=params().find(q=>q.name===n);if(p)setParam(p,v)},pack,step,stl,dxf,svg,tmf,exportAs,piecesExport,boardExport,build,baseMesh,BASE,get data(){return data},run,code,load:k=>load(k),presets:()=>Object.keys(PRESETS),tab:v=>tab(v)};
+window.__paragami={set:(n,v)=>{const p=params().find(q=>q.name===n);if(p)setParam(p,v)},pack,step,stl,dxf,svg,tmf,exportAs,piecesExport,boardExport,build,baseMesh,BASE,get data(){return data},run,code,load:k=>load(k),presets:()=>Object.keys(PRESETS),get fx(){return fx},picLoad,sample,tab:v=>tab(v),fxPanel};
 
 // ---- tabs, presets, start ----
-const tab=v=>{view=v;const on3d=v==='3d'||v==='under';for(const[b,w]of[['#t3d','3d'],['#tund','under'],['#tlay','lay']])$(b).setAttribute('aria-pressed',v===w);
-  $('#cv').style.display=on3d?'':'none';$('#lay').style.display=v==='lay'?'block':'none';if(v==='lay'&&data)$('#lay').innerHTML=svg(true);$('#hint').style.display=on3d?'':'none';if(on3d&&R)R.draw()};
-$('#t3d').onclick=()=>{under=false;tab('3d');aim(false)};$('#tund').onclick=()=>{under=true;tab('under');aim(true)};
+const tab=v=>{view=v;const on3d=v==='3d'||v==='under';for(const[b,w]of[['#t3d','3d'],['#tund','under'],['#tlay','lay'],['#tdrw','draw']])$(b).setAttribute('aria-pressed',v===w);
+  $('#cv').style.display=on3d?'':'none';$('#lay').style.display=v==='lay'?'block':'none';if(v==='lay'&&data)$('#lay').innerHTML=svg(true);$('#drw').style.display=v==='draw'?'block':'none';$('#hint').style.display=on3d?'':'none';if(on3d&&R)R.draw();if(v==='draw')drawView()};
+$('#t3d').onclick=()=>{under=false;tab('3d');aim(false)};$('#tund').onclick=()=>{under=true;tab('under');aim(true)};$('#tdrw').onclick=()=>{tab('draw');ptab('fx');const a=$('#sec-att');if(a)a.open=true};
 const PT=[...document.querySelectorAll('.ptabs [role=tab]')],ptab=t=>{if(!PT.some(b=>b.dataset.t===t))t='shape';for(const b of PT){const on=b.dataset.t===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('#pp-'+b.dataset.t).hidden=!on}try{localStorage.setItem('paragami-ptab',t)}catch{}};
 for(const b of PT)b.onclick=()=>ptab(b.dataset.t);
 $('.ptabs').onkeydown=e=>{const i=PT.indexOf(document.activeElement),d={ArrowRight:1,ArrowLeft:-1,Home:-i,End:PT.length-1-i}[e.key];if(i<0||d==null)return;e.preventDefault();const b=PT[(i+d+PT.length)%PT.length];b.focus();ptab(b.dataset.t)};
@@ -2173,17 +2248,101 @@ $('#photof').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
     for(let i=0;i<w*h;i++)d.push(Math.round(.299*px[4*i]+.587*px[4*i+1]+.114*px[4*i+2]));IMG={w,h,d};
     try{localStorage.setItem('paragami-photo',JSON.stringify(IMG))}catch{}for(const k in TH)delete TH[k];$('#status').textContent='Photo loaded: designs that use photo() now follow it.';run()}
   catch{$('#status').textContent='That file could not be read as an image.'}};
-code.addEventListener('input',()=>queue(450));num.onchange=()=>run(true);
+code.addEventListener('input',()=>{fxFromCode();queue(450)});num.onchange=()=>run(true);
 const nszo=()=>{$('#nszo').textContent=nsz.value+' mm';fill(nsz)};nsz.oninput=()=>{nszo();queue(0,true)};
 
-let view='3d';
-// undo/redo over the script; snapshots settle 400 ms after the last change
-let hist=[],fut=[],ht=0;const snap=()=>code.value,ub=()=>{$('#undo').disabled=hist.length<2;$('#redo').disabled=!fut.length};
+// ---- effect stages every design passes through: picture relief → attractors → curve & terraces → fill mask ----
+const FXDEF={img:{on:false,mix:1,lo:8,hi:50,levels:8,dither:'Floyd–Steinberg',contrast:.2,gamma:1,edge:.5,invert:'Bright is high',col:'From picture',cols:5},
+  att:{on:true,list:[]},curve:{on:false,type:'S-curve',amt:1,folds:2,steps:6},mask:{on:false,fill:.55,angle:0,edge:.5,noise:.3,scale:1,dir:.8,seed:7}};
+const DM={'None':'none','Bayer':'bayer','Floyd–Steinberg':'fs','Atkinson':'atkinson'},CM={'Linear':'linear','Ease in':'in','Ease out':'out','S-curve':'s','Fold':'fold'};
+const CH={height:['Height (mm)',0,150,1,60],top:['Top size',0,1,.05,.1],tilt:['Lean (+ faces it)',-.8,.8,.05,.4],colour:['Colour',1,6,1,1]},CHN={height:'Height',top:'Top size',tilt:'Lean',colour:'Colour'};
+const FXUI=[['img','Picture relief','#0f766e','▣',[['mix','Blend with design',0,1,.05],['lo','Darkest (mm)',1,60,1],['hi','Brightest (mm)',5,150,1],['levels','Height steps',2,12,1],['dither','Dither',Object.keys(DM)],
+    ['contrast','Contrast',-.9,.9,.05],['gamma','Gamma',.3,3,.05],['edge','Edge boost',0,2,.1],['invert','Tone',['Bright is high','Dark is high']],['col','Colours',['Keep design','From picture']],['cols','Colour groups',1,6,1]]],
+  ['att','Attractors','#be185d','✦',[]],
+  ['curve','Curve & terraces','#0e7490','∿',[['type','Curve',Object.keys(CM)],['amt','Strength',0,1,.05],['folds','Folds',1,8,1],['steps','Terraces (0 = off)',0,12,1]]],
+  ['mask','Fill mask','#4d7c0f','◩',[['fill','Keep',0,1,.01],['angle','Kept side (°)',0,360,5],['edge','Frayed edge',0,1.5,.05],['noise','Patchy',0,1,.05],['scale','Patch size',.2,3,.05],['dir','Directed',0,1,.05],['seed','Seed',0,999,1]]]];
+let fx=structuredClone(FXDEF),pic=null,sel=-1,tool='point',drag=null,view='3d';
+const fxSave=()=>{save();try{localStorage.setItem('paragami-fx',JSON.stringify(fx))}catch{}};
+const fxGo=()=>{fxSave();badges();queue(0,true)};
+// undo/redo over the script and the effect stages together; snapshots settle 400 ms after the last change
+let hist=[],fut=[],ht=0;const snap=()=>JSON.stringify({c:code.value,f:fx}),ub=()=>{$('#undo').disabled=hist.length<2;$('#redo').disabled=!fut.length};
 function remember(){clearTimeout(ht);ht=setTimeout(()=>{const s=snap();if(hist.at(-1)!==s){hist.push(s);if(hist.length>100)hist.shift();fut=[]}ub()},400)}
-function restore(s){code.value=s;save();run();ub()}
+const fxSet=f=>{for(const k in FXDEF)fx[k]={...FXDEF[k],...(f&&f[k])};if(!Array.isArray(fx.att.list))fx.att.list=[];sel=-1};
+function restore(s){const o=JSON.parse(s);code.value=o.c;fxSet(o.f);fxPanel();fxSave();run();ub()}
 $('#undo').onclick=()=>{if(hist.length<2)return;clearTimeout(ht);fut.push(hist.pop());restore(hist.at(-1))};
 $('#redo').onclick=()=>{if(!fut.length)return;clearTimeout(ht);const s=fut.pop();hist.push(s);restore(s)};
 addEventListener('keydown',e=>{const t=document.activeElement;if(!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='z'||t.tagName==='TEXTAREA'||t.type==='text'||t.type==='number')return;e.preventDefault();(e.shiftKey?$('#redo'):$('#undo')).click()});
+// a script that ends with an effects line (as script.js in the package does) brings its effect stages with it
+function fxFromCode(){const m=code.value.match(/^\/\/ effects: (\{.*\})[ \t]*$/m);if(!m)return;try{fxSet(JSON.parse(m[1]));code.value=code.value.replace(m[0],'').trimEnd();fxPanel();fxSave();badges()}catch{}}
+const payload=()=>({img:fx.img.on&&pic?{...fx.img,w:pic.w,h:pic.h,d:pic.d,dither:DM[fx.img.dither],col:fx.img.col==='From picture'}:null,
+  att:fx.att.on&&fx.att.list.length?fx.att.list:null,curve:fx.curve.on?{...fx.curve,type:CM[fx.curve.type]}:null,mask:fx.mask.on?fx.mask:null});
+// one labelled control bound to obj[key]: a select for a list of options, else a slider plus a number box
+function fxRow(obj,key,label,a,b,st,cb){const row=document.createElement('div'),id='fx-'+Math.random().toString(36).slice(2,8),lab=document.createElement('label');row.className='row';lab.htmlFor=id;lab.textContent=label;row.append(lab);
+  if(Array.isArray(a)){const se=document.createElement('select');se.id=id;for(const o of a){const op=document.createElement('option');op.textContent=o;se.append(op)}se.value=obj[key];se.onchange=()=>{obj[key]=se.value;cb()};row.append(se)}
+  else{const r=document.createElement('input'),nb=document.createElement('input');Object.assign(r,{type:'range',id,min:a,max:b,step:st,value:obj[key]});Object.assign(nb,{type:'number',min:a,max:b,step:st,value:obj[key]});nb.setAttribute('aria-label',label);fill(r);
+    r.oninput=()=>{fill(r);nb.value=r.value;obj[key]=+r.value;cb()};nb.onchange=()=>{if(nb.value!==''&&isFinite(+nb.value)){r.value=nb.value;fill(r);obj[key]=+nb.value;cb()}};row.append(nb,r)}
+  return row}
+const mkBtn=(t,f,pressed)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=t;b.onclick=f;if(pressed!=null)b.setAttribute('aria-pressed',pressed);return b};
+function fxPanel(){const box=$('#fx');box.textContent='';
+  for(const[k,title,c,ic,rows]of FXUI){const d=document.createElement('details'),sm=document.createElement('summary'),i=document.createElement('i'),on=document.createElement('b'),inn=document.createElement('div');
+    d.className='sec';d.id='sec-'+k;d.ontoggle=()=>{if(d.open)for(const o of document.querySelectorAll('#fx details'))if(o!==d)o.open=false};i.style.setProperty('--c',c);icon(i,ic);i.setAttribute('aria-hidden','true');on.textContent='on';on.dataset.k=k;sm.append(i,title,on);inn.className='in';
+    const tg=document.createElement('label'),cb=document.createElement('input'),kn=document.createElement('span');tg.className='tog row1';cb.type='checkbox';cb.checked=fx[k].on;cb.dataset.k=k;kn.className='knob';
+    cb.onchange=()=>{fx[k].on=cb.checked;fxGo()};tg.append(cb,kn,'Use on this design');inn.append(tg);
+    if(k==='img'){const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;fi.onchange=()=>{const f=fi.files[0];if(f){const r=new FileReader();r.onload=()=>picLoad(r.result,true);r.readAsDataURL(f)}fi.value=''};
+      const im=document.createElement('img');im.className='pic';im.id='picv';im.alt='Chosen picture';im.hidden=!pic;if(pic)im.src=pic.src;
+      const bt=document.createElement('div');bt.className='btns';bt.append(mkBtn('Choose picture…',()=>fi.click()),mkBtn('Sample',()=>picLoad(sample(),true)),fi);inn.append(bt,im)}
+    if(k==='att'){const at=document.createElement('div');at.id='attp';inn.append(at)}
+    for(const[key,l,a,b,st]of rows)inn.append(fxRow(fx[k],key,l,a,b,st,k==='img'&&!['mix','lo','hi','levels','dither','col','cols'].includes(key)?()=>{picPre();fxGo()}:fxGo));
+    d.append(sm,inn);box.append(d)}
+  const f=FXUI.find(([k])=>fx[k].on);if(f)$('#sec-'+f[0]).open=true;
+  attPanel();badges()}
+const badges=()=>{const n=Object.keys(FXDEF).filter(k=>fx[k].on).length,c=$('#fxn');c.hidden=!n;c.textContent=n;c.title=n+' effect stage'+(n===1?'':'s')+' on';for(const b of document.querySelectorAll('#fx summary b'))b.hidden=!fx[b.dataset.k].on;for(const c of document.querySelectorAll('#fx .tog input'))c.checked=fx[c.dataset.k].on};
+function attPanel(){const box=$('#attp');if(!box)return;box.textContent='';const L=fx.att.list;
+  const tb=document.createElement('div');tb.className='btns';tb.setAttribute('role','group');tb.setAttribute('aria-label','Drawing tool');
+  for(const[t,l]of[['point','● Point'],['stroke','〰 Stroke'],['area','◯ Area']])tb.append(mkBtn(l,()=>{tool=t;attPanel();if(view!=='draw')tab('draw')},tool===t));
+  const hp=document.createElement('p');hp.className='note';hp.style.margin='0 0 8px';
+  hp.textContent=L.length?'Drag a shape in the Draw view to move it. Delete removes the selected one.':'Pick a tool, then click or drag on the board in the Draw view. Each shape pulls nearby blocks toward its value.';box.append(tb,hp);
+  if(!L.length)return;const ch=document.createElement('div');ch.className='chips';
+  L.forEach((e,i)=>{const b=document.createElement('button');b.type='button';b.textContent=`${i+1} · ${e.kind} · ${CHN[e.ch]}`;b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{sel=i;attPanel();ov()};ch.append(b)});box.append(ch);
+  const e=L[sel];if(!e)return;const[vl,a,b,st]=CH[e.ch];
+  const chs={ch:CHN[e.ch]};box.append(fxRow(chs,'ch','Pulls',Object.values(CHN),0,0,()=>{e.ch=Object.keys(CHN).find(k=>CHN[k]===chs.ch);e.v=CH[e.ch][4];attPanel();ov();fxGo()}),
+    fxRow(e,'r','Reach (mm)',10,600,5,()=>{ov();fxGo()}),fxRow(e,'v',vl,a,b,st,fxGo));
+  const hd={h:e.hard?'Hard edge':'Soft falloff'};box.append(fxRow(hd,'h','Edge',['Soft falloff','Hard edge'],0,0,()=>{e.hard=hd.h==='Hard edge';ov();fxGo()}));
+  const bt=document.createElement('div');bt.className='btns';bt.append(mkBtn('Remove',()=>{L.splice(sel,1);sel=-1;attPanel();ov();fxGo()}),mkBtn('Clear all',()=>{L.length=0;sel=-1;attPanel();ov();fxGo()}));box.append(bt)}
+// picture: kept as 192 px luminance; edge boost (unsharp), contrast, gamma and tone run here, the worker only samples
+function picLoad(src,turnOn){const im=new Image();im.onload=()=>{const k=192/Math.max(im.width,im.height),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);const D=g.getImageData(0,0,w,h).data,raw=new Float32Array(w*h);for(let i=0;i<w*h;i++)raw[i]=(.2126*D[4*i]+.7152*D[4*i+1]+.0722*D[4*i+2])/255;
+    pic={src:c.toDataURL('image/jpeg',.92),w,h,raw,d:null};picPre();try{localStorage.setItem('paragami-pic',pic.src)}catch{}const pv=$('#picv');if(pv){pv.src=pic.src;pv.hidden=false}if(turnOn)fx.img.on=true;fxGo()};im.src=src}
+function picPre(){if(!pic)return;const{w,h,raw}=pic,I=fx.img,ct=Math.tan((I.contrast+1)*Math.PI/4),d=new Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<w&&Y<h){s+=raw[Y*w+X];n++}}
+    let t=raw[y*w+x];t+=I.edge*(t-s/n);t=(t-.5)*ct+.5;t=Math.pow(Math.min(1,Math.max(0,t)),I.gamma);if(I.invert==='Dark is high')t=1-t;d[y*w+x]=Math.round(t*255)}
+  pic.d=d}
+// sample picture: a sun over hills, so the relief reads at a glance
+function sample(){const c=document.createElement('canvas');c.width=c.height=192;const g=c.getContext('2d'),r=g.createRadialGradient(96,70,8,96,70,70);r.addColorStop(0,'#fff');r.addColorStop(1,'#333');
+  g.fillStyle='#222';g.fillRect(0,0,192,192);g.fillStyle=r;g.beginPath();g.arc(96,70,52,0,7);g.fill();g.fillStyle='#888';g.beginPath();g.moveTo(0,192);g.bezierCurveTo(40,110,90,170,130,135);g.bezierCurveTo(160,110,180,130,192,120);g.lineTo(192,192);g.fill();return c.toDataURL()}
+// ---- draw view: footprints shaded by height, attractors on top; board mm with y up ----
+function drawView(){const box=$('#drw');if(!data){box.textContent='';return}const m=data.m,pad=20,vb=[m.x0-pad,-m.y1-pad,m.x1-m.x0+2*pad,m.y1-m.y0+2*pad];
+  const polys=data.blocks.map(b=>{const k=b.F[0].length;let z=0;for(let i=0;i<b.V.length;i+=3)z=Math.max(z,b.V[i+2]);
+    return`<polygon points="${Array.from({length:k},(_,i)=>b.V[3*i].toFixed(1)+','+(-b.V[3*i+1]).toFixed(1)).join(' ')}" fill="${pal[b.group-1]}" fill-opacity="${(.25+.75*z/(m.zmax||1)).toFixed(2)}"/>`}).join('');
+  box.innerHTML=`<svg id="dsv" viewBox="${vb.join(' ')}" role="img" aria-label="Board seen from above; draw attractors here"><rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="${board}"/>${polys}<g id="ovl"></g></svg>`;ov()}
+function ov(){const g=$('#ovl');if(!g)return;const sw=Math.max(data.m.x1-data.m.x0,data.m.y1-data.m.y0)/300;
+  g.innerHTML=fx.att.list.map((e,i)=>{const P=e.pts.map(([x,y])=>x.toFixed(1)+','+(-y).toFixed(1)).join(' '),on=i===sel,col=on?'#db2777':'#1b1f24',hard=e.hard?'':`stroke-dasharray="${3*sw} ${3*sw}"`;
+    const band=e.kind==='point'?`<circle cx="${e.pts[0][0]}" cy="${-e.pts[0][1]}" r="${e.r}" fill="#db2777" fill-opacity=".1" stroke="${col}" stroke-width="${sw}" ${hard}/>`
+      :`<${e.kind==='area'?'polygon':'polyline'} points="${P}" fill="${e.kind==='area'?'#db277733':'none'}" stroke="#db2777" stroke-opacity=".12" stroke-width="${2*e.r}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const core=e.kind==='point'?`<circle cx="${e.pts[0][0]}" cy="${-e.pts[0][1]}" r="${5*sw}" fill="${col}" stroke="#fff" stroke-width="${1.5*sw}"/>`
+      :`<${e.kind==='area'?'polygon':'polyline'} points="${P}" fill="none" stroke="${col}" stroke-width="${2.5*sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    return`<g data-e="${i}" style="cursor:move">${band}${core}<text x="${e.pts[0][0]}" y="${-e.pts[0][1]-9*sw}" font-size="${11*sw}" text-anchor="middle" font-weight="700" fill="${col}" stroke="#fff" stroke-width="${3*sw}" paint-order="stroke">${i+1}</text></g>`}).join('')}
+{const dr=$('#drw'),P=e=>{const s=$('#dsv'),q=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());return[q.x,-q.y]};
+  dr.onpointerdown=e=>{if(!data||!$('#dsv')||e.button>0)return;const p=P(e),hit=e.target.closest('[data-e]');dr.setPointerCapture(e.pointerId);
+    if(hit){sel=+hit.dataset.e;drag={mode:'move',last:p}}
+    else{const r=Math.round(Math.max(data.m.x1-data.m.x0,data.m.y1-data.m.y0)/5);fx.att.list.push({kind:tool,pts:[p],ch:'height',r,v:CH.height[4],hard:false});sel=fx.att.list.length-1;drag={mode:tool==='point'?'move':'draw',last:p}}
+    fx.att.on=true;attPanel();ov()};
+  dr.onpointermove=e=>{if(!drag)return;const p=P(e),el=fx.att.list[sel],dx=p[0]-drag.last[0],dy=p[1]-drag.last[1];
+    if(drag.mode==='move'){el.pts=el.pts.map(([x,y])=>[x+dx,y+dy]);drag.last=p}else if(Math.hypot(dx,dy)>=6){el.pts.push(p);drag.last=p}else return;ov();queue(150)};
+  dr.onpointerup=dr.onpointercancel=()=>{if(!drag)return;const el=fx.att.list[sel];
+    if(drag.mode==='draw'&&el.pts.length<(el.kind==='area'?3:2)){el.kind='point';el.pts=[el.pts[0]]} // a click without a drag leaves a point
+    drag=null;attPanel();ov();fxGo()};
+  addEventListener('keydown',e=>{if(view==='draw'&&sel>=0&&(e.key==='Delete'||e.key==='Backspace')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){fx.att.list.splice(sel,1);sel=-1;attPanel();ov();fxGo()}})}
 
 // ---- design gallery: each preset run once without numbers, drawn as a coloured footprint map ----
 const TH={},gal=$('#gal');
@@ -2239,6 +2398,8 @@ addEventListener('pointerdown',e=>{if(!gal.hidden&&!gal.contains(e.target)&&!$('
 
 code.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.shiftKey&&!e.ctrlKey){e.preventDefault();code.setRangeText('  ',code.selectionStart,code.selectionEnd,'end');queue(450)}});
 const s0=store.get();if(s0&&s0.nsz>=3&&s0.nsz<=8)nsz.value=s0.nsz;nszo();
+try{fxSet(JSON.parse(localStorage.getItem('paragami-fx')||'null'))}catch{}
+fxPanel();try{const ps=localStorage.getItem('paragami-pic');if(ps)picLoad(ps,false)}catch{}
 // a saved design whose menu entry was retired keeps working: its own script stands in for the preset
 if(s0&&typeof s0.name==='string'&&typeof s0.code==='string'&&!(s0.name in PRESETS))PRESETS[s0.name]=s0.code;
 if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').textContent=name;code.value=s0.code;if(Array.isArray(s0.pal)&&s0.pal.length&&s0.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c)))pal=s0.pal;if(typeof s0.board==='string')board=s0.board;if(s0.num===false)num.checked=false;run()}else load('Part designer');
