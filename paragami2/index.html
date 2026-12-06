@@ -421,11 +421,44 @@ function attractor(x,y,type=0,a=-1.4,b=1.6,c=1,d=.7){const N=128,key="a"+[type,a
     for(let pass=0;pass<2;pass++){const H=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){let t=0,w=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj;if(ii>=0&&jj>=0&&ii<N&&jj<N){t+=G[jj*N+ii];w++}}H[j*N+i]=t/w}G.set(H)}
     let mx=1e-9;for(let i=0;i<N*N;i++)mx=max(mx,G[i]);const lm=log(1+mx);for(let i=0;i<N*N;i++)G[i]=log(1+G[i])/lm;__FCk=key;__FCv=G}
   return __bil(__FCv,N,x,y)}
-// hilbert: where a spot lies along a space-filling curve (curve 0 Hilbert, 1 Z-order) of 2^order cells a side, 0…1; waves 0 a plain ramp, else that many smooth rises and falls along the curve
-function hilbert(x,y,order=4,waves=0,curve=0){const n=1<<clamp(round(order),1,8);let X=floor(clamp(x/__W+.5,0,.9999999)*n),Y=floor(clamp(y/__H+.5,0,.9999999)*n),d=0;
-  if(curve){for(let b=0;(1<<b)<n;b++)d+=((X>>b&1)<<(2*b))+((Y>>b&1)<<(2*b+1))}
-  else for(let sx=n>>1;sx>0;sx>>=1){const rx=(X&sx)>0?1:0,ry=(Y&sx)>0?1:0;d+=sx*sx*((3*rx)^ry);if(!ry){if(rx){X=n-1-X;Y=n-1-Y}const t=X;X=Y;Y=t}}
-  const t=d/(n*n-1);return waves>0?.5-.5*cos(TAU*t*waves):t}
+// hilbert: where a spot lies along a space-filling curve, 0…1: curve 0 Hilbert and 1 Z-order (2^order cells a side, order 1…8), 2 Peano (3^order a side, order 1…5), 3 Gosper (a hexagonal
+// flowsnake, order 1…4); waves 0 a plain ramp, else that many smooth rises and falls along the curve
+function hilbert(x,y,order=4,waves=0,curve=0){let t;curve=round(curve);
+  if(curve===3){const lv=clamp(round(order),1,4),N=120,key="g"+[lv,__W,__H];
+    if(__FCk!==key){let a="A";for(let i=0;i<lv;i++)a=a.replace(/[AB]/g,c=>c==="A"?"A-B--B+A++AA+B-":"+A-BB--B-A++A+B");
+      const P=[[0,0]];let px=0,py=0,d=0;for(const c of a){if(c==="+")d+=PI/3;else if(c==="-")d-=PI/3;else{px+=cos(d);py+=sin(d);P.push([px,py])}}
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of P){x0=min(x0,q[0]);x1=max(x1,q[0]);y0=min(y0,q[1]);y1=max(y1,q[1])}
+      const sp=max(x1-x0,y1-y0)||1,Q=P.map(q=>[(q[0]-(x0+x1)/2)/sp*.92,(q[1]-(y0+y1)/2)/sp*.92]),G=new Float32Array(N*N),n=Q.length-1;
+      for(let j=0;j<N;j++)for(let i=0;i<N;i++){const gx=i/(N-1)-.5,gy=j/(N-1)-.5;let b=1e9,bt=0;for(let k=0;k<n;k++){const ax=Q[k][0],ay=Q[k][1],ex=Q[k+1][0]-ax,ey=Q[k+1][1]-ay,u=clamp(((gx-ax)*ex+(gy-ay)*ey)/(ex*ex+ey*ey)),dd=hypot(gx-ax-u*ex,gy-ay-u*ey);if(dd<b){b=dd;bt=(k+u)/n}}G[j*N+i]=bt}
+      __FCk=key;__FCv=G}
+    t=__bil(__FCv,N,x*max(__W,__H)/__W,y*max(__W,__H)/__H)}
+  else if(curve===2){const n=clamp(round(order),1,5),m=3**n;let X=floor(clamp(x/__W+.5,0,.9999999)*m),Y=floor(clamp(y/__H+.5,0,.9999999)*m),d=0,fx=0,fy=0;
+    for(let l=n-1;l>=0;l--){const q=3**l;let xi=floor(X/q)%3,yi=floor(Y/q)%3;if(fx)xi=2-xi;if(fy)yi=2-yi;d=d*9+xi*3+(xi%2?2-yi:yi);fx^=yi&1;fy^=xi&1}
+    t=d/(9**n-1)}
+  else{const n=1<<clamp(round(order),1,8);let X=floor(clamp(x/__W+.5,0,.9999999)*n),Y=floor(clamp(y/__H+.5,0,.9999999)*n),d=0;
+    if(curve){for(let b=0;(1<<b)<n;b++)d+=((X>>b&1)<<(2*b))+((Y>>b&1)<<(2*b+1))}
+    else for(let sx=n>>1;sx>0;sx>>=1){const rx=(X&sx)>0?1:0,ry=(Y&sx)>0?1:0;d+=sx*sx*((3*rx)^ry);if(!ry){if(rx){X=n-1-X;Y=n-1-Y}const u=X;X=Y;Y=u}}
+    t=d/(n*n-1)}
+  return waves>0?.5-.5*cos(TAU*t*waves):t}
+// growth: differential growth, a closed loop that keeps adding nodes inside the board while its neighbours push it away, so it buckles into folds; ridges `spacing` mm apart, `width` of the ridge as a share of that
+function growth(x,y,spacing=22,width=.5){const N=128,M=max(__W,__H),sp=clamp(+spacing/M,.012,.3),key="d"+[N,spacing,__seed];
+  if(__FCk!==key){const l0=sp*.45,cap=min(2200,round(.55/(sp*l0))),cs=2*sp,gn=ceil(1/cs)+1;let X=[],Y=[];for(let i=0;i<20;i++){const a=TAU*i/20;X.push(.06*cos(a));Y.push(.06*sin(a))}
+    for(let it=0;it<600;it++){const n=X.length,FX=new Float32Array(n),FY=new Float32Array(n),H=new Map();
+      for(let i=0;i<n;i++){const k=floor((X[i]+.6)/cs)*4096+floor((Y[i]+.6)/cs),a=H.get(k);a?a.push(i):H.set(k,[i])}
+      for(let i=0;i<n;i++){const ip=(i+1)%n,im=(i+n-1)%n;
+        for(const j of[ip,im]){const dx=X[j]-X[i],dy=Y[j]-Y[i],d=hypot(dx,dy)||1e-9;FX[i]+=.9*(d-l0)*dx/d;FY[i]+=.9*(d-l0)*dy/d}
+        FX[i]+=.08*((X[ip]+X[im])/2-X[i]);FY[i]+=.08*((Y[ip]+Y[im])/2-Y[i]);
+        const cx=floor((X[i]+.6)/cs),cy=floor((Y[i]+.6)/cs);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=H.get((cx+a)*4096+cy+b);if(L)for(const j of L){if(j===i||j===ip||j===im)continue;const dx=X[i]-X[j],dy=Y[i]-Y[j],d=hypot(dx,dy);if(d<cs&&d>1e-9){const f=.12*(1-d/cs)**2;FX[i]+=f*dx/d;FY[i]+=f*dy/d}}}
+        const r=hypot(X[i],Y[i]);if(r>.44){FX[i]-=(r-.44)*8*X[i]/r;FY[i]-=(r-.44)*8*Y[i]/r}
+        FX[i]+=(__hs(i,it,__seed)-.5)*(it<40?.02:.002);FY[i]+=(__hs(i,it+7777,__seed)-.5)*(it<40?.02:.002)}
+      for(let i=0;i<n;i++){const m=hypot(FX[i],FY[i])*.12,k=m>.004?.004/m:.12;X[i]+=FX[i]*k;Y[i]+=FY[i]*k}
+      if(X.length<cap&&it%2===0){const nx=[],ny=[];for(let i=0;i<X.length;i++){const j=(i+1)%X.length;nx.push(X[i]);ny.push(Y[i]);if(hypot(X[j]-X[i],Y[j]-Y[i])>1.5*l0&&nx.length+X.length-i<cap){nx.push((X[i]+X[j])/2);ny.push((Y[i]+Y[j])/2)}}X=nx;Y=ny}}
+    const G=new Float32Array(N*N).fill(1e9);for(let i=0;i<X.length;i++){const j=(i+1)%X.length,st=max(1,ceil(hypot(X[j]-X[i],Y[j]-Y[i])*N*2));for(let t=0;t<=st;t++){const u=floor(((X[i]+(X[j]-X[i])*t/st)+.5)*(N-1)+.5),v=floor(((Y[i]+(Y[j]-Y[i])*t/st)+.5)*(N-1)+.5);if(u>=0&&v>=0&&u<N&&v<N)G[v*N+u]=0}}
+    for(let pass=0;pass<2;pass++){const rng=pass?[N-1,-1,-1]:[0,N,1];for(let j=rng[0];j!==rng[1];j+=rng[2])for(let i=rng[0];i!==rng[1];i+=rng[2]){let b=G[j*N+i];for(const[di,dj,w]of[[-rng[2],0,1],[0,-rng[2],1],[-rng[2],-rng[2],1.414],[rng[2],-rng[2],1.414]]){const ii=i+di,jj=j+dj;if(ii>=0&&jj>=0&&ii<N&&jj<N)b=min(b,G[jj*N+ii]+w)}G[j*N+i]=b}}
+    const wd=max(.1,+width)*(+spacing)*.3;for(let i=0;i<N*N;i++){const d=G[i]*M/(N-1);G[i]=exp(-(d/wd)*(d/wd))}__FCk=key;__FCv=G}
+  return __bil(__FCv,N,x,y)}
+// inradius(cell): the radius of the largest circle that fits inside the cell around its centre, mm
+function inradius(c){return __inr(c.poly,c.x,c.y)}
 function __cut(P,a,b,c){const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],dp=a*p[0]+b*p[1]-c,dq=a*q[0]+b*q[1]-c;if(dp<=0)o.push(p);if(dp*dq<0){const t=dp/(dp-dq);o.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])])}}return o}
 // voronoi: jittered grid points (k = jitter 0…1, from seed()); sunflower: golden-angle spiral filling a disc. Each cell is the board cut by the bisector with every nearby point, so neighbours share whole edges
 function __vor(type,W,H,s,k){const hw=W/2,hh=H/2,pts=[],out=[];k=k==null?.8:clamp(+k);
@@ -526,8 +559,8 @@ function __loft(c,o,f,sc,id){
     Fc=o.face||[0,0],fx0=num(Fc[0],0,"face")*f,fy0=num(Fc[1],0,"face")*f,rot=num(o.rot,0,"rot")*PI/180,
     tw=num(o.twist,0,"twist")*PI/180,cup=max(num(o.cup,0,"cup"),0),wall=max(num(o.wall,1.2,"wall"),.8),g=clamp(round(num(o.group,1,"group")),1,6);
   // mouth: 0 round … 1 the top grows towards the cell (kept clear of the neighbours). opening "morph" takes the cell's own outline, so mouths tile like
-  // Voronoi cells; "soft" takes a smooth oval/teardrop (the outline's first three harmonics) scaled to sit inside it, like pebbles packed edge to edge
-  const op=o.opening==null?"morph":String(o.opening);if(!["morph","soft","round"].includes(op))throw new Error('loft(): opening is "morph", "soft" or "round"');
+  // Voronoi cells; "super" a superformula outline sf:[petals, n1, n2, n3] turned sfturn degrees, scaled the same way to sit inside the cell; "soft" takes a smooth oval/teardrop (the outline's first three harmonics) scaled to sit inside it, like pebbles packed edge to edge
+  const op=o.opening==null?"morph":String(o.opening);if(!["morph","soft","round","super"].includes(op))throw new Error('loft(): opening is "morph", "soft", "round" or "super"');
   // fill (0 … 0.99): the mouth, seen from above, covers that share of its cell's area, held at least 0.5 mm in from the cell edge (so neighbouring
   // mouths stay 1 mm apart, over the 0.8 mm rule); it takes the cell's own outline and stays put over the cell however far the stalk leans
   const fil=clamp(num(o.fill,0,"fill"),0,.99);
@@ -537,9 +570,9 @@ function __loft(c,o,f,sc,id){
     else tp=__inset(cp,gap/2+__CLEAR/2+.3)}catch(e){tp=null}}
   const rho0=(th,ox=cx,oy=cy)=>{const dx=cos(th),dy=sin(th);let b=1e9;for(let i=0;i<tp.length;i++){const a=tp[i],c=tp[(i+1)%tp.length],ex=c[0]-a[0],ey=c[1]-a[1],ax=a[0]-ox,ay=a[1]-oy,den=dx*ey-dy*ex;if(abs(den)<1e-12)continue;const t=(ax*ey-ay*ex)/den,u=(ax*dy-ay*dx)/den;if(t>0&&u>=-1e-9&&u<=1+1e-9)b=min(b,t)}return b};
   let rho=(th,p)=>fil>0&&p&&__inside(tp,p)?rho0(th,p[0],p[1]):rho0(th)*sc;
-  if(tp&&op==="soft"&&!fil){const K=96,S=__rg(0,K).map(i=>rho0(i*TAU/K)),A=[],Bs=[];
+  if(tp&&(op==="soft"||op==="super")&&!fil){const K=96,S=__rg(0,K).map(i=>rho0(i*TAU/K)),A=[],Bs=[];
     for(let h=0;h<=3;h++){let a=0,b=0;S.forEach((r,i)=>{a+=r*cos(h*i*TAU/K);b+=r*sin(h*i*TAU/K)});A.push(a*(h?2:1)/K);Bs.push(b*2/K)}
-    const lp=t=>{let r=A[0];for(let h=1;h<=3;h++)r+=A[h]*cos(h*t)+Bs[h]*sin(h*t);return max(r,.1)},kf=min(...S.map((r,i)=>r/lp(i*TAU/K)))*.97;rho=th=>kf*lp(th)*sc}
+    const sf=o.sf||[5,1,1.6,1.6],su=num(o.sfturn,0,"sfturn")*PI/180,lp=op==="super"?t=>{const u=sf[0]*(t-su)/4;return clamp(pow(pow(abs(cos(u)),sf[2])+pow(abs(sin(u)),sf[3]),-1/(sf[1]||1e-3)),.05,20)}:t=>{let r=A[0];for(let h=1;h<=3;h++)r+=A[h]*cos(h*t)+Bs[h]*sin(h*t);return max(r,.1)},kf=min(...S.map((r,i)=>r/lp(i*TAU/K)))*.97;rho=th=>kf*lp(th)*sc}
   let N=2*clamp(round(num(o.sides,20,"sides")/2),3,32),M=clamp(round(num(o.rings,12,"rings")),2,60);
   // ring angles: even round the circle, or (morph) the cell outline split in proportion to edge length, every corner kept
   let TH,PP=null;if(ft==="morph"){const K=bp.length,ln=bp.map((q,i)=>hypot(bp[(i+1)%K][0]-q[0],bp[(i+1)%K][1]-q[1])),per=ln.reduce((x,y)=>x+y);N=max(N,2*K);
@@ -853,7 +886,8 @@ const LT={
   turing:{n:'Reaction-diffusion',p:[['feed','Feed',.02,.001,.06,.035],['kill','Kill',.05,.001,.07,.065],['scale','Spacing (mm)',10,2,120,30]],f:'turing(x,y,$feed,$kill,$scale)'},
   buckle:{n:'Buckling ridges',p:[['scale','Spacing (mm)',10,2,120,40],['flat','Dimples (0 = stripes)',0,.05,1,0]],f:'buckle(x,y,$scale,$flat)'},
   attractor:{n:'Strange attractor',p:[['type','Clifford (0) or de Jong (1)',0,1,1,0],['a','a',-2,.05,2,-1.4],['b','b',-2,.05,2,1.6],['c','c',-2,.05,2,1],['d','d',-2,.05,2,.7]],f:'attractor(x,y,$type,$a,$b,$c,$d)'},
-  hilbert:{n:'Space-filling curve',p:[['order','Order',1,1,7,4],['waves','Waves (0 = ramp)',0,.5,12,1],['curve','Hilbert (0) or Z-order (1)',0,1,1,0]],f:'hilbert(x,y,$order,$waves,$curve)'},
+  hilbert:{n:'Space-filling curve',p:[['order','Order',1,1,8,4],['waves','Waves (0 = ramp)',0,.5,12,1],['curve','Hilbert 0, Z 1, Peano 2, Gosper 3',0,1,3,0]],f:'hilbert(x,y,$order,$waves,$curve)'},
+  growth:{n:'Differential growth',p:[['spacing','Fold spacing (mm)',10,1,80,24],['width','Ridge width',.2,.05,1.5,.6]],f:'growth(x,y,$spacing,$width)'},
   checker:{n:'Checker',p:[['size','Square size (mm)',20,5,400,120],['ang','Turn (°)',0,5,90,0]],f:'checker(x,y,$size,$ang)'}};
 const BLENDS=['add','multiply','max','min','difference','screen'];
 const BOARD=[['w','Artwork width (mm)',200,10,1200,600],['h','Artwork height (mm)',200,10,1200,600],['tile','Tiling',['square','hex','tri','cairo','polar','penrose','quad','hyperbolic','spiral','pinwheel']],['cell','Block size (mm)',20,1,120,36],['gap','Gap between blocks (mm)',0,.1,4,1],
