@@ -244,3 +244,6 @@ body.splitm>.lab{grid-row:4}
 .cres{display:none}
 .bar .bl{display:none}
 }
+.ptabs button[hidden]{display:none!important}
+body.raw .tray{display:none}
+.emb .pp .btn{margin:2px 0 4px}

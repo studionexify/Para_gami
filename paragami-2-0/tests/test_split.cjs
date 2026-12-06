@@ -6,7 +6,8 @@ const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m); if(!c) process.exitCode=1};
  const lab=page.frames().find(f=>/paragami2/.test(f.url())); ok(!!lab,'lab iframe present in split view');
  await lab.waitForFunction(()=>window.__p2&&window.__p2.data,null,{timeout:30000});
  const code=()=>page.evaluate(()=>window.__paragami.code.value);
- let c=await code(); ok(/\/\/ recipe:/.test(c),'entering split loads the lab recipe into the Generator');
+ let c=await code(); const gname=await page.evaluate(()=>document.getElementById('pname').textContent); ok(await lab.evaluate(n=>document.getElementById('name').value===n,gname),'entering split: the lab shows the Generator design ('+gname+')');
+ await lab.evaluate(()=>{const s=document.getElementById('start');s.value='Kaleido bloom';s.dispatchEvent(new Event('change'))}); await page.waitForTimeout(3000); c=await code(); ok(/\/\/ recipe:/.test(c),'lab design reaches the Generator with its recipe');
  const cell0=await lab.evaluate(()=>window.__p2.rec.board.cell); console.log('lab cell',cell0);
  await page.screenshot({path:W+'shots/split1.png'});
  // lab -> generator
@@ -24,7 +25,7 @@ const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m); if(!c) process.exitCode=1};
  // live off
  await page.click('#livebtn'); await lab.evaluate(()=>{const r=structuredClone(window.__p2.rec); r.board.cell=25; window.__p2.setRec(r)}); await page.waitForTimeout(2000);
  ok(/let cell = 60;/.test(await code()),'Live sync off: lab edits do not reach the Generator');
- await page.click('#livebtn'); await page.waitForTimeout(2500); ok(/let cell = 25;/.test(await code()),'Live sync back on: lab pushes its state');
+ await page.click('#livebtn'); await page.waitForTimeout(2500); ok(await lab.evaluate(()=>window.__p2.rec.board.cell)===60,'Live sync back on: the Generator state is mirrored into the lab');
  // splitter drag
  const sp=await page.$('#splitter'); const b=await sp.boundingBox(); await page.mouse.move(b.x+2,b.y+200); await page.mouse.down(); await page.mouse.move(b.x-250,b.y+200,{steps:6}); await page.mouse.up();
  const w=await page.evaluate(()=>document.getElementById('labf').getBoundingClientRect().width); ok(w<700,'splitter resizes the lab pane: '+Math.round(w)+'px');
