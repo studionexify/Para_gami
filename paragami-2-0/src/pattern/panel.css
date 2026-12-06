@@ -1,0 +1,61 @@
+/* Pattern panel. Relies on the host's .sec/.in/.row/.btn/.tog rules and CSS variables (--pane --pane2 --ink --mute --line --pri --acc --field --fieldh --fill). Everything new is pgp-*. */
+.pgp-2d{position:relative;overflow:hidden;--pgp-board:var(--pane2,#2a2a2a);--pgp-line:var(--lineh,#6a6a6a);--pgp-ink:var(--ink,#e6e6e6);--pgp-acc:var(--acc,#7aa3e8);--pgp-pri:var(--pri,#e87d0d);--pgp-bg:var(--bg,#1d1d1d)}
+.pgp-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+.pgp-cv:focus-visible{outline:2px solid var(--pgp-acc);outline-offset:-2px}
+.pgp-tb{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:1px;padding:2px;border-radius:5px;background:var(--pane,#303030);box-shadow:0 2px 8px #0006;z-index:2}
+.pgp-tb .btn{background:none;color:var(--ink);height:22px;width:22px;padding:0;justify-content:center}
+.pgp-tb .btn:hover{background:var(--fieldh,var(--pane2,#656565))}
+.pgp-tb .btn[aria-pressed=true]{background:var(--fill,var(--acc,#4772b3));color:#fff}
+.pgp-tb .dv{width:1px;height:14px;margin:0 3px;background:var(--line,#1d1d1d)}
+.pgp-readout{position:absolute;right:10px;bottom:10px;z-index:2;padding:3px 10px;border-radius:12px;background:var(--pane,#303030);border:1px solid var(--line,#1d1d1d);color:var(--mute,#a8a8a8);font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none}
+.pgp-readout b{color:var(--ink);font-weight:600}
+.pgp-readout em{color:var(--pri,#e87d0d);font-style:normal;font-weight:600}
+.pgp-hint{position:absolute;left:10px;bottom:10px;z-index:2;max-width:55%;color:var(--mute,#a8a8a8);font-size:11px;pointer-events:none}
+.pgp-hint:empty{display:none}
+.pgp-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;color:var(--mute,#a8a8a8)}
+.pgp-2d>.pgp-empty{position:absolute;inset:0;z-index:3;background:var(--pgp-bg)}
+.pgp-empty[hidden],.pgp-props[hidden]{display:none}
+.pgp-ic{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.pgp-ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pgp-ic svg .f{fill:currentColor;stroke:none}
+.pgp-sec summary .pgp-ic{width:14px;height:14px}
+.pgp-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin:0 0 4px}
+.pgp-tab{display:flex;align-items:center;justify-content:center;gap:3px;height:22px;padding:0 2px;border:0;border-radius:3px;background:var(--field,var(--pane2,#545454));color:var(--ink);font-size:11px;white-space:nowrap}
+.pgp-tab:hover{background:var(--fieldh,var(--line,#656565))}
+.pgp-tab[aria-selected=true]{background:var(--fill,var(--acc,#4772b3));color:#fff}
+.pgp-lbl{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 2px;font-size:11px;color:var(--ink)}
+.pgp-lbl small{color:var(--acc,#7aa3e8);font-size:11px}
+.pgp-seg{display:flex;gap:1px;margin:0 0 4px}
+.pgp-seg>.btn{flex:1;justify-content:center;border-radius:0;min-width:0;padding:0 2px}
+.pgp-seg>.btn:first-child{border-radius:4px 0 0 4px}
+.pgp-seg>.btn:last-child{border-radius:0 4px 4px 0}
+.pgp-seg>.btn[aria-pressed=true]{outline:1px solid var(--pri,#e87d0d);outline-offset:-1px}
+.pgp-line{display:flex;gap:3px;align-items:flex-start}
+.pgp-line>.row{flex:1}
+.pgp-line>.btn{flex:none}
+.pgp-del{color:var(--err,#ff8a8a)}
+.pgp-pick{width:100%;justify-content:flex-start;height:28px;margin:0 0 4px}
+.pgp-pick .pgp-th{flex:none}
+.pgp-pick .pgp-ic:last-child{margin-left:auto;width:10px;height:10px}
+.pgp-th{display:block;width:22px;height:22px;border-radius:3px;background:var(--bg,#1d1d1d)}
+.pgp-th.ic{display:grid;place-items:center;color:var(--ink)}
+.pgp-th.ic .pgp-ic{width:16px;height:16px}
+.pgp-sub{margin:6px 0 2px;font-size:11px;font-weight:600;color:var(--mute,#a8a8a8)}
+.pgp-note{margin:2px 0 4px;font-size:11px;color:var(--mute,#a8a8a8)}
+.pgp-color{display:flex;align-items:center;gap:6px;margin:0 0 3px;font-size:11px;color:var(--mute,#a8a8a8)}
+.pgp-color input[type=color]{width:34px;height:20px;padding:0;border:0;border-radius:3px;background:var(--field,var(--pane2,#545454))}
+.pgp-presets{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:0 0 4px}
+.pgp-presets .btn{justify-content:flex-start;overflow:hidden;text-overflow:ellipsis}
+.pgp-user{display:flex;gap:2px;align-items:center;margin:0 0 2px}
+.pgp-user>.btn:first-child{flex:1;justify-content:flex-start;overflow:hidden}
+.pgp-save{display:flex;gap:3px;margin:3px 0}
+.pgp-save input[type=text]{flex:1;height:20px;border:0;border-radius:4px;padding:0 6px;background:var(--field,var(--pane2,#545454));color:var(--ink)}
+.pgp-pop{position:fixed;z-index:1000;width:292px;max-height:min(70vh,520px);overflow:auto;padding:6px;border-radius:5px;background:var(--pane,#252525);border:1px solid var(--lineh,#3d3d3d);box-shadow:0 12px 32px #000a;color:var(--ink)}
+.pgp-pgt{margin:4px 2px 3px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute,#a8a8a8)}
+.pgp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 4px}
+.pgp-card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px 3px;border:1px solid var(--line,#1d1d1d);border-radius:4px;background:var(--card,#303030);color:var(--ink);font-size:11px;line-height:1.2;text-align:center}
+.pgp-card:hover{border-color:var(--lineh,#6a6a6a)}
+.pgp-card.on{border-color:var(--pri,#e87d0d)}
+.pgp-card canvas,.pgp-card .pgp-th{width:56px;height:44px;border-radius:3px;background:var(--bg,#1d1d1d)}
+.pgp-card .pgp-th.ic .pgp-ic{width:24px;height:24px}
+.pgp-card:focus-visible,.pgp-tab:focus-visible,.pgp-tb .btn:focus-visible{outline:2px solid var(--acc,#7aa3e8);outline-offset:1px}
