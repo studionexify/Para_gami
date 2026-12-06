@@ -1,0 +1,133 @@
+/* ===== Blender theme (default). [B] is replaced by html[data-theme=blender] at build time ===== */
+[B]{--bg:#1d1d1d;--pane:#303030;--card:#545454;--pane2:#3d3d3d;--ink:#e6e6e6;--mute:#a8a8a8;--line:#1d1d1d;--lineh:#6a6a6a;--pri:#e87d0d;--prih:#f79a3a;--acc:#7aa3e8;--accs:#4772b3;--err:#ff8a8a;--sh:none;--field:#545454;--fieldh:#656565;--fill:#4772b3;--hdr:#303030;color-scheme:dark}
+[B] body{background:#1d1d1d;color:var(--ink)}
+[B] ::selection{background:#4772b3;color:#fff}
+[B] ::-webkit-scrollbar{width:10px;height:10px}
+[B] ::-webkit-scrollbar-track{background:#282828}
+[B] ::-webkit-scrollbar-thumb{background:#4d4d4d;border-radius:5px;border:2px solid #282828}
+[B] ::-webkit-scrollbar-thumb:hover{background:#6a6a6a}
+/* --- top bar --- */
+[B] .bar{background:#232323;border-bottom:1px solid #0d0d0d;gap:2px 8px}
+[B] .brand{color:#e6e6e6}
+[B] .brand span{color:var(--mute)}
+[B] .logo{background:#e87d0d}
+[B] .tg{background:none;border:0;padding:0;gap:1px}
+[B] .tg>.btn,[B] .tg>select,[B] .tg>input[type=text]{border-radius:0}
+[B] .tg>:first-child{border-radius:4px 0 0 4px}
+[B] .tg>:last-child{border-radius:0 4px 4px 0}
+[B] .tg>:only-child{border-radius:4px}
+[B] .btn{background:var(--field);border:0;color:var(--ink);box-shadow:none;font-weight:400}
+[B] .btn:hover{background:var(--fieldh);border:0}
+[B] .btn:active{filter:none;background:#4772b3;color:#fff}
+[B] .btn[aria-pressed=true],[B] .btn[aria-expanded=true]{background:#4772b3;border:0;color:#fff}
+[B] .btn[aria-pressed=true]:hover,[B] .btn[aria-expanded=true]:hover{background:#5280c4}
+[B] .go{background:#e87d0d;color:#111;font-weight:500;box-shadow:none}
+[B] .go:hover{background:#f79a3a}
+[B] .pick small{color:var(--mute)}
+[B] .bar select,[B] .bar input[type=text],[B] select,[B] input[type=text]{background:var(--field);border:0;color:var(--ink);border-radius:4px}
+[B] select:hover,[B] input[type=text]:hover{background:var(--fieldh)}
+[B] input[type=text]:focus{background:#1d1d1d;outline:1px solid #4772b3;outline-offset:0}
+[B] select option{background:#303030;color:#e6e6e6}
+[B] .knob{background:#545454;border-radius:2px}
+[B] .knob:after{background:#d9d9d9;border-radius:1px;box-shadow:none}
+[B] .tog input:checked+.knob{background:#4772b3}
+[B] #status{background:#181818;border:1px solid #3d3d3d;border-radius:4px;color:#e6e6e6;box-shadow:0 4px 12px #0008}
+/* --- slider fields: one line, label left, value right, fill = value (Blender number field) --- */
+[B] .row:has(>input[type=range]){position:relative;display:block;height:20px;margin:0 0 2px}
+[B] .row:has(>input[type=range])>input[type=range]{position:absolute;inset:0;width:100%;height:20px;margin:0;border-radius:4px;background:var(--field);overflow:hidden}
+[B] input[type=range]::-webkit-slider-runnable-track{height:20px;border-radius:4px;background:linear-gradient(90deg,var(--fill) var(--p,50%),var(--field) var(--p,50%))}
+[B] input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:0;height:20px;margin:0;border:0;background:none;box-shadow:none}
+[B] input[type=range]:hover::-webkit-slider-runnable-track{background:linear-gradient(90deg,#5280c4 var(--p,50%),var(--fieldh) var(--p,50%))}
+[B] input[type=range]::-moz-range-track{height:20px;border-radius:4px;background:var(--field)}
+[B] input[type=range]::-moz-range-progress{height:20px;border-radius:4px 0 0 4px;background:var(--fill)}
+[B] input[type=range]::-moz-range-thumb{width:0;height:20px;border:0;background:none}
+[B] .row:has(>input[type=range])>label{position:absolute;left:8px;top:0;line-height:20px;max-width:calc(100% - 62px);color:#fff;pointer-events:none;z-index:1;text-shadow:0 0 2px #0006}
+[B] .row:has(>input[type=range])>input[type=number],[B] .row:has(>input[type=range])>output{position:absolute;right:0;top:0;width:56px;height:20px;line-height:20px;padding:0 8px 0 0;border:0;background:none;color:#fff;text-align:right;z-index:2;-moz-appearance:textfield;appearance:textfield}
+[B] .row:has(>input[type=range])>input[type=number]::-webkit-inner-spin-button{display:none}
+[B] .row:has(>input[type=range])>input[type=number]:focus{background:#1d1d1d;outline:1px solid #4772b3;border-radius:0 4px 4px 0;width:72px}
+[B] .row input[type=number]{background:var(--field);border:0;color:var(--ink)}
+/* --- select / text rows: two columns, flat fields --- */
+[B] .row.sel,[B] .row:has(>select),[B] .row:has(>input[type=text]){grid-template-columns:minmax(0,40%) minmax(0,1fr);margin:0 0 2px}
+[B] .row>label{color:var(--ink)}
+/* --- left panel: vertical icon-only tab strip + panel --- */
+[B] .left{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#303030;border-right:1px solid #0d0d0d}
+[B] .left>.area{grid-column:1/-1;grid-row:1}
+[B] .left>.ptabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;align-content:flex-start;grid-template-columns:none;gap:2px;padding:4px 2px;background:#282828;border:0;border-right:1px solid #0d0d0d;overflow:visible}
+[B] .left>.pp{grid-column:2;grid-row:2;background:#303030;padding:4px;overflow:auto}
+[B] .ptabs button{position:relative;display:grid;place-items:center;width:26px;height:26px;padding:0;margin:0;border:0;border-radius:4px;background:none;color:#b8b8b8;font-size:0;line-height:0;box-shadow:none}
+[B] .ptabs button svg{width:16px;height:16px}
+[B] .ptabs button:hover:not([aria-selected=true]){background:#3d3d3d;color:#fff}
+[B] .ptabs button[aria-selected=true]{background:#4772b3;color:#fff;box-shadow:none}
+[B] .ptabs .cnt{position:absolute;top:0;right:0;min-width:12px;height:12px;line-height:12px;font-size:9px;padding:0 2px;border-radius:6px;background:#e87d0d;color:#111}
+/* --- panels: collapsible headers like Blender panels --- */
+[B] .sec{background:#303030;border:0;border-radius:4px;margin:0 0 2px;overflow:hidden}
+[B] .sec>summary{background:#3d3d3d;color:#e6e6e6;border-radius:4px;font-weight:500;min-height:22px}
+[B] .sec[open]>summary{border-radius:4px 4px 0 0}
+[B] .sec>summary:hover{background:#474747}
+[B] .sec>summary i{background:none;color:var(--mute)}
+[B] .sec>summary b{background:#282828;color:var(--mute)}
+[B] .sec>summary:after{border-color:#b5b5b5;order:-1;margin:0 2px 0 0;transform:rotate(-45deg)}
+[B] .sec[open]>summary:after{transform:rotate(45deg)}
+[B] .in{background:#2b2b2b;padding:6px 6px 4px;border-radius:0 0 4px 4px}
+[B] .subh,[B] .blk h4{color:var(--mute);text-transform:none;letter-spacing:0;font-weight:600}
+[B] .sub{border-top:1px solid #1d1d1d}
+[B] .blk+.blk{border-top:1px solid #1d1d1d}
+[B] .note,[B] .hint{color:var(--mute)}
+[B] .more{background:var(--field);border:0;color:var(--ink)}
+[B] .more:hover{background:var(--fieldh)}
+[B] .photorow{background:#2b2b2b;border:1px solid #1d1d1d;color:var(--ink)}
+[B] .chips button{background:var(--field);border:0;border-radius:3px;color:var(--ink)}
+[B] .chips button:hover{background:var(--fieldh);border:0}
+[B] .chips button[aria-pressed=true],[B] .chips button.on{background:#4772b3;color:#fff}
+[B] .pals button{background:#2b2b2b;border:1px solid #1d1d1d;color:var(--ink)}
+[B] .pals button:hover{border-color:#6a6a6a}
+[B] .sw input{background:var(--field);border:0}
+[B] .pic{border:1px solid #1d1d1d}
+[B] dl.st dt{color:var(--mute)}
+/* --- viewport: header strip + status bar --- */
+[B] .view{background:linear-gradient(#444,#393939)}
+[B] .seg{position:absolute;top:0;left:0;right:0;border-radius:0;background:#303030;border:0;border-bottom:1px solid #0d0d0d;padding:2px 6px;gap:1px;z-index:3}
+[B] .seg button{background:var(--field);border:0;color:var(--ink);border-radius:0}
+[B] .seg button:first-child{border-radius:4px 0 0 4px}
+[B] .seg button:last-child{border-radius:0 4px 4px 0}
+[B] .seg button:hover:not([aria-pressed=true]){background:var(--fieldh)}
+[B] .seg button[aria-pressed=true]{background:#4772b3;color:#fff}
+[B] .seg .dv{background:#1d1d1d;width:1px;margin:3px 6px}
+[B] .lay,[B] .drw{padding:30px 8px 24px}
+[B] .mchip,[B] .stats{position:absolute;left:0;right:0;bottom:0;top:auto;border-radius:0;background:#181818;border:0;border-top:1px solid #0d0d0d;color:#b8b8b8;padding:2px 10px;box-shadow:none;z-index:3}
+[B] .stats{right:0}
+[B] .hint{bottom:22px;background:none}
+[B] #verr{bottom:28px}
+/* --- drawers and tabs --- */
+[B] .right{background:#303030;border-left:1px solid #0d0d0d}
+[B] .tabs{background:#282828;border-bottom:1px solid #0d0d0d}
+[B] .tabs button{border-radius:3px 3px 0 0;color:#b8b8b8;border-bottom:2px solid transparent}
+[B] .tabs button[aria-selected=true]{background:#303030;color:#fff;border-bottom-color:#4772b3}
+[B] .ttl{color:var(--mute)}
+[B] .x{color:#b8b8b8;border-radius:4px}
+[B] .x:hover{background:#4d4d4d;color:#fff}
+[B] textarea,[B] pre,[B] code,[B] #err,[B] .syn{background:#1d1d1d;color:#d6d6d6;border-color:#0d0d0d}
+[B] pre{border:1px solid #0d0d0d}
+[B] .fig{background:#2b2b2b;border:1px solid #1d1d1d}
+[B] th,[B] td{border-color:#1d1d1d}
+[B] .lib li{background:#2b2b2b;border:1px solid #1d1d1d}
+/* --- popups --- */
+[B] .xm{background:#181818;border:1px solid #3d3d3d;border-radius:4px;box-shadow:0 8px 24px #000a}
+[B] .xm p{color:var(--mute)}
+[B] .xm button{background:none;color:#e6e6e6;border-radius:3px}
+[B] .xm button:hover,[B] .xm button:focus-visible{background:#4772b3;color:#fff}
+[B] .gal{background:#252525;border:1px solid #3d3d3d;border-radius:6px;box-shadow:0 12px 32px #000a}
+[B] .gal h3{color:var(--mute)}
+[B] .card{background:#303030;border:1px solid #1d1d1d;color:var(--ink)}
+[B] .card:hover{border-color:#6a6a6a}
+[B] .card[aria-current=true]{border-color:#e87d0d;box-shadow:none}
+[B] .tray{background:#303030;border-top:1px solid #0d0d0d}
+[B] .kid{background:#303030;border:1px solid #1d1d1d;color:var(--ink)}
+[B] .kid:hover{border-color:#6a6a6a}
+[B] .layer{background:#2b2b2b;border:1px solid #1d1d1d}
+[B] .lh .btn{background:var(--field)}
+[B] .add{background:var(--field);border:0;color:var(--ink)}
+[B] .add:hover{background:var(--fieldh)}
+[B] .lsel select{background:var(--field);border:0}
+/* --- focus: blue like Blender, visible for keyboard users --- */
+[B] :focus-visible{outline:1px solid #7aa3e8;outline-offset:1px}
