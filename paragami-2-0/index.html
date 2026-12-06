@@ -4106,12 +4106,12 @@ var PGPanel = (function () {
 
     function load(s) {
       if (!alive) return;
-      if (!s) { if (spec) { spec = null; sel = null; renderAll(); redraw(); } else showEmpty(true); return; }
+      if (!s) { lastTxt = lastEcho = ''; if (spec) { spec = null; sel = null; renderAll(); redraw(); } else showEmpty(true); return; } // echo state reset: undo / redo back to our last emitted design must reload
       var n = norm(s);
       var nj = JSON.stringify(n);
       if (spec && (nj === JSON.stringify(spec) || nj === lastEcho)) return; // our own echo
       if (spec) { hist.push(snap()); fut = []; }
-      spec = n; lastKey = null; sel = null; draft = null; bdraft = null;
+      spec = n; lastTxt = lastEcho = ''; lastKey = null; sel = null; draft = null; bdraft = null;
       if (!TABS.some(function (t) { return t.k === cur; })) cur = 'height';
       renderAll(); redraw();
     }
@@ -4998,7 +4998,7 @@ var PGPanel = (function () {
         if (ro) ro.disconnect();
         listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
         if (host.off) { host.off('script', onScript); host.off('board', onBoard); host.off('theme', onTheme); }
-        el2d.textContent = ''; elProps.textContent = ''; el2d.classList.remove('pgp-2d');
+        el2d.textContent = ''; [props, emptyP].forEach(function (n) { if (n.parentNode === elProps) elProps.removeChild(n); }); el2d.classList.remove('pgp-2d'); // the host's own nodes in elProps (Effects, Print) stay
       },
       /* test hook: client coordinates of a world point */
       _screen: function (x, y) { var r = cv.getBoundingClientRect(), p = toS(x, y); return { x: r.left + p[0], y: r.top + p[1] }; }

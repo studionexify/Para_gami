@@ -69,10 +69,18 @@ const clean = e => e.filter(x => !/Failed to load resource|ERR_FAILED|fonts\.goo
   ok(await page.evaluate(() => window.__paragami.data.m.x1 - window.__paragami.data.m.x0 > 300), 'built board is the left-panel size (wide)');
   await page.screenshot({ path: path.join(SHOTS, 'harmony_2_after_create_dark.png') });
 
+  // Create is a single undo step: one Undo is the Sunburst with its left tweaks again, one Redo the pattern
+  await page.evaluate(() => document.getElementById('undo').click()); await page.waitForTimeout(1500);
+  const su = await script();
+  ok(!/@pattern/.test(su) && val(su, 'width') === '420' && val(su, 'boardShape') === '"circle"' && header(su) === header(s0), 'one Undo after Create gives the Sunburst with its left tweaks');
+  await page.evaluate(() => document.getElementById('redo').click()); await page.waitForTimeout(2000);
+  ok(/@pattern/.test(await script()) && JSON.stringify(await mirror()) === '[420,360]' && await page.evaluate(() => !!window.__pgpanel.getSpec() && !document.querySelector('#pgcol [data-act=create]')), 'one Redo gives the pattern design again, and the panel follows (regression: stale echo text kept the empty state)');
+
   // ---- step 4: left edit on a pattern design: the pattern stays, the mirror follows
   const spec0 = await page.evaluate(() => JSON.stringify(window.__pgpanel.getSpec()));
   await mark(); await left('board', 'width', 380); const s2 = await built();
   const sc2 = await script();
+  const spec1 = await page.evaluate(() => JSON.stringify(window.__pgpanel.getSpec())); if (spec1 !== spec0) console.log('spec0', spec0, '\nspec1', spec1);
   ok(/^\/\/ @pattern \{/m.test(sc2) && val(sc2, 'width') === '380' && await page.evaluate(() => JSON.stringify(window.__pgpanel.getSpec())) === spec0, 'left width edit keeps the pattern spec');
   ok(JSON.stringify(await mirror()) === '[380,360]' && s2.n > 0 && !s2.err, 'Canvas Settings mirror follows the left panel (380 x 360), mesh rebuilt');
   await mark(); await left('board', 'boardShape', 'hexagon', true); await built();
@@ -85,6 +93,10 @@ const clean = e => e.filter(x => !/Failed to load resource|ERR_FAILED|fonts\.goo
   const sc3 = await script();
   ok(/"mode":"hex"/.test(sc3) && val(sc3, 'width') === '380' && val(sc3, 'height') === '360' && val(sc3, 'boardShape') === '"circle"' && val(sc3, 'colours') === '3' && val(sc3, 'gap') === '2' && header(sc3).includes('let boardDepth = 0.8'), 'changing the pattern mode on the right keeps every left tweak');
   ok(s3.n > 0 && !s3.err && JSON.stringify(await mirror()) === '[380,360]', 'hex pattern builds, mirror still 380 x 360');
+  await page.evaluate(() => document.getElementById('undo').click()); await page.waitForTimeout(1800);
+  ok(await page.evaluate(() => window.__pgpanel.getSpec().mode) === 'array' && /"mode":"array"/.test(await script()), 'Undo after a right-panel mode change: script and panel are back on the previous mode');
+  await page.evaluate(() => document.getElementById('redo').click()); await page.waitForTimeout(1800);
+  ok(await page.evaluate(() => window.__pgpanel.getSpec().mode) === 'hex' && val(await script(), 'width') === '380', 'Redo: panel and script on hex again, left width intact');
   // right-panel sliders too: point controller value
   await mark(); await page.click('#pgcol [data-tab=height]'); const cv = await page.$('#pgcol [data-k=center] input[type=number]');
   if (cv) { await cv.fill('0.4'); await cv.press('Enter'); await built(); ok(val(await script(), 'width') === '380' && /@pattern/.test(await script()), 'centre value edit keeps the board'); }
@@ -172,6 +184,12 @@ const clean = e => e.filter(x => !/Failed to load resource|ERR_FAILED|fonts\.goo
   const tr = await script(); await mark(); await page.click('#pgcol [data-act=create]'); const s4 = await built(); const sc4 = await script();
   ok(/@pattern/.test(sc4) && val(sc4, 'width') === '340' && val(sc4, 'colours') === '2' && /^board\(/m.test(sc4) && s4.n > 0 && !s4.err, 'Create from a design without surface(): board and colour groups kept, builds (' + s4.n + ' pieces)');
   ok(val(sc4, 'boardShape') === val(tr, 'boardShape') && val(sc4, 'base') === val(tr, 'base') && val(sc4, 'rise') === val(tr, 'relief'), 'Terrain board shape, base and relief (-> rise) carried over');
+
+  await mark(); await page.evaluate(() => window.__pgpanel.destroy());
+  ok(await page.evaluate(() => !!document.getElementById('pgx-fx') && !!document.querySelector('#pgcol #fx') && !!document.querySelector('#pgcol #bh')), 'panel.destroy() leaves the Effects and Print sections alone');
+  await page.evaluate(() => location.reload()); await page.waitForTimeout(1000);
+  await page.waitForFunction(() => window.__paragami && window.__paragami.data && !document.getElementById('busy').textContent, null, { timeout: 40000 }); await page.waitForTimeout(800);
+  ok(/@pattern/.test(await script()) && JSON.stringify(await mirror()) === '[340,300]' && val(await script(), 'colours') === '2', 'reload restores the created pattern design (Terrain 340, 2 colours)');
 
   // ---- light theme, both columns
   await page.evaluate(() => window.pgTheme('light')); await page.waitForTimeout(400);
