@@ -252,10 +252,13 @@ function board(shape="rectangle",o={}){shape=String(shape);if(!__BSH.includes(sh
     default:F=()=>true}
   if(L){let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const[x,y]of L){x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}
     const P=L.map(([x,y])=>[2*(x-x0)/(x1-x0||1)-1,2*(y-y0)/(y1-y0||1)-1]);F=(u,v)=>__pip(P,u,v);UP=P}
-  __BS={F,rot,edge,shape,UP,zk:"",Z:null}}
+  __BS={F,rot,edge,shape,UP,zk:"",Z:null,min:clamp(o.minsize==null?60:+o.minsize,50,100)/100,bd:max(0,+o.border||0)}}
 function __pip(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
 // inBoard(x, y) or inBoard(cell): is the point (or every corner and edge middle of the cell) inside the board outline
-function inBoard(x,y){const hw=__W/2,hh=__H/2;if(x&&x.poly){const p=x.poly;return p.every((q,i)=>{const r=p[(i+1)%p.length];return inBoard(q[0],q[1])&&inBoard((q[0]+r[0])/2,(q[1]+r[1])/2)})}
+// border: the outline pulled in by boardBorder mm (every point within that distance of the raw outline is outside); the plate keeps the raw outline (__in0)
+function inBoard(x,y){if(x&&x.poly)return __in1(x,y);const b=__BS?__BS.bd:0;if(!(b>0))return __in0(x,y);if(!__in0(x,y))return false;for(let k=0;k<16;k++){const a=k*PI/8;if(!__in0(x+b*cos(a),y+b*sin(a)))return false}return true}
+function __in1(x){const p=x.poly;return p.every((q,i)=>{const r=p[(i+1)%p.length];return inBoard(q[0],q[1])&&inBoard((q[0]+r[0])/2,(q[1]+r[1])/2)})}
+function __in0(x,y){const hw=__W/2,hh=__H/2;if(x&&x.poly){const p=x.poly;return p.every((q,i)=>{const r=p[(i+1)%p.length];return inBoard(q[0],q[1])&&inBoard((q[0]+r[0])/2,(q[1]+r[1])/2)})}
   if(abs(x)>hw+1e-6||abs(y)>hh+1e-6)return false;if(!__BS)return true;const c=cos(__BS.rot),s=sin(__BS.rot),xr=x*c+y*s,yr=-x*s+y*c;
   return !!__BS.F(xr/hw,yr/hh,xr,yr,hw,hh,x,y)}
 // the outline as a polygon in mm (rays from the centre), for trimming; null when it is not convex
@@ -263,8 +266,8 @@ function inBoard(x,y){const hw=__W/2,hh=__H/2;if(x&&x.poly){const p=x.poly;retur
 function __hull(P){const s=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),h=[];
   for(const Q of[s,s.slice().reverse()]){const k=h.length;for(const q of Q){while(h.length>=k+2&&cr(h[h.length-2],h[h.length-1],q)<=0)h.pop();h.push(q)}h.pop()}return h}
 // the board outline as convex trapezoids cut at the x of every outline vertex (built once per board size); polygon outlines are exact, the rest come from __outline
-function __bz(){const hw=__W/2,hh=__H/2,key=hw+","+hh,B=__BS;if(B.zk===key)return B.Z;B.zk=key;B.Z=null;if(B.shape==="rectangle")return null;
-  const c=cos(B.rot),sn=sin(B.rot),L=B.UP?[B.UP.map(([u,v])=>[u*hw*c-v*hh*sn,u*hw*sn+v*hh*c])]:__outline(),E=[],xs=[];
+function __bz(){const hw=__W/2,hh=__H/2,key=hw+","+hh,B=__BS;if(B.zk===key)return B.Z;B.zk=key;B.Z=null;if(B.shape==="rectangle"&&!(B.bd>0))return null;
+  const c=cos(B.rot),sn=sin(B.rot),L=B.UP&&!(B.bd>0)?[B.UP.map(([u,v])=>[u*hw*c-v*hh*sn,u*hw*sn+v*hh*c])]:__outline(),E=[],xs=[];
   for(const l of L)for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length];xs.push(a[0]);if(abs(a[0]-b[0])>1e-9)E.push(a[0]<b[0]?[a,b]:[b,a])}
   xs.sort((a,b)=>a-b);const X=xs.filter((x,i)=>!i||x-xs[i-1]>1e-7),T=[],V=L.flat();
   for(let k=0;k+1<X.length;k++){const xa=X[k],xb=X[k+1],xm=(xa+xb)/2,y=(e,x)=>e[0][1]+(e[1][1]-e[0][1])*(x-e[0][0])/(e[1][0]-e[0][0]),S=[];
@@ -275,7 +278,7 @@ function __bz(){const hw=__W/2,hh=__H/2,key=hw+","+hh,B=__BS;if(B.zk===key)retur
 // a piece worth keeping: at least 2 mm² and a 2.5 mm circle inside (5 mm wide)
 const __big=(c,r=2.5)=>abs(__area(c))>2&&__inr(c,...__centroid(c))>=r;
 // the convex pieces of a convex cell that lie inside the board (cut to the box, then to the outline's trapezoids; pieces that join into a convex shape are merged)
-function __trim(q){const hw=__W/2,hh=__H/2;let c=q;for(const[nx,ny,o]of[[1,0,hw],[-1,0,hw],[0,1,hh],[0,-1,hh]])if(c.length>=3)c=__cut(c,nx,ny,o);
+function __trim(q){const bd=__BS?__BS.bd:0,hw=__W/2-bd,hh=__H/2-bd;let c=q;for(const[nx,ny,o]of[[1,0,hw],[-1,0,hw],[0,1,hh],[0,-1,hh]])if(c.length>=3)c=__cut(c,nx,ny,o);
   c=c.length>=3?__clean(c):[];if(c.length<3||abs(__area(c))<1e-6)return[];if(abs(__area(c))<abs(__area(q))*(1-1e-9))c.src=q;const Z=__BS&&__bz();if(!Z)return[c];
   let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const[x,y]of c){x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}
   if(c.every((p,i)=>{const r=c[(i+1)%c.length];return inBoard(p[0],p[1])&&inBoard((p[0]+r[0])/2,(p[1]+r[1])/2)})&&!Z.V.some(([x,y])=>x>x0&&x<x1&&y>y0&&y<y1))return[c];
@@ -324,7 +327,7 @@ function __outline(f=inBoard,res){const hw=__W/2,hh=__H/2,st=res||max(1.5,max(__
 // sp: {mode:"auto"|"off"|"grid", nx, ny}: auto adds parts until each fits the bed, off keeps one plate, grid cuts nx × ny parts
 function __tiles(bed,sp){sp=sp||{};const hw=__W/2,hh=__H/2,use=bed-4,all=__out.map((_,i)=>i);
   const size=L=>{let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const l of L)for(const[x,y]of l){x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}return[x1-x0,y1-y0]};
-  const whole=__outline(),s0=size(whole),f0=s0[0]<=use&&s0[1]<=use;if(sp.mode==="off"||(f0&&sp.mode!=="grid"))return{tiles:[{loops:whole,pcs:all,ij:[0,0]}],fits:f0,nx:1,ny:1};
+  const whole=__outline(__in0),s0=size(whole),f0=s0[0]<=use&&s0[1]<=use;if(sp.mode==="off"||(f0&&sp.mode!=="grid"))return{tiles:[{loops:whole,pcs:all,ij:[0,0]}],fits:f0,nx:1,ny:1};
   // footprints: the faces lying flat on the board
   const P=__out.map(b=>{const V=b.V;let polys=b.F.filter(f=>f.every(i=>abs(V[3*i+2])<1e-6)).map(f=>f.map(i=>[V[3*i],V[3*i+1]]));
     if(!polys.length){let a=1/0,z=-1/0,c=1/0,d=-1/0;for(let i=0;i<V.length;i+=3){a=min(a,V[i]);z=max(z,V[i]);c=min(c,V[i+1]);d=max(d,V[i+1])}polys=[[[a,c],[z,c],[z,d],[a,d]]]} // no flat face: its bounding box
@@ -337,7 +340,7 @@ function __tiles(bed,sp){sp=sp||{};const hw=__W/2,hh=__H/2,use=bed-4,all=__out.m
   const M=new Map(),near=(x,y)=>{const key=x+","+y;if(M.has(key))return M.get(key);const i0=floor(x/cs),j0=floor(y/cs);let best=0,bd=1/0;
     for(let r=0;r<120&&!((r-1)*cs>bd);r++)for(let i=i0-r;i<=i0+r;i++)for(let j=j0-r;j<=j0+r;j++){if(max(abs(i-i0),abs(j-j0))!==r)continue;for(const k of G.get(gk(i,j))||[]){const d=dist(k,x,y);if(d<bd){bd=d;best=k}}}
     if(M.size<5e5)M.set(key,best);return best};
-  const B=new Map(),ib=(x,y)=>{const k=x+","+y;let v=B.get(k);if(v===undefined){v=inBoard(x,y);if(B.size<5e5)B.set(k,v)}return v};
+  const B=new Map(),ib=(x,y)=>{const k=x+","+y;let v=B.get(k);if(v===undefined){v=__in0(x,y);if(B.size<5e5)B.set(k,v)}return v};
   // a piece longer than the bed can never fit a tile: cut the plain grid and say so
   const big=P.some(p=>p.bb[2]-p.bb[0]>use||p.bb[3]-p.bb[1]>use);
   let nx=ceil(s0[0]/use),ny=ceil(s0[1]/use),tiles=[];const G0=sp.mode==="grid";if(G0){nx=max(1,min(9,round(+sp.nx||1)));ny=max(1,min(9,round(+sp.ny||1)))}
@@ -405,6 +408,13 @@ function grid(type,W,H,s,k){W=+W;H=+H;s=+s;if(!(W>0&&H>0&&s>0))throw new Error("
       T(Z(0,0),Z(2,0),Z(0,1),l-1);T(Z(2,0),Z(4,0),Z(2,1),l-1);T(Z(0,1),Z(2,1),Z(0,2),l-1);T(Z(2,1),Z(0,1),Z(2,0),l-1)};
     T([-m,-m/2],[m,-m/2],[-m,m/2],d);T([m,m/2],[-m,m/2],[m,-m/2],d)}
   else throw new Error('Unknown tiling "'+type+'": use "square", "hex", "tri", "cairo", "polar", "rect", "voronoi", "sunflower", "penrose", "quad", "hyperbolic", "spiral" or "pinwheel"');
+  if(type!=="voronoi"&&type!=="sunflower"&&__BS){const mn=__BS.min,ar=q=>abs(__area(q)),bb=q=>{let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const[x,y]of q){x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}return[x0,y0,x1,y1]},B=P.map(bb);
+    for(let i=0;i<P.length;i++){const q=P[i];if(!q||!q.src||sqrt(ar(q)/ar(q.src))>=mn)continue;let best=-1,bs=0;
+      for(let j=0;j<P.length;j++){const r=P[j];if(j===i||!r||B[j][0]>B[i][2]+.01||B[i][0]>B[j][2]+.01||B[j][1]>B[i][3]+.01||B[i][1]>B[j][3]+.01)continue;
+        const h=__hull(q.concat(r)),sum=ar(q)+ar(r);if(abs(ar(h)-sum)<=1e-4*sum&&sum>bs){best=j;bs=sum}}
+      // shortcut: a piece with no convex-union neighbour is left out, which can leave a small gap at a sharp corner
+      if(best>=0){const m=__clean(__hull(q.concat(P[best])));m.src=P[best].src;P[best]=m;B[best]=bb(m)}P[i]=null}
+    for(let i=P.length-1;i>=0;i--)if(!P[i])P.splice(i,1)}
   // number rows top to bottom, left to right; a row is every cell within 0.45 cell of the row's highest centre
   const C=P.map(q=>__cell(q)).sort((a,b)=>b.y-a.y),out=[];let row=[],y0=0;for(const c of C){if(row.length&&y0-c.y>s*.45){out.push(...row.sort((a,b)=>a.x-b.x));row=[]}if(!row.length)y0=c.y;row.push(c)}return out.concat(row.sort((a,b)=>a.x-b.x))}
 // photo(x, y): brightness 0 (dark) … 1 (light) of the loaded photo at board point x, y (mm); the photo covers the board. With no photo, a soft built-in gradient.
@@ -499,15 +509,16 @@ function __vor(type,W,H,s,k){const hw=W/2,hh=H/2,pts=[],tr=!__BS||__BS.edge==="t
   else{const n=ceil(hw/s)+2,m=ceil(hh/s)+2;for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const x=(i+(__h(i,j)-.5)*k)*s,y=(j+(__h(i+7919,j)-.5)*k)*s;pts.push([x,y,near(x,y)])}}
   const B=new Map(),key=(x,y)=>x+','+y;for(const p of pts){const q=key(floor(p[0]/s),floor(p[1]/s));B.has(q)?B.get(q).push(p):B.set(q,[p])}
   const dead=new Set();let out;
-  for(let pass=0;pass<6;pass++){out=[];let again=false;
+  const mn=__BS?__BS.min:.6,rg=sqrt(type==="sunflower"?.866*s*s:s*s);
+  for(let pass=0;pass<12;pass++){out=[];let again=false;
     for(const p of pts){if(!p[2]||dead.has(p))continue;let c=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]];const fx=floor(p[0]/s),fy=floor(p[1]/s);
       for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)for(const q of B.get(key(fx+a,fy+b))||[]){if(q===p||dead.has(q))continue;const dx=q[0]-p[0],dy=q[1]-p[1];c=__cut(c,dx,dy,(dx*(p[0]+q[0])+dy*(p[1]+q[1]))/2)}
       c=__clean(c);if(c.length<3)continue;
       if(!tr){if(__area(c)>s*s*.04){const[x,y]=__centroid(c);if(__inr(c,x,y)>=max(3,.25*s))out.push(...__keep(c))}continue}
       // a cell that is too small to print gives up its seed: the neighbours grow into its place
-      const f=__trim(c),whole=f.length===1&&abs(abs(__area(f[0]))-abs(__area(c)))<1e-6,mr=whole?max(3,.25*s):2.5;
-      if(f.length&&!f.some(d=>__big(d,mr))&&pass<5){dead.add(p);again=true;continue}
-      out.push(...f.filter(d=>__big(d,mr)))}
+      const f=__trim(c),whole=f.length===1&&abs(abs(__area(f[0]))-abs(__area(c)))<1e-6,mr=whole?max(3,.25*s):2.5,ok=d=>__big(d,mr)&&sqrt(abs(__area(d)))>=mn*rg;
+      if(!f.some(ok)&&pass<11){dead.add(p);again=true;continue}
+      out.push(...f.filter(d=>__big(d,mr)&&(sqrt(abs(__area(d)))>=mn*rg||pass>=11)))}
     if(!again)break}
   return out}
 function __clean(p){const q=[];for(const b of p){const a=q[q.length-1];if(!a||hypot(b[0]-a[0],b[1]-a[1])>=1e-7)q.push(b)}
@@ -915,7 +926,7 @@ function __ohLeft(){if(!__OHt)return 0;const lim=sin(atan(__OHt)+PI/180);let n=0
   for(const b of __out){const V=b.V,e=b.cap||b.lab||b.F.length;for(let fi=0;fi<e;fi++){const f=b.F[fi];if(f.every(j=>V[3*j+2]<1))continue;let nx=0,ny=0,nz=0;
     for(let i=0;i<f.length;i++){const a=3*f[i],c=3*f[(i+1)%f.length];nx+=(V[a+1]-V[c+1])*(V[a+2]+V[c+2]);ny+=(V[a+2]-V[c+2])*(V[a]+V[c]);nz+=(V[a]-V[c])*(V[a+1]+V[c+1])}
     const l=hypot(nx,ny,nz);if(l>.4&&-nz/l>lim){n++;break}}}return n}
-function __done(){__flow();__fx(__Bk);const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,tight:__TIGHT,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline():null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
+function __done(){__flow();__fx(__Bk);const eased=typeof __DRAFT!=="undefined"&&__DRAFT?0:__clearance();postMessage({blocks:__out,W:__W,H:__H,eased,tight:__TIGHT,sharp:__L.length?+__SH.toFixed(1):null,oh:__ohLeft(),outline:__BS&&__BS.shape!=="rectangle"?__outline(__in0):null,base:typeof __BASE!=="undefined"&&__BASE?__tiles(__BASE.bed,__BASE.split):null})}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
