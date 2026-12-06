@@ -106,6 +106,8 @@ body.labm .bar{position:absolute;top:0;left:0;z-index:30;border-bottom:0;backgro
 .row label{font-size:12px;line-height:1.3;color:var(--mute)}
 .row output{text-align:right;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .row.sel{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.row.sel select{grid-column:auto;margin:0}
+.rs{display:none;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:none;color:var(--pri);cursor:pointer;align-items:center;justify-content:center}.rs:hover{background:var(--accs)}.rs svg{width:14px;height:14px}
+.row.chg{grid-template-columns:minmax(0,1fr) 22px 60px;box-shadow:-6px 0 0 -3px var(--pri)}.row.chg.sel{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 22px}.row.chg .rs{display:inline-flex}.row.chg>label{color:var(--ink,inherit);font-weight:600}.row.chg input[type=number],.row.chg select,.row.chg input[type=text]{border-color:var(--pri)}.row.chg.sel .rs{order:3}
 .row input[type=range]{grid-column:1/-1;width:100%}
 .row input[type=number]{width:100%;height:26px;border:2px solid var(--line);border-radius:8px;background:var(--pane2);text-align:right;padding:0 6px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .row input[type=text]{grid-column:1/-1;width:100%;height:30px;margin-top:2px;border:2px solid var(--line);border-radius:9px;background:var(--pane2);padding:0 8px;font-size:12px;box-sizing:border-box}
@@ -2783,7 +2785,7 @@ console.assert(Object.values(CAT).flat().sort().join()===Object.keys(PRESETS).so
 // ---- slider lines ----
 const RX=/^(\s*(?:let|const|var)\s+(\w+)\s*=\s*)(.+?)(\s*;\s*\/\/\s*\[([^\]]+)\]\s*(.*))$/;
 const GRX=/^\s*\/\*\s*\[([^\]]+)\]\s*\*\/\s*$/; // OpenSCAD Customizer group: /* [Name] */
-function params(){let grp='Parameters';return code.value.split('\n').map((l,i)=>{const g=l.match(GRX);if(g){grp=g[1].trim();return null}const m=l.match(RX);if(!m)return null;
+function params(src=code.value){let grp='Parameters';return src.split('\n').map((l,i)=>{const g=l.match(GRX);if(g){grp=g[1].trim();return null}const m=l.match(RX);if(!m)return null;
   const spec=m[5].split(m[5].includes(':')?':':',').map(s=>s.trim()),range=m[5].includes(':');
   const nums=spec.map(Number);if(range&&(nums.some(isNaN)||nums.length<2))return null;
   const [lo,st,hi]=nums.length===2?[nums[0],(nums[1]-nums[0])/100,nums[1]]:nums;
@@ -2810,6 +2812,8 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
     secs.set(g,inn)}
   for(const p of P){const row=document.createElement('div');row.className='row';row.dataset.n=p.name;const id='p-'+p.name;
     const lab=document.createElement('label');lab.htmlFor=id;lab.textContent=p.label;row.append(lab);
+    const rs=document.createElement('button');rs.type='button';rs.className='rs';rs.title='Reset to the design\'s default';rs.setAttribute('aria-label','Reset '+p.label);rs.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+    rs.onclick=()=>{const d=DEF()[p.name];if(d!=null)setParam(params().find(q=>q.name===p.name),d)};if(!p.range&&!(p.opts.length===1&&p.opts[0]==='text'))row.dataset.sl='1';else row.append(rs);
     if(p.range){const r=document.createElement('input'),nb=document.createElement('input');
       Object.assign(r,{type:'range',id,min:p.lo,max:p.hi,step:p.st,value:p.val});Object.assign(nb,{type:'number',min:p.lo,max:p.hi,step:p.st,value:p.val});
       nb.setAttribute('aria-label',p.label);r.dataset.p=nb.dataset.p=p.name;
@@ -2820,7 +2824,7 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
       tx.onchange=()=>setParam(params().find(q=>q.name===p.name),tx.value);row.append(tx)}
     else{const se=document.createElement('select');se.id=id;se.dataset.p=p.name;row.classList.add('sel');
       for(const o of p.opts){const op=document.createElement('option');op.textContent=o;se.append(op)}se.value=p.val;
-      se.onchange=()=>setParam(params().find(q=>q.name===p.name),se.value);row.append(se)}
+      se.onchange=()=>setParam(params().find(q=>q.name===p.name),se.value);row.append(se,rs)}
     secs.get(p.grp).append(row)}
   // the board tab reads as two short lists, size and tiling first, then the outline and its own settings
   const bg=secs.get('Board'),bo=bg&&[...bg.children].filter(r=>r.dataset.n.startsWith('board'));
@@ -2829,7 +2833,10 @@ function controls(){const P=params(),s=P.map(p=>p.grp+p.name+p.range+p.lo+p.hi+(
     b.onclick=()=>{more.has(g)?more.delete(g):more.add(g);tidy(params());if(!more.has(g))b.scrollIntoView({block:'nearest'})};inn.append(b)}
   tidy(P)}
 // progressive disclosure: hide settings the current choices ignore, fold long groups after their first seven
-function tidy(P){const v=Object.fromEntries(P.map(p=>[p.name,p.val]));
+// defaults come from the design's own script; a row whose value differs is marked and gets a reset button
+let defK='',defV={};const DEF=()=>{const k=name+'\0'+(PRESETS[name]||'').length;if(k!==defK){defK=k;defV=PRESETS[name]?Object.fromEntries(params(PRESETS[name]).map(p=>[p.name,p.val])):{}}return defV};
+function tidy(P){const v=Object.fromEntries(P.map(p=>[p.name,p.val])),D=DEF();
+  for(const r of document.querySelectorAll('.grp .row[data-n]')){const n=r.dataset.n,d=D[n],c=v[n];r.classList.toggle('chg',d!=null&&c!=null&&(isNaN(+d)||isNaN(+c)?String(d)!==String(c):+d!==+c))}
   for(const inn of document.querySelectorAll('.grp[data-g]')){const g=inn.dataset.g;for(const r of inn.querySelectorAll('.row'))r.classList.toggle('off',!relevant(r.dataset.n,v));const vis=[...inn.querySelectorAll(':scope>.row:not(.off)')];
     const long=vis.length>9,all=more.has(g),b=inn.querySelector(':scope>.more');vis.forEach((r,i)=>r.classList.toggle('xtra',long&&!all&&i>=7));
     b.hidden=!long;b.setAttribute('aria-expanded',all);b.textContent=all?'Fewer settings':`More settings (${vis.length-7})`}
