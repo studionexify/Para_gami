@@ -1055,14 +1055,16 @@ const PERF_SHAPE = { circle: ['circle'], rrect: ['cell'], hex: ['poly', 6], star
 function script(spec, base) {
   spec = norm(spec); const js = JSON.stringify(spec), title = '// Pattern design: ' + MODE[spec.mode].label + '. Edit it in the Pattern panel; the line below stores the design.';
   const ps = PERF_SHAPE[spec.style.shape] || PERF_SHAPE.circle, u = spec.underside, st = spec.style;
+  // Rule 2 (no sharp corners on organic designs): every footprint of an Organic mode is rounded by 2.5 mm; other modes follow the board shape (the Generator rounds on organic boards)
+  const rr = MODE[spec.mode].group === 'Organic' ? ', round: 2.5' : '';
   const mk = u.holes
-    ? 'perf(c, { h: base + rise * s.h, shape: ' + JSON.stringify(ps[0]) + (ps[1] ? ', n: ' + ps[1] : '') + ', size: ' + (+st.size || 10) + ', rot: ' + (+st.rot || 0) + ', gap, web: ' + (+u.web || 1.2) + ', minHole: ' + (+u.minHole || 2) + ', group: bands(s.h, colours) });'
-    : 'block(c, { h: base + rise * s.h, top, gap, tilt: s.tilt, group: bands(s.h, colours) });';
+    ? 'perf(c, { h: base + rise * s.h, shape: ' + JSON.stringify(ps[0]) + (ps[1] ? ', n: ' + ps[1] : '') + ', size: ' + (+st.size || 10) + ', rot: ' + (+st.rot || 0) + ', gap' + rr + ', web: ' + (+u.web || 1.2) + ', minHole: ' + (+u.minHole || 2) + ', group: bands(s.h, colours) });'
+    : 'block(c, { h: base + rise * s.h, top, gap' + rr + ', tilt: s.tilt, group: bands(s.h, colours) });';
   const tail = 'const pspec = Object.assign(' + js + ', { seed: pseed });\n' +
     'const pfield = PG.sample(pspec, width, height);\n' +
     '// Rule 1 (fill the board): the Boundary only decides where the marks go; cells outside it stay as plain base blocks, so the whole board outline is covered.\n' +
     'const pin = PG.inBoundary(pspec, width, height);\n' +
-    'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n  if (!pin(c.x, c.y)) { block(c, { h: base, top, gap, group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
+    'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n  if (!pin(c.x, c.y)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
   // Regenerating from an existing pattern script: keep every slider line (and any edits above the loop), rewrite only the stored design and the loop.
   if (typeof base === 'string' && /^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(base) && /^const pspec = /m.test(base)) {
     const head = base.slice(0, base.search(/^const pspec = /m))

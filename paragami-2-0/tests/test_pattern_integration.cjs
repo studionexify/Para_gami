@@ -199,6 +199,13 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
     await page.waitForFunction(() => window.__paragami.data !== window.__prev && !document.getElementById('busy').textContent, null, { timeout: 90000 }); await page.waitForTimeout(300);
     ok(await page.evaluate(n => window.__paragami.data.blocks.length === n, nFull), 'Boundary ' + bt + ' at half scale keeps all ' + nFull + ' cells (board stays filled)');
   }
+  // Rule 2 (no sharp corners on organic designs): every footprint of every Organic mode is rounded (measured sharpest corner stays blunt)
+  for (const id of ['voronoi', 'poisson', 'blobs', 'turing', 'streams', 'wave']) {
+    await page.evaluate(i => { window.__prev = window.__paragami.data; const P = window.__paragami; P.setScript(PG.script(PG.defaults(i), P.code.value)); }, id);
+    await page.waitForFunction(() => window.__paragami.data !== window.__prev && !document.getElementById('busy').textContent, null, { timeout: 90000 }); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => ({ n: window.__paragami.data.blocks.length, sharp: window.__paragami.data.sharp }));
+    ok(r.n > 0 && r.sharp != null && r.sharp >= 120, 'Rule 2: ' + id + ' footprints are rounded (' + r.n + ' blocks, sharpest corner ' + r.sharp + ' deg, need >= 120)');
+  }
   console.log('screenshots: ' + SHOTS); console.log(fails ? 'FAILURES: ' + fails : 'ALL OK');
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });
