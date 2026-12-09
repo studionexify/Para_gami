@@ -79,9 +79,10 @@ def main():
         if m in txt:
             txt = txt[:txt.index(m)]
             break
-    # __keep returns the convex pieces of a cell that lie in the board (a cell may split in two); each one becomes a cell
-    cells_for = ('\n/*PG:end-engine*/\nPG.cellsFor=(spec,w,h)=>{__W=+w;__H=+h;const out=[];for(const c of PG.cells(spec,w,h))for(const p of __keep(c.poly)){'
-                 'const g=__cell(p);g.i=c.i;g.px=c.px;g.py=c.py;if(c.rot!=null)g.rot=c.rot;out.push(g)}return out};')
+    # __keep returns the convex pieces of a cell that lie in the board (a cell may split in two); each one becomes a cell.
+    # Pieces too small to print join a neighbour (__mend, Rule 1), which keeps that neighbour's design data.
+    cells_for = ('\n/*PG:end-engine*/\nPG.cellsFor=(spec,w,h)=>{__W=+w;__H=+h;const P=[],M=[];__SL=[];try{for(const c of PG.cells(spec,w,h))for(const p of __keep(c.poly)){P.push(p);M.push(c)}'
+                 '__mend(P,__SL)}finally{__SL=null}return P.map((p,k)=>{const c=M[k],g=__cell(p);g.i=c.i;g.px=c.px;g.py=c.py;if(c.rot!=null)g.rot=c.rot;return g})};')
     s = s[:a] + txt + P0 + perf + P1 + B1 + eng.rstrip('\n') + cells_for + '\n/*PG:end-cellsFor*/' + s[b:]
 
     # ---- 2. page copy of the engine (same bytes), directly after the engine text ----

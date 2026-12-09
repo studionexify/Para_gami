@@ -909,8 +909,34 @@ function __join(F){const bb=f=>{let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const[x,y]
     const m=a.m.concat(b.m),h=__hull(m.flat()),sum=a.a+b.a,ex=abs(__area(h))-sum,bx=bb(h);
     if(ex<=1e-7*sum+1e-9||ex<=.33*max(bx[2]-bx[0],bx[3]-bx[1])&&near(h,m)){const g=__clean(h);I[i]={h:g,m,a:sum,b:bx};I.splice(j,1);j=i;go=true}}}
   return I.map(x=>x.h)}
+// Rule 1 (fill the board): pieces too small to print (S) join a neighbour in P instead of leaving a gap. A join is taken when the two make one convex
+// shape, or when their hull only adds empty board (it overlaps no other piece and stays inside the outline); the smallest added area wins. A piece wedged
+// between neighbours is split instead: each neighbour takes the part on its own side of the line between it and every other piece. Returns what is left.
+let __SL=null; // while a tiling is cut, __keep puts the pieces it drops here
+function __mend(P,S){const cw=q=>{if(__area(q)>=0)return q;const r=q.slice().reverse();r.src=q.src;return r};for(let j=0;j<P.length;j++)P[j]=cw(P[j]);S=S.map(q=>q&&cw(q));
+  // a half-plane nx*x+ny*y <= c holding k but not o, along an edge of either (they do not overlap); of those, the one keeping most of q
+  const sep=(k,o,q)=>{let best=null,bv=-1;for(const[A,Z,g]of[[k,o,1],[o,k,-1]])for(let i=0;i<A.length;i++){const a=A[i],b=A[(i+1)%A.length],nx=b[1]-a[1],ny=a[0]-b[0],c=nx*a[0]+ny*a[1];
+    if(hypot(nx,ny)>1e-9&&Z.every(v=>nx*v[0]+ny*v[1]>=c-1e-6)){const d=__cut(q,g*nx,g*ny,g*c),v=d.length>=3?abs(__area(d)):0;if(v>bv){bv=v;best=[g*nx,g*ny,g*c]}}}return best};
+  // inside the outline, with __join's tolerance: a straight edge may cross a curve that bends inwards by up to 0.5 mm (corners lie on the outline itself)
+  const __inB=h=>{let t;try{t=__inset(h,.5)}catch(e){return false}return t.length>=3&&inBoard({poly:t})};
+  const ar=q=>abs(__area(q)),bb=q=>{let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const[x,y]of q){x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}return[x0,y0,x1,y1]},
+    tc=(a,b)=>!(a[0]>b[2]+.01||b[0]>a[2]+.01||a[1]>b[3]+.01||b[1]>a[3]+.01),B=P.map(bb),L=S.filter(q=>q&&q.length>=3).sort((a,b)=>ar(b)-ar(a)),left=[],
+    ins=(h,o)=>{let d=o;for(let i=0;i<h.length&&d.length>=3;i++){const a=h[i],b=h[(i+1)%h.length],nx=b[1]-a[1],ny=a[0]-b[0];d=__cut(d,nx,ny,nx*a[0]+ny*a[1])}return d.length>=3?ar(d):0};
+  while(L.length){const q=L.shift(),bq=bb(q);let best=null;
+    for(let j=0;j<P.length;j++){const r=P[j];if(!tc(B[j],bq))continue;const h=__clean(__hull(q.concat(r)));if(h.length<3)continue;const ex=ar(h)-ar(q)-ar(r);
+      if(ex>1e-4*(ar(q)+ar(r))){if(!__inB(h))continue;const bh=bb(h);let hit=0;
+        for(let k=0;k<P.length+L.length&&hit<=1e-3;k++){const o=k<P.length?P[k]:L[k-P.length];if(k!==j&&tc(k<P.length?B[k]:bb(o),bh))hit+=ins(h,o)}if(hit>1e-3)continue}
+      if(!best||ex<best.ex-1e-6||(ex<=best.ex+1e-6&&ar(r)>ar(P[best.j])))best={j,h,ex}}
+    if(best){best.h.src=P[best.j].src;P[best.j]=best.h;B[best.j]=bb(best.h);continue}
+    let took=0;for(let j=0;j<P.length;j++){const r=P[j];if(!tc(B[j],bq))continue;let d=q;const bx=bb(q.concat(r));
+      for(let k=0;k<P.length+L.length&&d.length>=3;k++){if(k===j)continue;const o=k<P.length?P[k]:L[k-P.length];if(!tc(k<P.length?B[k]:bb(o),bx))continue;const g=sep(r,o,d);if(g)d=__cut(d,g[0],g[1],g[2])}
+      d=d.length>=3?__clean(d):[];if(d.length<3||ar(d)<1e-3)continue;const h=__clean(__hull(r.concat(d)));if(h.length<3||!__inB(h))continue;
+      h.src=r.src;P[j]=h;B[j]=bb(h);took+=ar(d)}
+    // nothing took it: a printable piece stays as its own (PG.cellsFor only passes unprintable ones, so its P stays in step with its cells)
+    if(!took&&__big(q)){P.push(q);B.push(bq)}else if(took<ar(q)-1e-3)left.push(q)}
+  return left}
 // which cells a tiling keeps (an array: a cut cell can fall into several pieces)
-function __keep(q){const hw=__W/2,hh=__H/2,e=__BS?__BS.edge:"trim";if(e==="trim")return __trim(q).filter(c=>__big(c));
+function __keep(q){const hw=__W/2,hh=__H/2,e=__BS?__BS.edge:"trim";if(e==="trim"){const f=__trim(q);if(__SL)for(const c of f)if(!__big(c))__SL.push(c);return f.filter(c=>__big(c))}
   if(!q.every(([x,y])=>abs(x)<=hw+1e-6&&abs(y)<=hh+1e-6))return[];
   if(e==="centre"){const[x,y]=__centroid(q);return inBoard(x,y)?[q]:[]}
   return inBoard({poly:q})?[q]:[]}
@@ -967,7 +993,7 @@ function __cell(poly){const src=poly.src;if(__area(poly)<0)poly=poly.slice().rev
 function ngon(n,r,x=0,y=0,deg=0){n=round(n);if(n<3||!(r>0))throw new Error("ngon() needs 3+ sides and a positive radius");const o=deg*PI/180,p=[];for(let k=0;k<n;k++)p.push([x+r*cos(o+k*TAU/n),y+r*sin(o+k*TAU/n)]);return __cell(p)}
 function grid(type,W,H,s,k){W=+W;H=+H;s=+s;if(!(W>0&&H>0&&s>0))throw new Error("grid() needs a positive width, height and cell size");s*=__SCL;
   if(W*H/(s*s)>20000)throw new Error("Too many cells: raise the cell size or shrink the board");
-  __W=W;__H=H;const hw=W/2,hh=H/2,P=[],add=q=>{for(const c of __keep(q))P.push(c)};
+  __W=W;__H=H;__SL=[];const hw=W/2,hh=H/2,P=[],add=q=>{for(const c of __keep(q))P.push(c)};
   const n=ceil(W/s)+2,m=ceil(H/s)+2;
   if(type==="square"){for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const x=i*s,y=j*s,d=s/2;add([[x-d,y-d],[x+d,y-d],[x+d,y+d],[x-d,y+d]])}}
   else if(type==="hex"){const R=s/2,dx=1.5*R,dy=sqrt(3)*R;for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const x=i*dx,y=j*dy+(i&1?dy/2:0),q=[];for(let k=0;k<6;k++)q.push([x+R*cos(k*PI/3),y+R*sin(k*PI/3)]);add(q)}}
@@ -1018,13 +1044,10 @@ function grid(type,W,H,s,k){W=+W;H=+H;s=+s;if(!(W>0&&H>0&&s>0))throw new Error("
       T(Z(0,0),Z(2,0),Z(0,1),l-1);T(Z(2,0),Z(4,0),Z(2,1),l-1);T(Z(0,1),Z(2,1),Z(0,2),l-1);T(Z(2,1),Z(0,1),Z(2,0),l-1)};
     T([-m,-m/2],[m,-m/2],[-m,m/2],d);T([m,m/2],[-m,m/2],[m,-m/2],d)}
   else throw new Error('Unknown tiling "'+type+'": use "square", "hex", "tri", "cairo", "polar", "rect", "voronoi", "sunflower", "penrose", "quad", "hyperbolic", "spiral" or "pinwheel"');
-  if(type!=="voronoi"&&type!=="sunflower"&&__BS){const mn=__BS.min,ar=q=>abs(__area(q)),bb=q=>{let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const[x,y]of q){x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y)}return[x0,y0,x1,y1]},B=P.map(bb);
-    for(let i=0;i<P.length;i++){const q=P[i];if(!q||!q.src||sqrt(ar(q)/ar(q.src))>=mn)continue;let best=-1,bs=0;
-      for(let j=0;j<P.length;j++){const r=P[j];if(j===i||!r||B[j][0]>B[i][2]+.01||B[i][0]>B[j][2]+.01||B[j][1]>B[i][3]+.01||B[i][1]>B[j][3]+.01)continue;
-        const h=__hull(q.concat(r)),sum=ar(q)+ar(r);if(abs(ar(h)-sum)<=1e-4*sum&&sum>bs){best=j;bs=sum}}
-      // shortcut: a piece with no convex-union neighbour is left out, which can leave a small gap at a sharp corner
-      if(best>=0){const m=__clean(__hull(q.concat(P[best])));m.src=P[best].src;P[best]=m;B[best]=bb(m)}P[i]=null}
-    for(let i=P.length-1;i>=0;i--)if(!P[i])P.splice(i,1)}
+  const SL=__SL||[];__SL=null;
+  if(type!=="voronoi"&&type!=="sunflower"){const mn=__BS?__BS.min:0,ar=q=>abs(__area(q)),S=SL.slice(); // pieces under the board's minimum size join a neighbour too
+    for(let i=P.length-1;i>=0;i--){const q=P[i];if(q&&q.src&&sqrt(ar(q)/ar(q.src))<mn){S.push(q);P.splice(i,1)}}
+    __mend(P,S)}
   // number rows top to bottom, left to right; a row is every cell within 0.45 cell of the row's highest centre
   const C=P.map(q=>__cell(q)).sort((a,b)=>b.y-a.y),out=[];let row=[],y0=0;for(const c of C){if(row.length&&y0-c.y>s*.45){out.push(...row.sort((a,b)=>a.x-b.x));row=[]}if(!row.length)y0=c.y;row.push(c)}return out.concat(row.sort((a,b)=>a.x-b.x))}
 // photo(x, y): brightness 0 (dark) … 1 (light) of the loaded photo at board point x, y (mm); the photo covers the board. With no photo, a soft built-in gradient.
@@ -1800,6 +1823,11 @@ function areaCentroid(P) {
   if (abs(a) < 1e-12) { let sx = 0, sy = 0; for (let i = 0; i < n; i++) { sx += P[2 * i]; sy += P[2 * i + 1]; } return [n ? sx / n : 0, n ? sy / n : 0, 0]; }
   return [cx / (3 * a), cy / (3 * a), a / 2];
 }
+function inrF(F) { // distance from the centroid to the nearest edge of a flat convex polygon (the Generator keeps cells where it is >= 2.5 mm)
+  const [x, y] = areaCentroid(F); let m = Infinity;
+  for (let i = 0; i < F.length; i += 2) { const ax = F[i], ay = F[i + 1], bx = F[(i + 2) % F.length], by = F[(i + 3) % F.length], l = hypot(bx - ax, by - ay) || 1; m = min(m, abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / l); }
+  return m;
+}
 function pointInPoly(pts, x, y) { // pts [[x,y]..] any orientation
   let ins = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -2451,7 +2479,7 @@ til('tri', 'Triangular grid', [SZ(8, 200, 40, 'Triangle edge'), ANG], (P, c) => 
 function ringMesh(c, rad, n, twist, centre) { // quads (k,i)-(k,i+1)-(k+1,i+1)-(k+1,i) share vertices exactly, so the mesh tiles the plane without gaps
   const out = [], V = (k, i) => { const r = rad(k), a = TAU * (i + twist * k) / n; return [r * cos(a), r * sin(a)]; };
   const cell = (k, i) => { const F = []; for (const v of [V(k, i), V(k, i + 1), V(k + 1, i + 1), V(k + 1, i)]) { const l = F.length; if (l && abs(F[l - 2] - v[0]) < 1e-9 && abs(F[l - 1] - v[1]) < 1e-9) continue; F.push(v[0], v[1]); } return F; };
-  const inr = F => { const [x, y] = areaCentroid(F); let m = Infinity; for (let i = 0; i < F.length; i += 2) { const ax = F[i], ay = F[i + 1], bx = F[(i + 2) % F.length], by = F[(i + 3) % F.length], l = hypot(bx - ax, by - ay) || 1; m = min(m, abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / l); } return m; };
+  const inr = inrF;
   // Rule 1: inner rings too thin to print (the Generator drops cells with inradius < 2.5 mm) join the centre disc instead of leaving a hole,
   // while going outward still thickens them (a ring spacing too small everywhere is left alone)
   let k0 = 0; while (k0 < 400 && rad(k0 + 1) < c.rad && inr(cell(k0, 0)) < 2.6 && inr(cell(k0 + 1, 0)) > inr(cell(k0, 0)) * 1.01) k0++;
@@ -2616,9 +2644,20 @@ function cells(spec, W, H) {
     pts = genPoints(spec, P, W, H, wo, m);
   }
   if (pts.length > MAXC) { clamped = true; const k = pts.length / MAXC; const q = []; for (let i = 0; i < MAXC; i++) q.push(pts[floor(i * k)]); pts = q; }
+  let vor = null; // Rule 1: an edge sliver (a seeded cell on the edge, too thin to print) gives up its seed, so its neighbours grow into its place instead of leaving a gap
+  const onEdge = F => { for (let i = 0; i < F.length; i += 2) if (outsideDist(wo.win, F[i], F[i + 1]) > -1e-6) return true; return false; };
+  if (!TIL[spec.mode]) for (let pass = 0; pass < 2; pass++) {
+    const v = voronoi(pts.map(p => p.x), pts.map(p => p.y), wo.win);
+    if (!pass) { // only where the design's own cells are printable: a design denser than that keeps its edge as it is
+      const r = []; for (const F of v.polys) if (F && F.length >= 6 && !onEdge(F)) r.push(inrF(F)); r.sort((a, b) => a - b);
+      if (!r.length || r[r.length >> 1] < 3) { vor = v; break; }
+    }
+    const keep = pts.filter((p, i) => { const F = v.polys[i]; return !F || F.length < 6 || areaCentroid(F)[2] <= 0.05 || !onEdge(F) || inrF(F) >= 2.6; });
+    if (keep.length === pts.length || !keep.length) { vor = v; break; } pts = keep;
+  }
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y), half = min(W, H) / 2, til = !!TIL[spec.mode], out = [];
   let polys, nbs;
-  if (til) polys = pts.map(p => p.f); else { const v = voronoi(xs, ys, wo.win); polys = v.polys; nbs = v.nbs; }
+  if (til) polys = pts.map(p => p.f); else { const v = vor || voronoi(xs, ys, wo.win); polys = v.polys; nbs = v.nbs; }
   const MP = wo.method === 'area' && !wo.none && !til ? markPoly(spec.style) : null, remap = new Int32Array(pts.length).fill(-1), fl = [];
   for (let i = 0; i < pts.length; i++) {
     const F = polys[i]; if (!F || F.length < 6) continue;
@@ -2850,7 +2889,7 @@ return {
 };
 })();
 /*PG:end-engine*/
-PG.cellsFor=(spec,w,h)=>{__W=+w;__H=+h;const out=[];for(const c of PG.cells(spec,w,h))for(const p of __keep(c.poly)){const g=__cell(p);g.i=c.i;g.px=c.px;g.py=c.py;if(c.rot!=null)g.rot=c.rot;out.push(g)}return out};
+PG.cellsFor=(spec,w,h)=>{__W=+w;__H=+h;const P=[],M=[];__SL=[];try{for(const c of PG.cells(spec,w,h))for(const p of __keep(c.poly)){P.push(p);M.push(c)}__mend(P,__SL)}finally{__SL=null}return P.map((p,k)=>{const c=M[k],g=__cell(p);g.i=c.i;g.px=c.px;g.py=c.py;if(c.rot!=null)g.rot=c.rot;return g})};
 /*PG:end-cellsFor*/</script>
 <script id="pg-engine">/*PG:begin-engine*/
 /* Paragami pattern engine (life-2). Pure, dependency-free, deterministic (seeded RNG only).
@@ -2926,6 +2965,11 @@ function areaCentroid(P) {
   }
   if (abs(a) < 1e-12) { let sx = 0, sy = 0; for (let i = 0; i < n; i++) { sx += P[2 * i]; sy += P[2 * i + 1]; } return [n ? sx / n : 0, n ? sy / n : 0, 0]; }
   return [cx / (3 * a), cy / (3 * a), a / 2];
+}
+function inrF(F) { // distance from the centroid to the nearest edge of a flat convex polygon (the Generator keeps cells where it is >= 2.5 mm)
+  const [x, y] = areaCentroid(F); let m = Infinity;
+  for (let i = 0; i < F.length; i += 2) { const ax = F[i], ay = F[i + 1], bx = F[(i + 2) % F.length], by = F[(i + 3) % F.length], l = hypot(bx - ax, by - ay) || 1; m = min(m, abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / l); }
+  return m;
 }
 function pointInPoly(pts, x, y) { // pts [[x,y]..] any orientation
   let ins = false;
@@ -3578,7 +3622,7 @@ til('tri', 'Triangular grid', [SZ(8, 200, 40, 'Triangle edge'), ANG], (P, c) => 
 function ringMesh(c, rad, n, twist, centre) { // quads (k,i)-(k,i+1)-(k+1,i+1)-(k+1,i) share vertices exactly, so the mesh tiles the plane without gaps
   const out = [], V = (k, i) => { const r = rad(k), a = TAU * (i + twist * k) / n; return [r * cos(a), r * sin(a)]; };
   const cell = (k, i) => { const F = []; for (const v of [V(k, i), V(k, i + 1), V(k + 1, i + 1), V(k + 1, i)]) { const l = F.length; if (l && abs(F[l - 2] - v[0]) < 1e-9 && abs(F[l - 1] - v[1]) < 1e-9) continue; F.push(v[0], v[1]); } return F; };
-  const inr = F => { const [x, y] = areaCentroid(F); let m = Infinity; for (let i = 0; i < F.length; i += 2) { const ax = F[i], ay = F[i + 1], bx = F[(i + 2) % F.length], by = F[(i + 3) % F.length], l = hypot(bx - ax, by - ay) || 1; m = min(m, abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / l); } return m; };
+  const inr = inrF;
   // Rule 1: inner rings too thin to print (the Generator drops cells with inradius < 2.5 mm) join the centre disc instead of leaving a hole,
   // while going outward still thickens them (a ring spacing too small everywhere is left alone)
   let k0 = 0; while (k0 < 400 && rad(k0 + 1) < c.rad && inr(cell(k0, 0)) < 2.6 && inr(cell(k0 + 1, 0)) > inr(cell(k0, 0)) * 1.01) k0++;
@@ -3743,9 +3787,20 @@ function cells(spec, W, H) {
     pts = genPoints(spec, P, W, H, wo, m);
   }
   if (pts.length > MAXC) { clamped = true; const k = pts.length / MAXC; const q = []; for (let i = 0; i < MAXC; i++) q.push(pts[floor(i * k)]); pts = q; }
+  let vor = null; // Rule 1: an edge sliver (a seeded cell on the edge, too thin to print) gives up its seed, so its neighbours grow into its place instead of leaving a gap
+  const onEdge = F => { for (let i = 0; i < F.length; i += 2) if (outsideDist(wo.win, F[i], F[i + 1]) > -1e-6) return true; return false; };
+  if (!TIL[spec.mode]) for (let pass = 0; pass < 2; pass++) {
+    const v = voronoi(pts.map(p => p.x), pts.map(p => p.y), wo.win);
+    if (!pass) { // only where the design's own cells are printable: a design denser than that keeps its edge as it is
+      const r = []; for (const F of v.polys) if (F && F.length >= 6 && !onEdge(F)) r.push(inrF(F)); r.sort((a, b) => a - b);
+      if (!r.length || r[r.length >> 1] < 3) { vor = v; break; }
+    }
+    const keep = pts.filter((p, i) => { const F = v.polys[i]; return !F || F.length < 6 || areaCentroid(F)[2] <= 0.05 || !onEdge(F) || inrF(F) >= 2.6; });
+    if (keep.length === pts.length || !keep.length) { vor = v; break; } pts = keep;
+  }
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y), half = min(W, H) / 2, til = !!TIL[spec.mode], out = [];
   let polys, nbs;
-  if (til) polys = pts.map(p => p.f); else { const v = voronoi(xs, ys, wo.win); polys = v.polys; nbs = v.nbs; }
+  if (til) polys = pts.map(p => p.f); else { const v = vor || voronoi(xs, ys, wo.win); polys = v.polys; nbs = v.nbs; }
   const MP = wo.method === 'area' && !wo.none && !til ? markPoly(spec.style) : null, remap = new Int32Array(pts.length).fill(-1), fl = [];
   for (let i = 0; i < pts.length; i++) {
     const F = polys[i]; if (!F || F.length < 6) continue;

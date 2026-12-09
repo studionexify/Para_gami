@@ -232,6 +232,16 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
     if (q.sharp < worst[0]) worst = [q.sharp, id];
   }
   ok(worst[0] >= 120, 'Rule 2: all ' + ids.length + ' modes rounded; sharpest corner ' + worst[0] + ' deg (' + worst[1] + ')');
+  // Rule 1 (fill the board): edge slivers join a neighbour or give up their seed, so the pieces cover the outline (ref: sampled inBoard area, ~99.96 % on a circle)
+  const cov = async src => {
+    await page.evaluate(t => window.__paragami.setScript(t), 'let width = 300; let height = 300;\n' + src + '\nlet n = 0, a = 0; for (const c of C) { const p = c.poly; let s = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; s += p[i][0] * q[1] - q[0] * p[i][1]; } a += Math.abs(s) / 2; n++; }\nlet ref = 0; for (let x = -149.875; x < 150; x += 0.25) for (let y = -149.875; y < 150; y += 0.25) if (inBoard(x, y)) ref += 0.0625;\nthrow new Error(\'COV \' + (a / ref * 100).toFixed(3));');
+    await page.waitForTimeout(150); await page.waitForFunction(() => !document.getElementById('busy').textContent, null, { timeout: 90000 }); await page.waitForTimeout(100);
+    const m = (await page.textContent('#err')).match(/COV ([\d.]+)/); return m ? +m[1] : -1;
+  };
+  for (const [b, src, min] of [['rectangle', "const C = grid('hex', width, height, 24);", 99.99], ['circle', "const C = grid('hex', width, height, 24);", 99.9], ['heart', "const C = grid('quad', width, height, 24);", 99.5],
+    ['rectangle', "const C = PG.cellsFor(PG.defaults('rhombille'), width, height);", 99.99], ['circle', "const C = PG.cellsFor(PG.defaults('rhombille'), width, height);", 99.9], ['circle', "const C = PG.cellsFor(PG.defaults('turing'), width, height);", 99.9], ['heart', "const C = PG.cellsFor(PG.defaults('blobs'), width, height);", 99.5]]) {
+    const c = await cov("board('" + b + "');\n" + src); ok(c >= min, 'Rule 1: ' + src.match(/'(\w+)'/)[1] + ' on ' + b + ' covers ' + c + ' % of the board (need >= ' + min + ')');
+  }
   console.log('screenshots: ' + SHOTS); console.log(fails ? 'FAILURES: ' + fails : 'ALL OK');
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -72,6 +72,11 @@ function areaCentroid(P) {
   if (abs(a) < 1e-12) { let sx = 0, sy = 0; for (let i = 0; i < n; i++) { sx += P[2 * i]; sy += P[2 * i + 1]; } return [n ? sx / n : 0, n ? sy / n : 0, 0]; }
   return [cx / (3 * a), cy / (3 * a), a / 2];
 }
+function inrF(F) { // distance from the centroid to the nearest edge of a flat convex polygon (the Generator keeps cells where it is >= 2.5 mm)
+  const [x, y] = areaCentroid(F); let m = Infinity;
+  for (let i = 0; i < F.length; i += 2) { const ax = F[i], ay = F[i + 1], bx = F[(i + 2) % F.length], by = F[(i + 3) % F.length], l = hypot(bx - ax, by - ay) || 1; m = min(m, abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / l); }
+  return m;
+}
 function pointInPoly(pts, x, y) { // pts [[x,y]..] any orientation
   let ins = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -723,7 +728,7 @@ til('tri', 'Triangular grid', [SZ(8, 200, 40, 'Triangle edge'), ANG], (P, c) => 
 function ringMesh(c, rad, n, twist, centre) { // quads (k,i)-(k,i+1)-(k+1,i+1)-(k+1,i) share vertices exactly, so the mesh tiles the plane without gaps
   const out = [], V = (k, i) => { const r = rad(k), a = TAU * (i + twist * k) / n; return [r * cos(a), r * sin(a)]; };
   const cell = (k, i) => { const F = []; for (const v of [V(k, i), V(k, i + 1), V(k + 1, i + 1), V(k + 1, i)]) { const l = F.length; if (l && abs(F[l - 2] - v[0]) < 1e-9 && abs(F[l - 1] - v[1]) < 1e-9) continue; F.push(v[0], v[1]); } return F; };
-  const inr = F => { const [x, y] = areaCentroid(F); let m = Infinity; for (let i = 0; i < F.length; i += 2) { const ax = F[i], ay = F[i + 1], bx = F[(i + 2) % F.length], by = F[(i + 3) % F.length], l = hypot(bx - ax, by - ay) || 1; m = min(m, abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / l); } return m; };
+  const inr = inrF;
   // Rule 1: inner rings too thin to print (the Generator drops cells with inradius < 2.5 mm) join the centre disc instead of leaving a hole,
   // while going outward still thickens them (a ring spacing too small everywhere is left alone)
   let k0 = 0; while (k0 < 400 && rad(k0 + 1) < c.rad && inr(cell(k0, 0)) < 2.6 && inr(cell(k0 + 1, 0)) > inr(cell(k0, 0)) * 1.01) k0++;
@@ -888,9 +893,20 @@ function cells(spec, W, H) {
     pts = genPoints(spec, P, W, H, wo, m);
   }
   if (pts.length > MAXC) { clamped = true; const k = pts.length / MAXC; const q = []; for (let i = 0; i < MAXC; i++) q.push(pts[floor(i * k)]); pts = q; }
+  let vor = null; // Rule 1: an edge sliver (a seeded cell on the edge, too thin to print) gives up its seed, so its neighbours grow into its place instead of leaving a gap
+  const onEdge = F => { for (let i = 0; i < F.length; i += 2) if (outsideDist(wo.win, F[i], F[i + 1]) > -1e-6) return true; return false; };
+  if (!TIL[spec.mode]) for (let pass = 0; pass < 2; pass++) {
+    const v = voronoi(pts.map(p => p.x), pts.map(p => p.y), wo.win);
+    if (!pass) { // only where the design's own cells are printable: a design denser than that keeps its edge as it is
+      const r = []; for (const F of v.polys) if (F && F.length >= 6 && !onEdge(F)) r.push(inrF(F)); r.sort((a, b) => a - b);
+      if (!r.length || r[r.length >> 1] < 3) { vor = v; break; }
+    }
+    const keep = pts.filter((p, i) => { const F = v.polys[i]; return !F || F.length < 6 || areaCentroid(F)[2] <= 0.05 || !onEdge(F) || inrF(F) >= 2.6; });
+    if (keep.length === pts.length || !keep.length) { vor = v; break; } pts = keep;
+  }
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y), half = min(W, H) / 2, til = !!TIL[spec.mode], out = [];
   let polys, nbs;
-  if (til) polys = pts.map(p => p.f); else { const v = voronoi(xs, ys, wo.win); polys = v.polys; nbs = v.nbs; }
+  if (til) polys = pts.map(p => p.f); else { const v = vor || voronoi(xs, ys, wo.win); polys = v.polys; nbs = v.nbs; }
   const MP = wo.method === 'area' && !wo.none && !til ? markPoly(spec.style) : null, remap = new Int32Array(pts.length).fill(-1), fl = [];
   for (let i = 0; i < pts.length; i++) {
     const F = polys[i]; if (!F || F.length < 6) continue;
