@@ -1089,7 +1089,7 @@ function script(spec, base, add) {
     'const pin = PG.inBoundary(pspec, width, height);\n' +
     (taken ? '// the design above keeps its pieces: pattern cells that would overlap one are left out\nconst ptaken = PG.taken();\n' : '') +
     'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n' + (taken ? '  if (ptaken(c)) continue;\n' : '') +
-    '  if (!pin(c)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n// @pattern end\n';
+    '  if (!pin(c)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n' + (taken ? '}\n' : '') + '// @pattern end\n';
   // Regenerating from an existing pattern script: keep every line above the pattern block (slider lines, the design it was added to) and every line
   // after it (work added later), rewrite only the stored design and the block. Scripts saved before the end line end the block at its closing brace.
   if (typeof base === 'string' && /^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(base) && /^const pspec = /m.test(base)) {
@@ -1109,7 +1109,7 @@ function script(spec, base, add) {
   // Adding a pattern to a design (add = its script): the design stays byte for byte, the pattern block goes after it and declares only the sliders the design lacks
   if (typeof add === 'string') {
     const has = k => new RegExp('^[ \\t]*(?:let|const|var)[ \\t]+' + k + '\\b', 'm').test(add);
-    return add.replace(/\s*$/, '\n\n') + title + '\n// @pattern ' + js + '\n' + sliders(has) + tail(true);
+    return add.replace(/\s*$/, '\n\n') + title + '\n// @pattern ' + js + '\n' + sliders(has) + '{ // the pattern block has its own scope, so its names (pin, pfield, ...) never clash with the design\'s\n' + tail(true);
   }
   const header = typeof base === 'string' ? base.replace(/\s*$/, '\n') + sliders(k => k === 'width' || k === 'height') : sliders(() => false);
   return title + '\n// @pattern ' + js + '\n' + header + tail(false);

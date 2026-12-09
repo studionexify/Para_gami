@@ -625,13 +625,15 @@ const ptaken = PG.taken();
 const s = pfield.at(c);
 `+R+`
 }
-// @pattern end
+`+(ct?`}
+`:"")+`// @pattern end
 `;if(typeof c=="string"&&/^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(c)&&/^const pspec = /m.test(c)){const ct=c.search(/^const pspec = /m),it=c.slice(ct),dt=/^\/\/[ \t]*@pattern end[^\n]*\n?/m.exec(it)||/^}[ \t]*\n?/m.exec(it);return c.slice(0,ct).replace(/^[ \t]*\/\/[ \t]*@pattern[ \t].*$/m,()=>"// @pattern "+g).replace(/^\/\/ Pattern design:.*$/m,()=>d).replace(/^(let[ \t]+pseed[ \t]*=[ \t]*)-?\d+/m,(St,st)=>st+t.seed)+I(/^const ptaken = PG\.taken\(\)/m.test(it))+(dt?it.slice(dt.index+dt[0].length):"")}const G=c&&typeof c=="object"?c:{},B=(ct,it)=>G[ct]!=null?G[ct]:it,U=[["Board",[["width","let width  = "+B("width",300)+";  // [200:10:1200] Artwork width (mm)"],["height","let height = "+B("height",300)+";  // [200:10:1200] Artwork height (mm)"]]],["Blocks",[["gap","let gap    = "+B("gap",1)+";    // [0:0.1:4] Block gap (mm)"],["base","let base   = "+B("base",8)+";    // [2:1:60] Rim / base height (mm)"],["rise","let rise   = "+B("rise",60)+";   // [0:1:160] Height range (mm)"],["top","let top    = "+B("top",.85)+"; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)"]]],["Colour",[["colours","let colours = "+B("colours",4)+";   // [1:1:6] Colour groups"]]],["Pattern",[["pseed","let pseed  = "+t.seed+";    // [1:1:999] Pattern seed"]]]],W=ct=>U.map(it=>{const dt=it[1].filter(Ot=>!ct(Ot[0]));return dt.length?"/* ["+it[0]+`] */
 `+dt.map(Ot=>Ot[1]+`
 `).join(""):""}).join("");if(typeof s=="string"){const ct=it=>new RegExp("^[ \\t]*(?:let|const|var)[ \\t]+"+it+"\\b","m").test(s);return s.replace(/\s*$/,`
 `)+d+`
 // @pattern `+g+`
-`+W(ct)+I(!0)}const ft=typeof c=="string"?c.replace(/\s*$/,`
+`+W(ct)+`{ // the pattern block has its own scope, so its names (pin, pfield, ...) never clash with the design's
+`+I(!0)}const ft=typeof c=="string"?c.replace(/\s*$/,`
 `)+W(ct=>ct==="width"||ct==="height"):W(()=>!1);return d+`
 // @pattern `+g+`
 `+ft+I(!1)}function Ye(t){if(typeof t!="string")return null;const c=/^[ \t]*\/\/[ \t]*@pattern[ \t]+(\{.*\})[ \t]*$/m.exec(t);if(!c)return null;let s;try{s=JSON.parse(c[1])}catch{return null}if(!s||typeof s!="object"||s.v!==1||!$t[s.mode])return null;const g=/^[ \t]*let[ \t]+pseed[ \t]*=[ \t]*(-?\d+)/m.exec(t);return g&&(s.seed=+g[1]),ee(s)}return{version:1,MAXCELLS:M,MODES:ue,defaults:Re,points:ht,cells:Tt,field:de,gradient:oe,sample:Xe,stats:Me,script:He,parse:Ye,inBoundary:(t,c,s)=>{t=ee(t);const g=A(t,c,s),d=!!be[t.mode],y=at(t.style),x=ot(t.style),L=(S,R,I)=>g.custom?lt(g.custom,S,R):V(g.win,S,R)<=(I||0);return(S,R)=>{if(g.none)return!0;if(typeof S!="object")return L(S,R);const I=d||S.px==null?S.x:S.px,G=d||S.py==null?S.y:S.py,B=S.poly||[];return g.method==="area"?d?B.every(U=>L(U[0],U[1])):bt(g,c,s,y,I,G,(+t.style.rot||0)+(S.rot||0)):g.method==="clip"?d?L(I,G)||B.some(U=>L(U[0],U[1])):L(I,G,g.custom?0:x):L(I,G)}},fillSpec:t=>Object.assign({},ee(t),{boundary:{type:"none",method:"center",scale:1,offset:0,offx:0,offy:0}}),cellsFor:(t,c,s)=>Tt(t,c,s),util:{norm:ee,noise:(t,c,s)=>Z(t,c,s),fbm:$,mulberry32:E,crPoly:ut,voronoi:xt}}})();PG.cellsFor=(n,e,i)=>{__W=+e,__H=+i;const o=[],u=[];__SL=[];try{for(const l of PG.cells(n,e,i))for(const f of __keep(l.poly))o.push(f),u.push(l);__mend(o,__SL)}finally{__SL=null}return o.map((l,f)=>{const p=u[f],h=__cell(l);return h.i=p.i,h.px=p.px,h.py=p.py,p.rot!=null&&(h.rot=p.rot),h})},PG.taken=()=>{const n=[];for(const o of __out){const u=o.V,l=[];for(let a=0;a<u.length;a+=3)l.push([u[a],u[a+1]]);const f=__hull(l);if(f.length<3)continue;let p=1/0,h=1/0,b=-1/0,k=-1/0;for(const a of f)p=min(p,a[0]),b=max(b,a[0]),h=min(h,a[1]),k=max(k,a[1]);n.push([f,p,h,b,k])}const e=(o,u,l)=>{let f=1/0,p=-1/0;for(const h of o){const b=u*h[0]+l*h[1];f=min(f,b),p=max(p,b)}return[f,p]},i=(o,u)=>{for(const l of[o,u])for(let f=0;f<l.length;f++){const p=l[f],h=l[(f+1)%l.length],b=hypot(h[0]-p[0],h[1]-p[1]);if(b<1e-9)continue;const k=(h[1]-p[1])/b,a=(p[0]-h[0])/b,w=e(o,k,a),j=e(u,k,a);if(w[1]<=j[0]+.05||j[1]<=w[0]+.05)return!0}return!1};return o=>{const u=o.poly||o;let l=1/0,f=1/0,p=-1/0,h=-1/0;for(const b of u)l=min(l,b[0]),p=max(p,b[0]),f=min(f,b[1]),h=max(h,b[1]);return n.some(b=>b[1]<p-.05&&b[3]>l+.05&&b[2]<h-.05&&b[4]>f+.05&&!i(u,b[0]))}};</script>
@@ -1705,7 +1707,7 @@ const tail = taken => 'const pspec = Object.assign(' + js + ', { seed: pseed });
 'const pin = PG.inBoundary(pspec, width, height);\n' +
 (taken ? '// the design above keeps its pieces: pattern cells that would overlap one are left out\nconst ptaken = PG.taken();\n' : '') +
 'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n' + (taken ? '  if (ptaken(c)) continue;\n' : '') +
-'  if (!pin(c)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n// @pattern end\n';
+'  if (!pin(c)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n' + (taken ? '}\n' : '') + '// @pattern end\n';
 // Regenerating from an existing pattern script: keep every line above the pattern block (slider lines, the design it was added to) and every line
 // after it (work added later), rewrite only the stored design and the block. Scripts saved before the end line end the block at its closing brace.
 if (typeof base === 'string' && /^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(base) && /^const pspec = /m.test(base)) {
@@ -1725,7 +1727,7 @@ const sliders = skip => G.map(g => { const l = g[1].filter(q => !skip(q[0])); re
 // Adding a pattern to a design (add = its script): the design stays byte for byte, the pattern block goes after it and declares only the sliders the design lacks
 if (typeof add === 'string') {
 const has = k => new RegExp('^[ \\t]*(?:let|const|var)[ \\t]+' + k + '\\b', 'm').test(add);
-return add.replace(/\s*$/, '\n\n') + title + '\n// @pattern ' + js + '\n' + sliders(has) + tail(true);
+return add.replace(/\s*$/, '\n\n') + title + '\n// @pattern ' + js + '\n' + sliders(has) + '{ // the pattern block has its own scope, so its names (pin, pfield, ...) never clash with the design\'s\n' + tail(true);
 }
 const header = typeof base === 'string' ? base.replace(/\s*$/, '\n') + sliders(k => k === 'width' || k === 'height') : sliders(() => false);
 return title + '\n// @pattern ' + js + '\n' + header + tail(false);
