@@ -2450,8 +2450,13 @@ til('tri', 'Triangular grid', [SZ(8, 200, 40, 'Triangle edge'), ANG], (P, c) => 
 });
 function ringMesh(c, rad, n, twist, centre) { // quads (k,i)-(k,i+1)-(k+1,i+1)-(k+1,i) share vertices exactly, so the mesh tiles the plane without gaps
   const out = [], V = (k, i) => { const r = rad(k), a = TAU * (i + twist * k) / n; return [r * cos(a), r * sin(a)]; };
-  if (rad(0) > 0) { const F = []; for (let i = 0; i < n; i++) F.push(...V(0, i)); out.push(F); } // centre disc
-  for (let k = 0; k < 400 && rad(k) < c.rad / cos(PI / n) * 1.001; k++) for (let i = 0; i < n; i++) {
+  const cell = (k, i) => { const F = []; for (const v of [V(k, i), V(k, i + 1), V(k + 1, i + 1), V(k + 1, i)]) { const l = F.length; if (l && abs(F[l - 2] - v[0]) < 1e-9 && abs(F[l - 1] - v[1]) < 1e-9) continue; F.push(v[0], v[1]); } return F; };
+  const inr = F => { const [x, y] = areaCentroid(F); let m = Infinity; for (let i = 0; i < F.length; i += 2) { const ax = F[i], ay = F[i + 1], bx = F[(i + 2) % F.length], by = F[(i + 3) % F.length], l = hypot(bx - ax, by - ay) || 1; m = min(m, abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / l); } return m; };
+  // Rule 1: inner rings too thin to print (the Generator drops cells with inradius < 2.5 mm) join the centre disc instead of leaving a hole,
+  // while going outward still thickens them (a ring spacing too small everywhere is left alone)
+  let k0 = 0; while (k0 < 400 && rad(k0 + 1) < c.rad && inr(cell(k0, 0)) < 2.6 && inr(cell(k0 + 1, 0)) > inr(cell(k0, 0)) * 1.01) k0++;
+  if (rad(k0) > 0) { const F = []; for (let i = 0; i < n; i++) F.push(...V(k0, i)); out.push(F); } // centre disc
+  for (let k = k0; k < 400 && rad(k) < c.rad / cos(PI / n) * 1.001; k++) for (let i = 0; i < n; i++) {
     const q = [V(k, i), V(k, i + 1), V(k + 1, i + 1), V(k + 1, i)], F = [];
     for (const v of q) { const l = F.length; if (l && abs(F[l - 2] - v[0]) < 1e-9 && abs(F[l - 1] - v[1]) < 1e-9) continue; F.push(v[0], v[1]); }
     if (F.length >= 6) out.push(F);
@@ -3572,8 +3577,13 @@ til('tri', 'Triangular grid', [SZ(8, 200, 40, 'Triangle edge'), ANG], (P, c) => 
 });
 function ringMesh(c, rad, n, twist, centre) { // quads (k,i)-(k,i+1)-(k+1,i+1)-(k+1,i) share vertices exactly, so the mesh tiles the plane without gaps
   const out = [], V = (k, i) => { const r = rad(k), a = TAU * (i + twist * k) / n; return [r * cos(a), r * sin(a)]; };
-  if (rad(0) > 0) { const F = []; for (let i = 0; i < n; i++) F.push(...V(0, i)); out.push(F); } // centre disc
-  for (let k = 0; k < 400 && rad(k) < c.rad / cos(PI / n) * 1.001; k++) for (let i = 0; i < n; i++) {
+  const cell = (k, i) => { const F = []; for (const v of [V(k, i), V(k, i + 1), V(k + 1, i + 1), V(k + 1, i)]) { const l = F.length; if (l && abs(F[l - 2] - v[0]) < 1e-9 && abs(F[l - 1] - v[1]) < 1e-9) continue; F.push(v[0], v[1]); } return F; };
+  const inr = F => { const [x, y] = areaCentroid(F); let m = Infinity; for (let i = 0; i < F.length; i += 2) { const ax = F[i], ay = F[i + 1], bx = F[(i + 2) % F.length], by = F[(i + 3) % F.length], l = hypot(bx - ax, by - ay) || 1; m = min(m, abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / l); } return m; };
+  // Rule 1: inner rings too thin to print (the Generator drops cells with inradius < 2.5 mm) join the centre disc instead of leaving a hole,
+  // while going outward still thickens them (a ring spacing too small everywhere is left alone)
+  let k0 = 0; while (k0 < 400 && rad(k0 + 1) < c.rad && inr(cell(k0, 0)) < 2.6 && inr(cell(k0 + 1, 0)) > inr(cell(k0, 0)) * 1.01) k0++;
+  if (rad(k0) > 0) { const F = []; for (let i = 0; i < n; i++) F.push(...V(k0, i)); out.push(F); } // centre disc
+  for (let k = k0; k < 400 && rad(k) < c.rad / cos(PI / n) * 1.001; k++) for (let i = 0; i < n; i++) {
     const q = [V(k, i), V(k, i + 1), V(k + 1, i + 1), V(k + 1, i)], F = [];
     for (const v of q) { const l = F.length; if (l && abs(F[l - 2] - v[0]) < 1e-9 && abs(F[l - 1] - v[1]) < 1e-9) continue; F.push(v[0], v[1]); }
     if (F.length >= 6) out.push(F);

@@ -330,5 +330,14 @@ t('sample().at() trusts .i for trimmed cells whose centroid moved', () => {
 
 console.log('\nmode           group       points on 500x500');
 for (const [id, g, n] of table) console.log(id.padEnd(14) + g.padEnd(12) + n);
+// Rule 1: ring tilings leave no cell too thin to print (inradius < 2.5 mm, which the Generator drops) inside the board; the centre disc takes them
+t('ring tilings: no thin interior cells (Log spiral centre, Polar bricks)', () => {
+  const inr = (P, x, y) => { let m = 1e9; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey) || 1; m = Math.min(m, Math.abs((x - a[0]) * ey - (y - a[1]) * ex) / l); } return m; };
+  for (const [id, p] of [['logspiral', {}], ['logspiral', { r0: 3, growth: 1.1, segments: 48 }], ['polarbrick', {}], ['polarbrick', { ring: 6, segments: 48 }]]) {
+    const sp = PG.defaults(id); Object.assign(sp.p, p);
+    const thin = PG.cellsFor(sp, 300, 300).filter(c => inr(c.poly, c.x, c.y) < 2.5 && Math.min(150 - Math.abs(c.x), 150 - Math.abs(c.y)) >= 8).length;
+    assert.strictEqual(thin, 0, id + ' ' + JSON.stringify(p) + ': ' + thin + ' thin interior cells');
+  }
+});
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);
