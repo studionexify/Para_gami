@@ -83,6 +83,16 @@ def main():
     # Pieces too small to print join a neighbour (__mend, Rule 1), which keeps that neighbour's design data.
     cells_for = ('\n/*PG:end-engine*/\nPG.cellsFor=(spec,w,h)=>{__W=+w;__H=+h;const P=[],M=[];__SL=[];try{for(const c of PG.cells(spec,w,h))for(const p of __keep(c.poly)){P.push(p);M.push(c)}'
                  '__mend(P,__SL)}finally{__SL=null}return P.map((p,k)=>{const c=M[k],g=__cell(p);g.i=c.i;g.px=c.px;g.py=c.py;if(c.rot!=null)g.rot=c.rot;return g})};')
+    # PG.taken(): a predicate on cells, true where a cell overlaps (by more than 0.05 mm) the plan-view hull of a piece built so far. A pattern added to
+    # a design calls it before its loop, so the design keeps its pieces and the pattern fills only the free board (no two pieces in one place).
+    # shortcut: every cell is tested against every piece (bounding boxes first); add a grid when designs pass a few thousand pieces.
+    cells_for += ('PG.taken=()=>{const H=[];for(const o of __out){const V=o.V,P=[];for(let i=0;i<V.length;i+=3)P.push([V[i],V[i+1]]);const h=__hull(P);if(h.length<3)continue;'
+                  'let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;for(const q of h){x0=min(x0,q[0]);x1=max(x1,q[0]);y0=min(y0,q[1]);y1=max(y1,q[1])}H.push([h,x0,y0,x1,y1])}'
+                  'const pr=(p,nx,ny)=>{let a=1/0,b=-1/0;for(const q of p){const d=nx*q[0]+ny*q[1];a=min(a,d);b=max(b,d)}return[a,b]},'
+                  'sep=(A,B)=>{for(const P of[A,B])for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],l=hypot(c[0]-a[0],c[1]-a[1]);if(l<1e-9)continue;'
+                  'const nx=(c[1]-a[1])/l,ny=(a[0]-c[0])/l,u=pr(A,nx,ny),w=pr(B,nx,ny);if(u[1]<=w[0]+.05||w[1]<=u[0]+.05)return true}return false};'
+                  'return c=>{const p=c.poly||c;let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;for(const q of p){x0=min(x0,q[0]);x1=max(x1,q[0]);y0=min(y0,q[1]);y1=max(y1,q[1])}'
+                  'return H.some(t=>t[1]<x1-.05&&t[3]>x0+.05&&t[2]<y1-.05&&t[4]>y0+.05&&!sep(p,t[0]))}};')
     s = s[:a] + txt + P0 + perf + P1 + B1 + eng.rstrip('\n') + cells_for + '\n/*PG:end-cellsFor*/' + s[b:]
 
     # ---- 2. page copy of the engine (same bytes), directly after the engine text ----

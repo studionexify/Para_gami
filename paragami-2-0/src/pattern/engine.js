@@ -1073,7 +1073,7 @@ function stats(spec, W, H) {
 
 /* ---------- script / parse ---------- */
 const PERF_SHAPE = { circle: ['circle'], rrect: ['cell'], hex: ['poly', 6], star: ['star', 5], slot: ['cell'] };
-function script(spec, base) {
+function script(spec, base, add) {
   spec = norm(spec); const js = JSON.stringify(spec), title = '// Pattern design: ' + MODE[spec.mode].label + '. Edit it in the Pattern panel; the line below stores the design.';
   const ps = PERF_SHAPE[spec.style.shape] || PERF_SHAPE.circle, u = spec.underside, st = spec.style;
   // Rule 2 (no sharp corners on organic designs): every footprint of an Organic mode is rounded by 2.5 mm; every other mode by 0.8 mm (the narrowest
@@ -1082,29 +1082,37 @@ function script(spec, base) {
   const mk = u.holes
     ? 'perf(c, { h: base + rise * s.h, shape: ' + JSON.stringify(ps[0]) + (ps[1] ? ', n: ' + ps[1] : '') + ', size: ' + (+st.size || 10) + ', rot: ' + (+st.rot || 0) + ', gap' + rr + ', web: ' + (+u.web || 1.2) + ', minHole: ' + (+u.minHole || 2) + ', group: bands(s.h, colours) });'
     : 'block(c, { h: base + rise * s.h, top, gap' + rr + ', tilt: s.tilt, group: bands(s.h, colours) });';
-  const tail = 'const pspec = Object.assign(' + js + ', { seed: pseed });\n' +
+  // the pattern block runs from `const pspec =` to the `// @pattern end` line; a pattern added to a design (taken) leaves out the cells the design's pieces cover
+  const tail = taken => 'const pspec = Object.assign(' + js + ', { seed: pseed });\n' +
     'const pfield = PG.sample(pspec, width, height);\n' +
     '// Rule 1 (fill the board): the Boundary only decides where the marks go; cells outside it stay as plain base blocks, so the whole board outline is covered.\n' +
     'const pin = PG.inBoundary(pspec, width, height);\n' +
-    'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n  if (!pin(c)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
-  // Regenerating from an existing pattern script: keep every slider line (and any edits above the loop), rewrite only the stored design and the loop.
+    (taken ? '// the design above keeps its pieces: pattern cells that would overlap one are left out\nconst ptaken = PG.taken();\n' : '') +
+    'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n' + (taken ? '  if (ptaken(c)) continue;\n' : '') +
+    '  if (!pin(c)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n// @pattern end\n';
+  // Regenerating from an existing pattern script: keep every line above the pattern block (slider lines, the design it was added to) and every line
+  // after it (work added later), rewrite only the stored design and the block. Scripts saved before the end line end the block at its closing brace.
   if (typeof base === 'string' && /^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(base) && /^const pspec = /m.test(base)) {
-    const head = base.slice(0, base.search(/^const pspec = /m))
+    const i = base.search(/^const pspec = /m), blk = base.slice(i), e = /^\/\/[ \t]*@pattern end[^\n]*\n?/m.exec(blk) || /^}[ \t]*\n?/m.exec(blk);
+    const head = base.slice(0, i)
       .replace(/^[ \t]*\/\/[ \t]*@pattern[ \t].*$/m, () => '// @pattern ' + js)
       .replace(/^\/\/ Pattern design:.*$/m, () => title)
       .replace(/^(let[ \t]+pseed[ \t]*=[ \t]*)-?\d+/m, (m0, p1) => p1 + spec.seed);
-    return head + tail;
+    return head + tail(/^const ptaken = PG\.taken\(\)/m.test(blk)) + (e ? blk.slice(e.index + e[0].length) : '');
   }
   const b = (base && typeof base === 'object') ? base : {}, v = (k, d) => b[k] != null ? b[k] : d;
-  const header = typeof base === 'string' ? base.replace(/\s*$/, '\n') :
-    '/* [Board] */\nlet width  = ' + v('width', 300) + ';  // [200:10:1200] Artwork width (mm)\nlet height = ' + v('height', 300) + ';  // [200:10:1200] Artwork height (mm)\n';
-  return title + '\n// @pattern ' + js + '\n' + header +
-    '/* [Blocks] */\nlet gap    = ' + v('gap', 1) + ';    // [0:0.1:4] Block gap (mm)\n' +
-    'let base   = ' + v('base', 8) + ';    // [2:1:60] Rim / base height (mm)\n' +
-    'let rise   = ' + v('rise', 60) + ';   // [0:1:160] Height range (mm)\n' +
-    'let top    = ' + v('top', 0.85) + '; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)\n' +
-    '/* [Colour] */\nlet colours = ' + v('colours', 4) + ';   // [1:1:6] Colour groups\n' +
-    '/* [Pattern] */\nlet pseed  = ' + spec.seed + ';    // [1:1:999] Pattern seed\n' + tail;
+  const G = [['Board', [['width', 'let width  = ' + v('width', 300) + ';  // [200:10:1200] Artwork width (mm)'], ['height', 'let height = ' + v('height', 300) + ';  // [200:10:1200] Artwork height (mm)']]],
+    ['Blocks', [['gap', 'let gap    = ' + v('gap', 1) + ';    // [0:0.1:4] Block gap (mm)'], ['base', 'let base   = ' + v('base', 8) + ';    // [2:1:60] Rim / base height (mm)'],
+      ['rise', 'let rise   = ' + v('rise', 60) + ';   // [0:1:160] Height range (mm)'], ['top', 'let top    = ' + v('top', 0.85) + '; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)']]],
+    ['Colour', [['colours', 'let colours = ' + v('colours', 4) + ';   // [1:1:6] Colour groups']]], ['Pattern', [['pseed', 'let pseed  = ' + spec.seed + ';    // [1:1:999] Pattern seed']]]];
+  const sliders = skip => G.map(g => { const l = g[1].filter(q => !skip(q[0])); return l.length ? '/* [' + g[0] + '] */\n' + l.map(q => q[1] + '\n').join('') : ''; }).join('');
+  // Adding a pattern to a design (add = its script): the design stays byte for byte, the pattern block goes after it and declares only the sliders the design lacks
+  if (typeof add === 'string') {
+    const has = k => new RegExp('^[ \\t]*(?:let|const|var)[ \\t]+' + k + '\\b', 'm').test(add);
+    return add.replace(/\s*$/, '\n\n') + title + '\n// @pattern ' + js + '\n' + sliders(has) + tail(true);
+  }
+  const header = typeof base === 'string' ? base.replace(/\s*$/, '\n') + sliders(k => k === 'width' || k === 'height') : sliders(() => false);
+  return title + '\n// @pattern ' + js + '\n' + header + tail(false);
 }
 function parse(text) {
   if (typeof text !== 'string') return null;

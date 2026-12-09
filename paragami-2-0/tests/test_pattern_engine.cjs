@@ -321,7 +321,16 @@ t('script(newSpec, previousScript) keeps every slider the user edited', () => {
   assert(/let rise   = 97;/.test(sc2) && /let colours = 6;/.test(sc2) && /let width  = 420;/.test(sc2) && /let height = 350;/.test(sc2), 'sliders kept');
   assert(/let pseed  = 11;/.test(sc2) && sc2.includes('perf(c,'), 'seed and loop rewritten');
   assert.deepStrictEqual(PG.parse(sc2), PG.util.norm(next));
-  assert.strictEqual((sc2.match(/@pattern/g) || []).length, 1); assert.strictEqual((sc2.match(/const pspec/g) || []).length, 1);
+  assert.strictEqual((sc2.match(/@pattern \{/g) || []).length, 1); assert.strictEqual((sc2.match(/const pspec/g) || []).length, 1);
+});
+t('script(spec, null, design) adds the pattern after a design; regenerating keeps the design and the work after the block', () => {
+  const d = 'let width = 300;\nlet height = 300;\nlet gap = 2;\nboard("circle");\npart(foo);\n';
+  const a = PG.script(PG.defaults('hex'), null, d);
+  assert(a.startsWith(d) && !!PG.parse(a) && (a.match(/^let gap\b/gm) || []).length === 1 && /^let rise\b/m.test(a) && /PG\.taken\(\)/.test(a), 'design kept, only missing sliders, taken check');
+  const b = PG.script(PG.defaults('kagome'), a + '// later\nmore();\n');
+  assert(b.startsWith(d) && /\/\/ @pattern end\n\/\/ later\nmore\(\);\n$/.test(b) && /PG\.taken\(\)/.test(b) && PG.parse(b).mode === 'kagome', 'design and later work kept, block rewritten');
+  const old = PG.script(PG.defaults('hex')).replace('// @pattern end\n', '') + 'after();\n'; // saved before the end line existed
+  assert(/\}\n\/\/ @pattern end\nafter\(\);\n$/.test(PG.script(PG.defaults('hex'), old)) && !/taken/.test(old), 'old block ends at its closing brace');
 });
 t('sample().at() trusts .i for trimmed cells whose centroid moved', () => {
   const s = PG.defaults('hex'), sm = PG.sample(s, 300, 300), c = sm.cells[7];

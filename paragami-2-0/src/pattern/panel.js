@@ -100,19 +100,7 @@ var PGPanel = (function () {
     return (q.options || q.opts || []).map(function (o) { return Array.isArray(o) ? [o[0], o[1] != null ? o[1] : String(o[0])] : [o, String(o)]; });
   }
 
-  /* ---------- Create pattern design from an existing (non-pattern) script: keep the board and the left-panel sliders ---------- */
-  // header = everything from the first group marker / width slider up to and including the surface(...) call of the shared Board block
-  // (board shape, depth, lobes, turn, seed, edge, outline, topFlow, topSmooth, topRipple, topPattern, topWave) exactly as typed.
-  // shortcut: lines before the Board block (other than comments) are dropped, and a script without a surface() or board() call keeps only width/height; upgrade when scripts start with setup code.
-  function headerOf(src) {
-    if (typeof src !== 'string') return null;
-    var a = src.search(/^(?:\/\*[ \t]*\[|let[ \t]+width\b)/m);
-    if (a < 0) return null;
-    var tail = src.slice(a), m = /^surface\([^\n]*$/m.exec(tail) || /^board\([^\n]*$/m.exec(tail);
-    if (!m) return null;
-    var h = tail.slice(0, m.index + m[0].length);
-    return /^let[ \t]+width\b/m.test(h) && /^let[ \t]+height\b/m.test(h) ? h + '\n' : null;
-  }
+  /* ---------- Create pattern design on an existing design: the pattern's new sliders take the design's values ---------- */
   function numLet(src, k) {
     var m = new RegExp('^[ \\t]*let[ \\t]+' + k + '[ \\t]*=[ \\t]*(-?[\\d.]+)', 'm').exec(src);
     return m ? +m[1] : null;
@@ -195,11 +183,12 @@ var PGPanel = (function () {
       tmr = 0;
       // keep the user's sliders: regenerate on top of the current script when it is already a pattern design
       var cur0 = host.getScript(), b = board();
-      if (typeof cur0 === 'string' && PG.parse(cur0) && /^const pspec = /m.test(cur0)) lastTxt = PG.script(spec, cur0);
-      else lastTxt = carry(cur0 || '', PG.script(spec, headerOf(cur0) || { width: b.w, height: b.h })); // Create pattern design: keep the board and the left-panel values
+      // a design is progressive: Create adds the pattern after it (the design and its name stay), later edits rewrite only the pattern block
+      var pat = typeof cur0 === 'string' && !!PG.parse(cur0) && /^const pspec = /m.test(cur0), add = !pat && typeof cur0 === 'string' && /\S/.test(cur0);
+      lastTxt = pat ? PG.script(spec, cur0) : add ? carry(cur0, PG.script(spec, null, cur0)) : PG.script(spec, { width: b.w, height: b.h }); // new sliders take the design's values (rise <- amp / relief)
       var ep = PG.parse(lastTxt); lastEcho = ep ? JSON.stringify(norm(ep)) : ''; // what the host will hand back to load()
       var m = modeInfo(spec.mode);
-      host.setScript(lastTxt, 'Pattern: ' + (m ? m.label : spec.mode));
+      host.setScript(lastTxt, add ? undefined : 'Pattern: ' + (m ? m.label : spec.mode));
     }
     function undo() {
       if (!hist.length || !spec) return;

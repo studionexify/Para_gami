@@ -166,8 +166,22 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
   ok(await page.evaluate(() => { const e = document.querySelector('#pgcol .pgp-empty'); return !!e && !e.hidden && /No pattern in this design/.test(e.textContent) && !!e.querySelector('[data-act=create]'); }), 'a design without @pattern shows the empty state with Create pattern design');
   ok(await page.evaluate(() => [...document.querySelectorAll('#pgcol .pgp-sec:not(.pgx)')].every(s => s.offsetParent === null) && [...document.querySelectorAll('#pgcol .pgx')].every(s => s.offsetParent !== null)), 'pattern sections hidden in the empty state; Effects and Print stay');
   await page.screenshot({ path: path.join(SHOTS, 'int_empty_dark.png') });
-  await page.click('#pgcol [data-act=create]'); await page.waitForTimeout(1500);
-  ok(/@pattern \{/.test(await script()) && /^Pattern/.test(await page.evaluate(() => document.getElementById('pname').textContent)), 'Create pattern design turns the design into a pattern (name starts with Pattern)');
+  // a design is progressive: Create adds the pattern after it, and panel edits rewrite only the pattern block
+  const rip = (await script()).replace(/\s*$/, ''); await page.click('#pgcol [data-act=create]'); await page.waitForTimeout(1500);
+  const sa = await script();
+  ok(sa.startsWith(rip) && /@pattern \{/.test(sa) && await page.evaluate(() => document.getElementById('pname').textContent) === 'Ripple', 'Create pattern design adds the pattern after the design: Ripple kept byte for byte, name kept');
+  await page.evaluate(() => { const P = window.__paragami; P.setScript(P.code.value + '// my later work\nlet mine = 1;\n'); }); await page.waitForTimeout(1500);
+  await mark(); await setMode('kagome'); await built();
+  const sb = await script();
+  ok(sb.startsWith(rip) && /\/\/ my later work\nlet mine = 1;\n$/.test(sb) && /"mode":"kagome"/.test(sb) && (sb.match(/^const pspec = /gm) || []).length === 1, 'a panel edit rewrites only the pattern block: the design above and the work below are kept');
+  // the pattern fills only the board the design leaves free (Fin ring covers ~15%): more pieces, none on top of the design's
+  await page.evaluate(() => window.__paragami.load('Fin ring')); await page.waitForTimeout(1500); const nf = (await stat()).n;
+  await mark(); await page.click('#pgcol [data-act=create]'); const sf = await built();
+  ok(sf.n > nf && !sf.err, 'Create on Fin ring adds pattern pieces around the design (' + nf + ' -> ' + sf.n + ')');
+  // picking another design is undoable: one Undo gives the work back under its own name
+  await page.waitForTimeout(800); await page.evaluate(() => window.__paragami.load('Sunburst')); await page.waitForTimeout(1500);
+  await page.evaluate(() => document.getElementById('undo').click()); await page.waitForTimeout(1500);
+  ok(/@pattern \{/.test(await script()) && /Fin ring/.test(await script()) && await page.evaluate(() => document.getElementById('pname').textContent) === 'Fin ring', 'Undo after a gallery pick restores the design with its pattern and its name');
   await page.evaluate(() => window.__paragami.load('Ripple')); await page.waitForTimeout(1000);
   await page.evaluate(() => window.__paragami.load('Pattern')); await page.waitForTimeout(1200);
   ok(await page.evaluate(() => !!window.__pgpanel.getSpec() && document.querySelectorAll('#pgcol .pgp-sec').length === 8 && [...document.querySelectorAll('#pgcol .pgp-sec')].some(s => s.offsetParent !== null)), 'switching back to Pattern restores the panel');
