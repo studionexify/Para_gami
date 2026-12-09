@@ -21,7 +21,13 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
   const zmax = () => page.evaluate(() => window.__paragami.data && window.__paragami.data.m.zmax);
   const stat = () => page.evaluate(() => { const d = window.__paragami.data; return { n: d.blocks.length, z: d.m.zmax, v: d.blocks.reduce((a, b) => a + b.V.length, 0), sz: d.blocks.reduce((a, b) => { for (let i = 2; i < b.V.length; i += 3) a += b.V[i]; return a; }, 0), tl: d.blocks.reduce((a, b) => { let lo = 1e9, hi = -1e9; for (let i = 2; i < b.V.length; i += 3) if (b.V[i] > 0.5) { lo = Math.min(lo, b.V[i]); hi = Math.max(hi, b.V[i]); } return a + (hi > lo ? hi - lo : 0); }, 0), holes: d.blocks.filter(b => b.hole).length, err: document.getElementById('err').textContent }; });
   const mark = () => page.evaluate(() => { window.__prev = window.__paragami.data; });
-  const built = async () => { await page.waitForFunction(() => window.__paragami.data !== window.__prev && !document.getElementById('busy').textContent, null, { timeout: 25000 }); await page.waitForTimeout(150); return stat(); };
+  // a draft build is followed ~300 ms later by a full one, so a build queued before the change can land first: wait until no build follows for 800 ms
+  const idle = () => page.waitForFunction(() => !document.getElementById('busy').textContent, null, { timeout: 25000 });
+  const built = async () => {
+    await page.waitForFunction(() => window.__paragami.data !== window.__prev && !document.getElementById('busy').textContent, null, { timeout: 25000 });
+    for (let k = 0; k < 30; k++) { await page.evaluate(() => { window.__d0 = window.__paragami.data; }); await page.waitForTimeout(800); if (await page.evaluate(() => window.__paragami.data === window.__d0 && !document.getElementById('busy').textContent)) break; await idle(); }
+    return stat();
+  };
   const script = () => page.evaluate(() => window.__paragami.code.value);
   const spec = () => page.evaluate(() => window.__pgpanel.getSpec());
   const scr = (x, y) => page.evaluate(([x, y]) => window.__pgpanel._screen(x, y), [x, y]);
@@ -190,22 +196,42 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
     ok(await page.evaluate(() => { const c = document.querySelector('#pg2d .pgp-cv').getBoundingClientRect(); return c.width > 200 && c.height > 100; }), '2D canvas sized at ' + w);
     await page.click('#vw3d');
   }
-  // Rule 1 (fill the board): a Boundary window never removes cells, the board stays fully covered
-  await page.setViewportSize({ width: 1500, height: 900 }); await page.evaluate(() => window.__paragami.load('Pattern'));
-  await page.waitForFunction(() => window.__paragami.data && !document.getElementById('busy').textContent, null, { timeout: 90000 }); await page.waitForTimeout(500);
-  const nFull = await page.evaluate(() => window.__paragami.data.blocks.length);
-  for (const bt of ['circle', 'rrect']) {
-    await page.evaluate(t => { window.__prev = window.__paragami.data; const P = window.__paragami; P.setScript(P.code.value.replace('"boundary":{"type":"none"', '"boundary":{"type":"' + t + '"').replace(/"scale":1,/, '"scale":0.5,')); }, bt);
-    await page.waitForFunction(() => window.__paragami.data !== window.__prev && !document.getElementById('busy').textContent, null, { timeout: 90000 }); await page.waitForTimeout(300);
-    ok(await page.evaluate(n => window.__paragami.data.blocks.length === n, nFull), 'Boundary ' + bt + ' at half scale keeps all ' + nFull + ' cells (board stays filled)');
+  // Rule 1 (fill the board): a Boundary never removes cells, for every method; the 2D editor marks exactly the cells the 3D script gives the design
+  await page.setViewportSize({ width: 1500, height: 900 }); await mark(); await page.evaluate(() => window.__paragami.load('Pattern')); await built();
+  const nFull = await page.evaluate(() => window.__paragami.data.blocks.length), base0 = await script();
+  const setText = async t => { await mark(); await page.evaluate(t => window.__paragami.setScript(t), t); return built(); };
+  const inCount = () => page.evaluate(() => { const t = window.__paragami.code.value, sp = PG.parse(t), W = +/let width\s*=\s*([\d.]+)/.exec(t)[1], H = +/let height\s*=\s*([\d.]+)/.exec(t)[1], pin = PG.inBoundary(sp, W, H);
+    return PG.cellsFor(PG.fillSpec(sp), W, H).filter(c => pin(c) && !c.bg).length; });
+  const cnt = {};
+  for (const bt of ['circle', 'rrect']) for (const me of ['center', 'area', 'clip']) {
+    const r = await setText(base0.replace('"boundary":{"type":"none","method":"center"', '"boundary":{"type":"' + bt + '","method":"' + me + '"').replace(/"scale":1,/, '"scale":0.5,'));
+    ok(r.n === nFull, 'Rule 1: Boundary ' + bt + '/' + me + ' at half scale keeps all ' + nFull + ' cells (got ' + r.n + ')');
+    await page.click('#vw2d'); await page.waitForTimeout(600);
+    const shown = +(/^Points: (\d+)/.exec(await page.textContent('#pg2d .pgp-readout')) || [])[1], want = await inCount(); cnt[bt + me] = want;
+    ok(shown === want && want > 0, '2D editor marks the same cells as 3D for ' + bt + '/' + me + ': ' + shown + ' vs ' + want);
+    await page.click('#vw3d');
   }
-  // Rule 2 (no sharp corners on organic designs): every footprint of every Organic mode is rounded (measured sharpest corner stays blunt)
-  for (const id of ['voronoi', 'poisson', 'blobs', 'turing', 'streams', 'wave']) {
-    await page.evaluate(i => { window.__prev = window.__paragami.data; const P = window.__paragami; P.setScript(PG.script(PG.defaults(i), P.code.value)); }, id);
-    await page.waitForFunction(() => window.__paragami.data !== window.__prev && !document.getElementById('busy').textContent, null, { timeout: 90000 }); await page.waitForTimeout(300);
-    const r = await page.evaluate(() => ({ n: window.__paragami.data.blocks.length, sharp: window.__paragami.data.sharp }));
-    ok(r.n > 0 && r.sharp != null && r.sharp >= 120, 'Rule 2: ' + id + ' footprints are rounded (' + r.n + ' blocks, sharpest corner ' + r.sharp + ' deg, need >= 120)');
+  ok(cnt.circlearea < cnt.circlecenter && cnt.circlecenter < cnt.circleclip, 'Boundary method changes the result: area ' + cnt.circlearea + ' < center ' + cnt.circlecenter + ' < clip ' + cnt.circleclip);
+  // Rule 1 with Effects: the fill mask lowers blocks, it never removes them
+  await setText(base0);
+  await mark(); await page.evaluate(() => { const c = window.__paragami.code; c.value = c.value + '\n// effects: {"mask":{"on":true,"fill":0.3}}'; c.dispatchEvent(new Event('input')); });
+  let r = await built();
+  ok(r.n === nFull && !/\/\/ effects:/.test(await script()), 'Rule 1: Effects fill mask at 30 % keeps all ' + nFull + ' blocks (got ' + r.n + ')');
+  await mark(); await page.evaluate(() => { const c = window.__paragami.code; c.value = c.value + '\n// effects: {}'; c.dispatchEvent(new Event('input')); }); await built();
+  // Old saved Pattern designs: the loop from before Rule 1 / Rule 2 is replaced on load, slider lines kept
+  const old = base0.slice(0, base0.search(/^const pspec = /m)).replace(/let rise\s*=\s*\d+/, 'let rise   = 33') + 'const pspec = Object.assign(' + JSON.stringify(await page.evaluate(() => PG.parse(window.__paragami.code.value))) + ', { seed: pseed });\nconst pfield = PG.sample(pspec, width, height);\nfor (const c of PG.cellsFor(pspec, width, height)) {\n  const s = pfield.at(c);\n  block(c, { h: base + rise * s.h, top, gap, tilt: s.tilt, group: bands(s.h, colours) });\n}\n';
+  r = await setText(old); const mg = await script();
+  ok(/if \(!pin\(c\)\)/.test(mg) && /round: /.test(mg) && /let rise\s*=\s*33/.test(mg) && r.n === nFull, 'old saved Pattern script gets the current loop on load, sliders kept (' + r.n + ' blocks)');
+  // Rule 2 (no sharp corners): every footprint is rounded, 2.5 mm in Organic modes and 0.8 mm elsewhere (slivers such as Cracks and Polar bricks are blunted)
+  const ids = await page.evaluate(() => PG.MODES.map(m => m.id)); let worst = [180, ''];
+  for (const id of ids) {
+    await mark(); await page.evaluate(i => { const P = window.__paragami; P.setScript(PG.script(PG.defaults(i), P.code.value)); }, id);
+    await page.waitForFunction(() => window.__paragami.data !== window.__prev && !document.getElementById('busy').textContent, null, { timeout: 90000 });
+    const q = await page.evaluate(() => ({ n: window.__paragami.data.blocks.length, sharp: window.__paragami.data.sharp }));
+    if (!(q.n > 0 && q.sharp >= 120)) ok(false, 'Rule 2: ' + id + ' sharpest corner ' + q.sharp + ' deg (need >= 120), ' + q.n + ' blocks');
+    if (q.sharp < worst[0]) worst = [q.sharp, id];
   }
+  ok(worst[0] >= 120, 'Rule 2: all ' + ids.length + ' modes rounded; sharpest corner ' + worst[0] + ' deg (' + worst[1] + ')');
   console.log('screenshots: ' + SHOTS); console.log(fails ? 'FAILURES: ' + fails : 'ALL OK');
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

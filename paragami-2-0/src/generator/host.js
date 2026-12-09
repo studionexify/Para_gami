@@ -10,7 +10,10 @@
   const pd = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
   let pt;
   const push = (d = 300) => { clearTimeout(pt); pt = setTimeout(() => fire('script', pd.get.call(code), name), d); };
-  Object.defineProperty(code, 'value', { configurable: true, get() { return pd.get.call(this); }, set(v) { pd.set.call(this, v); push(); } });
+  // a Pattern design saved before Rule 1 / Rule 2 reached its loop gets the current loop on load (PG.script keeps every line above `const pspec =`)
+  const mig = t => { if (typeof t !== 'string') return t; const i = t.search(/^const pspec = /m), tail = i < 0 ? '' : t.slice(i); if (i < 0 || (/if \(!pin\(c\)\)/.test(tail) && /round: /.test(tail))) return t; const sp = PG.parse(t); return sp ? PG.script(sp, t) : t; };
+  Object.defineProperty(code, 'value', { configurable: true, get() { return pd.get.call(this); }, set(v) { pd.set.call(this, mig(v)); push(); } });
+  { const t = pd.get.call(code), m = mig(t); if (m !== t) { pd.set.call(code, m); sig = ''; run(); } } // the design restored at start-up was built before this ran
   code.addEventListener('input', () => push());
 
   // set the script (and register it under `nm` when given), rebuild

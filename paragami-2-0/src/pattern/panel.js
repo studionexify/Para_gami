@@ -946,9 +946,12 @@ var PGPanel = (function () {
       return cols;
     }
     function ensure() {
-      var b = board(), k = JSON.stringify([spec.mode, spec.p, spec.boundary, spec.seed, b.w, b.h]);
-      if (k !== lay.key) {
-        lay.key = k; lay.cells = PG.cells(spec, b.w, b.h) || []; lay.pts = PG.points(spec, b.w, b.h) || []; fld.key = ''; lay.sk = '';
+      var b = board(), k = JSON.stringify([spec.mode, spec.p, spec.boundary, spec.seed, b.w, b.h, spec.boundary.method === 'area' ? spec.style : 0]);
+      if (k !== lay.key) { // same cells and the same in/out rule as the 3D script (Rule 1): every cell fills the board, the Boundary only picks which carry the design
+        var pin = PG.inBoundary(spec, b.w, b.h), til = PG.MODES.some(function (m) { return m.id === spec.mode && m.tiling; }); // a tile's mark sits at its centre, a seeded cell's at its seed
+        lay.key = k; lay.cells = PG.cellsFor(PG.fillSpec(spec), b.w, b.h) || []; lay.inn = lay.cells.map(function (c) { return pin(c); }); lay.pts = [];
+        lay.cells.forEach(function (c, i) { if (lay.inn[i] && !c.bg) lay.pts.push({ x: til || c.px == null ? c.x : c.px, y: til || c.py == null ? c.y : c.py, rot: c.rot }); });
+        fld.key = ''; lay.sk = '';
       }
       var sk = k + JSON.stringify([spec.style, spec.underside]);
       if (sk !== lay.sk) {
@@ -956,7 +959,7 @@ var PGPanel = (function () {
         var hr = lay.st.holeRatio || 0; // percent, 0..100 (contract)
         readout.textContent = '';
         readout.appendChild(document.createTextNode('Points: '));
-        readout.appendChild(h('b', null, String(lay.st.points != null ? lay.st.points : lay.pts.length)));
+        readout.appendChild(h('b', null, String(lay.pts.length))); // marks on the cells inside the Boundary, as the 3D builds them
         readout.appendChild(document.createTextNode(' | Hole Ratio: '));
         readout.appendChild(h('em', null, hr.toFixed(1) + ' %'));
       }
@@ -997,13 +1000,14 @@ var PGPanel = (function () {
       ctx.save(); ctx.beginPath(); ctx.rect(a[0], a[1], z[0] - a[0], z[1] - a[1]); ctx.clip();
       var paths = [], cells = lay.cells, vals = fld.vals;
       for (i = 0; i < N; i++) paths.push(new Path2D());
+      var base = new Path2D(); // cells outside the Boundary: plain base blocks in 3D
       for (i = 0; i < cells.length; i++) {
-        var pl = cells[i].poly, P = paths[Math.min(N - 1, Math.floor(clamp(vals[i], 0, 1) * N))];
+        var pl = cells[i].poly, P = lay.inn[i] ? paths[Math.min(N - 1, Math.floor(clamp(vals[i], 0, 1) * N))] : base;
         for (var j = 0; j < pl.length; j++) { var q = toS(pl[j][0], pl[j][1], s); if (j) P.lineTo(q[0], q[1]); else P.moveTo(q[0], q[1]); }
         P.closePath();
       }
       ctx.strokeStyle = C.board; ctx.lineWidth = .75; ctx.lineJoin = 'round';
-      if (showCells) for (i = 0; i < N; i++) { ctx.fillStyle = ramp((i + .5) / N); ctx.fill(paths[i]); ctx.stroke(paths[i]); }
+      if (showCells) { for (i = 0; i < N; i++) { ctx.fillStyle = ramp((i + .5) / N); ctx.fill(paths[i]); ctx.stroke(paths[i]); } ctx.fillStyle = C.line; ctx.globalAlpha = .35; ctx.fill(base); ctx.globalAlpha = 1; ctx.stroke(base); }
       var st = spec.style, pts = lay.pts;
       ctx.globalAlpha = .92; ctx.fillStyle = st.color || '#f7bb3b'; ctx.beginPath();
       var zv = sizeFx ? fld.sz : null;

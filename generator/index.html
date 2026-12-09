@@ -2045,7 +2045,7 @@ function multigrid(c, N_, size, gam, ang) { // de Bruijn multigrid -> rhombus ce
 const GEN = {}, TIL = {};
 const MODES = [];
 function mode(id, label, group, params, gen, margin) { MODES.push({ id, label, group, params, margin }); GEN[id] = gen; }
-function tiling(id, label, group, params, fn) { MODES.push({ id, label, group, params }); TIL[id] = fn; } // fn(P, ctx) -> flat convex CCW polygons
+function tiling(id, label, group, params, fn) { MODES.push({ id, label, group, params, tiling: true }); TIL[id] = fn; } // fn(P, ctx) -> flat convex CCW polygons
 
 /* --- SolidVents set (Classic): names, defaults, ranges follow docs/solidvents-behavior.md section 4 --- */
 mode('random', 'Random', 'Classic', [N('n', 'Count', 1, 20000, 1, 100, '', CN), N('minDist', 'Min Dist', 0.1, 200, 0.1, 20, 'mm', SP)], (P, c) => {
@@ -2783,8 +2783,9 @@ const PERF_SHAPE = { circle: ['circle'], rrect: ['cell'], hex: ['poly', 6], star
 function script(spec, base) {
   spec = norm(spec); const js = JSON.stringify(spec), title = '// Pattern design: ' + MODE[spec.mode].label + '. Edit it in the Pattern panel; the line below stores the design.';
   const ps = PERF_SHAPE[spec.style.shape] || PERF_SHAPE.circle, u = spec.underside, st = spec.style;
-  // Rule 2 (no sharp corners on organic designs): every footprint of an Organic mode is rounded by 2.5 mm; other modes follow the board shape (the Generator rounds on organic boards)
-  const rr = MODE[spec.mode].group === 'Organic' ? ', round: 2.5' : '';
+  // Rule 2 (no sharp corners on organic designs): every footprint of an Organic mode is rounded by 2.5 mm; every other mode by 0.8 mm (the narrowest
+  // printable line), which blunts slivers (Cracks, Polar bricks) and leaves right angles crisp
+  const rr = ', round: ' + (MODE[spec.mode].group === 'Organic' ? 2.5 : 0.8);
   const mk = u.holes
     ? 'perf(c, { h: base + rise * s.h, shape: ' + JSON.stringify(ps[0]) + (ps[1] ? ', n: ' + ps[1] : '') + ', size: ' + (+st.size || 10) + ', rot: ' + (+st.rot || 0) + ', gap' + rr + ', web: ' + (+u.web || 1.2) + ', minHole: ' + (+u.minHole || 2) + ', group: bands(s.h, colours) });'
     : 'block(c, { h: base + rise * s.h, top, gap' + rr + ', tilt: s.tilt, group: bands(s.h, colours) });';
@@ -2792,7 +2793,7 @@ function script(spec, base) {
     'const pfield = PG.sample(pspec, width, height);\n' +
     '// Rule 1 (fill the board): the Boundary only decides where the marks go; cells outside it stay as plain base blocks, so the whole board outline is covered.\n' +
     'const pin = PG.inBoundary(pspec, width, height);\n' +
-    'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n  if (!pin(c.x, c.y)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
+    'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n  if (!pin(c)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
   // Regenerating from an existing pattern script: keep every slider line (and any edits above the loop), rewrite only the stored design and the loop.
   if (typeof base === 'string' && /^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(base) && /^const pspec = /m.test(base)) {
     const head = base.slice(0, base.search(/^const pspec = /m))
@@ -2824,7 +2825,20 @@ function parse(text) {
 
 return {
   version: 1, MAXCELLS: MAXC, MODES, defaults, points, cells, field, gradient, sample, stats, script, parse,
-  inBoundary: (spec, W, H) => { const wo = windowOf(norm(spec), W, H); return (x, y) => wo.none || (wo.custom ? pointInPoly(wo.custom, x, y) : outsideDist(wo.win, x, y) <= 0); },
+  // Rule 1: decides which cells carry the design (the rest stay plain base blocks). Takes (x, y), or a cell: then the Boundary method decides,
+  // the same way in the 3D script and the 2D editor. center: the seed (tile centre) is inside; area: the whole mark (whole tile) is inside; clip: any of it reaches inside.
+  inBoundary: (spec, W, H) => {
+    spec = norm(spec); const wo = windowOf(spec, W, H), til = !!TIL[spec.mode], MP = markPoly(spec.style), ex = markExtent(spec.style);
+    const inP = (x, y, m) => wo.custom ? pointInPoly(wo.custom, x, y) : outsideDist(wo.win, x, y) <= (m || 0);
+    return (a, b) => {
+      if (wo.none) return true;
+      if (typeof a !== 'object') return inP(a, b);
+      const x = til || a.px == null ? a.x : a.px, y = til || a.py == null ? a.y : a.py, poly = a.poly || [];
+      if (wo.method === 'area') return til ? poly.every(q => inP(q[0], q[1])) : markFits(wo, W, H, MP, x, y, (+spec.style.rot || 0) + (a.rot || 0));
+      if (wo.method === 'clip') return til ? inP(x, y) || poly.some(q => inP(q[0], q[1])) : inP(x, y, wo.custom ? 0 : ex);
+      return inP(x, y);
+    };
+  },
   fillSpec: spec => Object.assign({}, norm(spec), { boundary: { type: 'none', method: 'center', scale: 1, offset: 0, offx: 0, offy: 0 } }), // same cells, no window: they always fill the canvas
   cellsFor: (spec, W, H) => cells(spec, W, H), // the integrator replaces this inside the Generator (wraps each poly with __cell)
   util: { norm, noise: (x, y, s) => vnoise(x, y, s), fbm, mulberry32, crPoly, voronoi }
@@ -3153,7 +3167,7 @@ function multigrid(c, N_, size, gam, ang) { // de Bruijn multigrid -> rhombus ce
 const GEN = {}, TIL = {};
 const MODES = [];
 function mode(id, label, group, params, gen, margin) { MODES.push({ id, label, group, params, margin }); GEN[id] = gen; }
-function tiling(id, label, group, params, fn) { MODES.push({ id, label, group, params }); TIL[id] = fn; } // fn(P, ctx) -> flat convex CCW polygons
+function tiling(id, label, group, params, fn) { MODES.push({ id, label, group, params, tiling: true }); TIL[id] = fn; } // fn(P, ctx) -> flat convex CCW polygons
 
 /* --- SolidVents set (Classic): names, defaults, ranges follow docs/solidvents-behavior.md section 4 --- */
 mode('random', 'Random', 'Classic', [N('n', 'Count', 1, 20000, 1, 100, '', CN), N('minDist', 'Min Dist', 0.1, 200, 0.1, 20, 'mm', SP)], (P, c) => {
@@ -3891,8 +3905,9 @@ const PERF_SHAPE = { circle: ['circle'], rrect: ['cell'], hex: ['poly', 6], star
 function script(spec, base) {
   spec = norm(spec); const js = JSON.stringify(spec), title = '// Pattern design: ' + MODE[spec.mode].label + '. Edit it in the Pattern panel; the line below stores the design.';
   const ps = PERF_SHAPE[spec.style.shape] || PERF_SHAPE.circle, u = spec.underside, st = spec.style;
-  // Rule 2 (no sharp corners on organic designs): every footprint of an Organic mode is rounded by 2.5 mm; other modes follow the board shape (the Generator rounds on organic boards)
-  const rr = MODE[spec.mode].group === 'Organic' ? ', round: 2.5' : '';
+  // Rule 2 (no sharp corners on organic designs): every footprint of an Organic mode is rounded by 2.5 mm; every other mode by 0.8 mm (the narrowest
+  // printable line), which blunts slivers (Cracks, Polar bricks) and leaves right angles crisp
+  const rr = ', round: ' + (MODE[spec.mode].group === 'Organic' ? 2.5 : 0.8);
   const mk = u.holes
     ? 'perf(c, { h: base + rise * s.h, shape: ' + JSON.stringify(ps[0]) + (ps[1] ? ', n: ' + ps[1] : '') + ', size: ' + (+st.size || 10) + ', rot: ' + (+st.rot || 0) + ', gap' + rr + ', web: ' + (+u.web || 1.2) + ', minHole: ' + (+u.minHole || 2) + ', group: bands(s.h, colours) });'
     : 'block(c, { h: base + rise * s.h, top, gap' + rr + ', tilt: s.tilt, group: bands(s.h, colours) });';
@@ -3900,7 +3915,7 @@ function script(spec, base) {
     'const pfield = PG.sample(pspec, width, height);\n' +
     '// Rule 1 (fill the board): the Boundary only decides where the marks go; cells outside it stay as plain base blocks, so the whole board outline is covered.\n' +
     'const pin = PG.inBoundary(pspec, width, height);\n' +
-    'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n  if (!pin(c.x, c.y)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
+    'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n  if (!pin(c)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n';
   // Regenerating from an existing pattern script: keep every slider line (and any edits above the loop), rewrite only the stored design and the loop.
   if (typeof base === 'string' && /^[ \t]*\/\/[ \t]*@pattern[ \t]/m.test(base) && /^const pspec = /m.test(base)) {
     const head = base.slice(0, base.search(/^const pspec = /m))
@@ -3932,7 +3947,20 @@ function parse(text) {
 
 return {
   version: 1, MAXCELLS: MAXC, MODES, defaults, points, cells, field, gradient, sample, stats, script, parse,
-  inBoundary: (spec, W, H) => { const wo = windowOf(norm(spec), W, H); return (x, y) => wo.none || (wo.custom ? pointInPoly(wo.custom, x, y) : outsideDist(wo.win, x, y) <= 0); },
+  // Rule 1: decides which cells carry the design (the rest stay plain base blocks). Takes (x, y), or a cell: then the Boundary method decides,
+  // the same way in the 3D script and the 2D editor. center: the seed (tile centre) is inside; area: the whole mark (whole tile) is inside; clip: any of it reaches inside.
+  inBoundary: (spec, W, H) => {
+    spec = norm(spec); const wo = windowOf(spec, W, H), til = !!TIL[spec.mode], MP = markPoly(spec.style), ex = markExtent(spec.style);
+    const inP = (x, y, m) => wo.custom ? pointInPoly(wo.custom, x, y) : outsideDist(wo.win, x, y) <= (m || 0);
+    return (a, b) => {
+      if (wo.none) return true;
+      if (typeof a !== 'object') return inP(a, b);
+      const x = til || a.px == null ? a.x : a.px, y = til || a.py == null ? a.y : a.py, poly = a.poly || [];
+      if (wo.method === 'area') return til ? poly.every(q => inP(q[0], q[1])) : markFits(wo, W, H, MP, x, y, (+spec.style.rot || 0) + (a.rot || 0));
+      if (wo.method === 'clip') return til ? inP(x, y) || poly.some(q => inP(q[0], q[1])) : inP(x, y, wo.custom ? 0 : ex);
+      return inP(x, y);
+    };
+  },
   fillSpec: spec => Object.assign({}, norm(spec), { boundary: { type: 'none', method: 'center', scale: 1, offset: 0, offx: 0, offy: 0 } }), // same cells, no window: they always fill the canvas
   cellsFor: (spec, W, H) => cells(spec, W, H), // the integrator replaces this inside the Generator (wraps each poly with __cell)
   util: { norm, noise: (x, y, s) => vnoise(x, y, s), fbm, mulberry32, crPoly, voronoi }
@@ -5060,7 +5088,10 @@ if(s0&&PRESETS[s0.name]&&typeof s0.code==='string'){name=s0.name;$('#pname').tex
   const pd = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
   let pt;
   const push = (d = 300) => { clearTimeout(pt); pt = setTimeout(() => fire('script', pd.get.call(code), name), d); };
-  Object.defineProperty(code, 'value', { configurable: true, get() { return pd.get.call(this); }, set(v) { pd.set.call(this, v); push(); } });
+  // a Pattern design saved before Rule 1 / Rule 2 reached its loop gets the current loop on load (PG.script keeps every line above `const pspec =`)
+  const mig = t => { if (typeof t !== 'string') return t; const i = t.search(/^const pspec = /m), tail = i < 0 ? '' : t.slice(i); if (i < 0 || (/if \(!pin\(c\)\)/.test(tail) && /round: /.test(tail))) return t; const sp = PG.parse(t); return sp ? PG.script(sp, t) : t; };
+  Object.defineProperty(code, 'value', { configurable: true, get() { return pd.get.call(this); }, set(v) { pd.set.call(this, mig(v)); push(); } });
+  { const t = pd.get.call(code), m = mig(t); if (m !== t) { pd.set.call(code, m); sig = ''; run(); } } // the design restored at start-up was built before this ran
   code.addEventListener('input', () => push());
 
   // set the script (and register it under `nm` when given), rebuild
@@ -6071,9 +6102,12 @@ var PGPanel = (function () {
       return cols;
     }
     function ensure() {
-      var b = board(), k = JSON.stringify([spec.mode, spec.p, spec.boundary, spec.seed, b.w, b.h]);
-      if (k !== lay.key) {
-        lay.key = k; lay.cells = PG.cells(spec, b.w, b.h) || []; lay.pts = PG.points(spec, b.w, b.h) || []; fld.key = ''; lay.sk = '';
+      var b = board(), k = JSON.stringify([spec.mode, spec.p, spec.boundary, spec.seed, b.w, b.h, spec.boundary.method === 'area' ? spec.style : 0]);
+      if (k !== lay.key) { // same cells and the same in/out rule as the 3D script (Rule 1): every cell fills the board, the Boundary only picks which carry the design
+        var pin = PG.inBoundary(spec, b.w, b.h), til = PG.MODES.some(function (m) { return m.id === spec.mode && m.tiling; }); // a tile's mark sits at its centre, a seeded cell's at its seed
+        lay.key = k; lay.cells = PG.cellsFor(PG.fillSpec(spec), b.w, b.h) || []; lay.inn = lay.cells.map(function (c) { return pin(c); }); lay.pts = [];
+        lay.cells.forEach(function (c, i) { if (lay.inn[i] && !c.bg) lay.pts.push({ x: til || c.px == null ? c.x : c.px, y: til || c.py == null ? c.y : c.py, rot: c.rot }); });
+        fld.key = ''; lay.sk = '';
       }
       var sk = k + JSON.stringify([spec.style, spec.underside]);
       if (sk !== lay.sk) {
@@ -6081,7 +6115,7 @@ var PGPanel = (function () {
         var hr = lay.st.holeRatio || 0; // percent, 0..100 (contract)
         readout.textContent = '';
         readout.appendChild(document.createTextNode('Points: '));
-        readout.appendChild(h('b', null, String(lay.st.points != null ? lay.st.points : lay.pts.length)));
+        readout.appendChild(h('b', null, String(lay.pts.length))); // marks on the cells inside the Boundary, as the 3D builds them
         readout.appendChild(document.createTextNode(' | Hole Ratio: '));
         readout.appendChild(h('em', null, hr.toFixed(1) + ' %'));
       }
@@ -6122,13 +6156,14 @@ var PGPanel = (function () {
       ctx.save(); ctx.beginPath(); ctx.rect(a[0], a[1], z[0] - a[0], z[1] - a[1]); ctx.clip();
       var paths = [], cells = lay.cells, vals = fld.vals;
       for (i = 0; i < N; i++) paths.push(new Path2D());
+      var base = new Path2D(); // cells outside the Boundary: plain base blocks in 3D
       for (i = 0; i < cells.length; i++) {
-        var pl = cells[i].poly, P = paths[Math.min(N - 1, Math.floor(clamp(vals[i], 0, 1) * N))];
+        var pl = cells[i].poly, P = lay.inn[i] ? paths[Math.min(N - 1, Math.floor(clamp(vals[i], 0, 1) * N))] : base;
         for (var j = 0; j < pl.length; j++) { var q = toS(pl[j][0], pl[j][1], s); if (j) P.lineTo(q[0], q[1]); else P.moveTo(q[0], q[1]); }
         P.closePath();
       }
       ctx.strokeStyle = C.board; ctx.lineWidth = .75; ctx.lineJoin = 'round';
-      if (showCells) for (i = 0; i < N; i++) { ctx.fillStyle = ramp((i + .5) / N); ctx.fill(paths[i]); ctx.stroke(paths[i]); }
+      if (showCells) { for (i = 0; i < N; i++) { ctx.fillStyle = ramp((i + .5) / N); ctx.fill(paths[i]); ctx.stroke(paths[i]); } ctx.fillStyle = C.line; ctx.globalAlpha = .35; ctx.fill(base); ctx.globalAlpha = 1; ctx.stroke(base); }
       var st = spec.style, pts = lay.pts;
       ctx.globalAlpha = .92; ctx.fillStyle = st.color || '#f7bb3b'; ctx.beginPath();
       var zv = sizeFx ? fld.sz : null;
