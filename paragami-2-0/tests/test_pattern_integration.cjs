@@ -180,6 +180,12 @@ const clean = e => e.filter(x => !/Failed to load resource|fonts\.googleapis/.te
   await page.evaluate(() => window.__paragami.load('Fin ring')); await page.waitForTimeout(1500); const nf = (await stat()).n;
   await mark(); await page.click('#pgcol [data-act=create]'); const sf = await built();
   ok(sf.n > nf && !sf.err, 'Create on Fin ring adds pattern pieces around the design (' + nf + ' -> ' + sf.n + ')');
+  // the pattern's lean (Angle target) reaches the design's own pieces too. Terrain is block()s without a top flow (a top flow keeps every top on its one
+  // wave), so their lean shows as top slope (stat().tl)
+  await page.evaluate(() => window.__paragami.load('Terrain')); await page.waitForTimeout(1500); await mark(); await page.click('#pgcol [data-act=create]'); const l0 = (await built()).tl;
+  await mark(); await page.evaluate(() => { const P = window.__paragami, sp = PG.parse(P.code.value); sp.targets.angle.on = true; sp.targets.angle.min = 20; sp.targets.angle.max = 30; P.setScript(PG.script(sp, P.code.value)); });
+  const s3 = await built(); ok(s3.tl > l0 + 50 && !s3.err, 'the pattern lean tilts the design\'s own blocks (Terrain, summed top rise ' + l0.toFixed(0) + ' -> ' + s3.tl.toFixed(0) + ' mm)');
+  await page.evaluate(() => window.__paragami.load('Fin ring')); await page.waitForTimeout(1500); await mark(); await page.click('#pgcol [data-act=create]'); await built();
   // picking another design is undoable: one Undo gives the work back under its own name
   await page.waitForTimeout(800); await page.evaluate(() => window.__paragami.load('Sunburst')); await page.waitForTimeout(1500);
   await page.evaluate(() => document.getElementById('undo').click()); await page.waitForTimeout(1500);
