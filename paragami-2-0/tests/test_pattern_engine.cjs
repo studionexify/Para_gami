@@ -326,7 +326,7 @@ t('script(newSpec, previousScript) keeps every slider the user edited', () => {
 t('script(spec, null, design) adds the pattern after a design; regenerating keeps the design and the work after the block', () => {
   const d = 'let width = 300;\nlet height = 300;\nlet gap = 2;\nboard("circle");\npart(foo);\n';
   const a = PG.script(PG.defaults('hex'), null, d);
-  assert(a.startsWith(d) && !!PG.parse(a) && (a.match(/^let gap\b/gm) || []).length === 1 && /^let rise\b/m.test(a) && /PG\.taken\(\)/.test(a), 'design kept, only missing sliders, taken check');
+  assert(a.startsWith(d) && !!PG.parse(a) && (a.match(/^let gap\b/gm) || []).length === 1 && /^let rise\b/m.test(a) && /PG\.taken\(\)/.test(a) && /^PG\.drive\(pin, pfield, base, rise, colours\);$/m.test(a), 'design kept, only missing sliders, taken and drive');
   assert.doesNotThrow(() => new Function('board', 'part', 'PG', 'block', 'bands', 'perf', a.replace('part(foo);', 'part(1); const pin = 2;')), 'compiles next to a design that uses the same names');
   const b = PG.script(PG.defaults('kagome'), a + '// later\nmore();\n');
   assert(b.startsWith(d) && /\/\/ @pattern end\n\/\/ later\nmore\(\);\n$/.test(b) && /PG\.taken\(\)/.test(b) && PG.parse(b).mode === 'kagome', 'design and later work kept, block rewritten');

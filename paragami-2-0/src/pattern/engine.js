@@ -1087,7 +1087,8 @@ function script(spec, base, add) {
     'const pfield = PG.sample(pspec, width, height);\n' +
     '// Rule 1 (fill the board): the Boundary only decides where the marks go; cells outside it stay as plain base blocks, so the whole board outline is covered.\n' +
     'const pin = PG.inBoundary(pspec, width, height);\n' +
-    (taken ? '// the design above keeps its pieces: pattern cells that would overlap one are left out\nconst ptaken = PG.taken();\n' : '') +
+    (taken ? '// the design above keeps its pieces: pattern cells that would overlap one are left out\nconst ptaken = PG.taken();\n' +
+      '// ... and takes the pattern inside the Boundary: each piece\'s height (base + rise) and colour group follow it, as the pattern\'s own blocks do\nPG.drive(pin, pfield, base, rise, colours);\n' : '') +
     'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n' + (taken ? '  if (ptaken(c)) continue;\n' : '') +
     '  if (!pin(c)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n' + (taken ? '}\n' : '') + '// @pattern end\n';
   // Regenerating from an existing pattern script: keep every line above the pattern block (slider lines, the design it was added to) and every line
