@@ -1088,7 +1088,7 @@ function script(spec, base, add) {
     '// Rule 1 (fill the board): the Boundary only decides where the marks go; cells outside it stay as plain base blocks, so the whole board outline is covered.\n' +
     'const pin = PG.inBoundary(pspec, width, height);\n' +
     (taken ? '// the design above keeps its pieces: pattern cells that would overlap one are left out\nconst ptaken = PG.taken();\n' +
-      '// ... and takes the pattern inside the Boundary: each piece\'s height (base + rise) and colour group follow it, as the pattern\'s own blocks do\nPG.drive(pin, pfield, base, rise, colours);\n' : '') +
+      '// ... and takes the pattern inside the Boundary: each piece keeps pkeep % of its height where the pattern is low, all of it where high; colour groups follow it\nPG.drive(pin, pfield, pkeep, colours);\n' : '') +
     'for (const c of PG.cellsFor(PG.fillSpec(pspec), width, height)) {\n' + (taken ? '  if (ptaken(c)) continue;\n' : '') +
     '  if (!pin(c)) { block(c, { h: base, top, gap' + rr + ', group: bands(0, colours) }); continue; }\n  const s = pfield.at(c);\n  ' + mk + '\n}\n' + (taken ? '}\n' : '') + '// @pattern end\n';
   // Regenerating from an existing pattern script: keep every line above the pattern block (slider lines, the design it was added to) and every line
@@ -1105,14 +1105,14 @@ function script(spec, base, add) {
   const G = [['Board', [['width', 'let width  = ' + v('width', 300) + ';  // [200:10:1200] Artwork width (mm)'], ['height', 'let height = ' + v('height', 300) + ';  // [200:10:1200] Artwork height (mm)']]],
     ['Blocks', [['gap', 'let gap    = ' + v('gap', 1) + ';    // [0:0.1:4] Block gap (mm)'], ['base', 'let base   = ' + v('base', 8) + ';    // [2:1:60] Rim / base height (mm)'],
       ['rise', 'let rise   = ' + v('rise', 60) + ';   // [0:1:160] Height range (mm)'], ['top', 'let top    = ' + v('top', 0.85) + '; // [0:0.05:1] Top size (0 = pyramid, 1 = prism)']]],
-    ['Colour', [['colours', 'let colours = ' + v('colours', 4) + ';   // [1:1:6] Colour groups']]], ['Pattern', [['pseed', 'let pseed  = ' + spec.seed + ';    // [1:1:999] Pattern seed']]]];
+    ['Colour', [['colours', 'let colours = ' + v('colours', 4) + ';   // [1:1:6] Colour groups']]], ['Pattern', [['pseed', 'let pseed  = ' + spec.seed + ';    // [1:1:999] Pattern seed'], ['pkeep', 'let pkeep  = 60;   // [0:5:100] Design height kept where the pattern is low (%)']]]];
   const sliders = skip => G.map(g => { const l = g[1].filter(q => !skip(q[0])); return l.length ? '/* [' + g[0] + '] */\n' + l.map(q => q[1] + '\n').join('') : ''; }).join('');
   // Adding a pattern to a design (add = its script): the design stays byte for byte, the pattern block goes after it and declares only the sliders the design lacks
   if (typeof add === 'string') {
     const has = k => new RegExp('^[ \\t]*(?:let|const|var)[ \\t]+' + k + '\\b', 'm').test(add);
     return add.replace(/\s*$/, '\n\n') + title + '\n// @pattern ' + js + '\n' + sliders(has) + '{ // the pattern block has its own scope, so its names (pin, pfield, ...) never clash with the design\'s\n' + tail(true);
   }
-  const header = typeof base === 'string' ? base.replace(/\s*$/, '\n') + sliders(k => k === 'width' || k === 'height') : sliders(() => false);
+  const header = typeof base === 'string' ? base.replace(/\s*$/, '\n') + sliders(k => k === 'width' || k === 'height' || k === 'pkeep') : sliders(k => k === 'pkeep'); // pkeep only drives a design
   return title + '\n// @pattern ' + js + '\n' + header + tail(false);
 }
 function parse(text) {

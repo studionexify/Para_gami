@@ -93,17 +93,17 @@ def main():
                   'const nx=(c[1]-a[1])/l,ny=(a[0]-c[0])/l,u=pr(A,nx,ny),w=pr(B,nx,ny);if(u[1]<=w[0]+.05||w[1]<=u[0]+.05)return true}return false};'
                   'return c=>{const p=c.poly||c;let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;for(const q of p){x0=min(x0,q[0]);x1=max(x1,q[0]);y0=min(y0,q[1]);y1=max(y1,q[1])}'
                   'return H.some(t=>t[1]<x1-.05&&t[3]>x0+.05&&t[2]<y1-.05&&t[4]>y0+.05&&!sep(p,t[0]))}};')
-    # PG.drive(pin, field, base, rise, colours): the pieces built so far (the design a pattern was added to) take the pattern where pin(x, y) holds:
-    # height x (base + rise * h) / (base + rise) and colour group bands(h, colours), as the pattern's own blocks. h is sampled at the centre of the piece's
+    # PG.drive(pin, field, keep, colours): the pieces built so far (the design a pattern was added to) take the pattern where pin(x, y) holds:
+    # height x (keep/100 + (1 - keep/100) * h), so a piece keeps keep % of its height where the pattern is low, and colour group bands(h, colours). h is sampled at the centre of the piece's
     # plan bounding box. Recorded pieces (block/loft/part) get new options and are rebuilt in place, as __flow does, so the top flow and the effects
     # (which rebuild from those options) keep the change; other pieces (perf) are scaled in z above their own bottom.
     # shortcut: field.at() searches the nearest cell linearly for points that are not cell centres; fine for a few hundred pieces, add a grid past that.
-    cells_for += ('PG.drive=(pin,fld,base,rise,colours)=>{const k=(+base+ +rise)||1,n=__out.length,R=new Map();'
+    cells_for += ('PG.drive=(pin,fld,keep,colours)=>{const k=clamp(+keep/100||0),n=__out.length,R=new Map();'
                   'for(const r of __Bk)R.set(r.i,[r,.6,o=>block(r.c,o,r.i)]);for(const r of __L)R.set(r.i,[r,4,o=>{__out[r.i]=__loft(r.c,o,r.f,r.s,r.i+1)}]);'
                   'for(const r of __P)R.set(r.i,[r,2,o=>{__out[r.i]=__part(r.c,o,r.i+1)}]);'
                   'for(let j=0;j<n;j++){const o=__out[j],V=o.V;let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0,z0=1/0,z1=-1/0;'
                   'for(let i=0;i<V.length;i+=3){x0=min(x0,V[i]);x1=max(x1,V[i]);y0=min(y0,V[i+1]);y1=max(y1,V[i+1]);z0=min(z0,V[i+2]);z1=max(z1,V[i+2])}'
-                  'const x=(x0+x1)/2,y=(y0+y1)/2;if(!(z1>z0)||!pin(x,y))continue;const s=fld.at({x,y}),f=(+base+ +rise*s.h)/k,g=bands(s.h,colours),e=R.get(j);'
+                  'const x=(x0+x1)/2,y=(y0+y1)/2;if(!(z1>z0)||!pin(x,y))continue;const s=fld.at({x,y}),f=k+(1-k)*s.h,g=bands(s.h,colours),e=R.get(j);'
                   'if(e){const r=e[0],h=r.o.h!=null?+r.o.h:(z1-z0)/__SCL,oo=Object.assign({},r.o,{h:max(h*f,e[1]/__SCL),group:g});try{e[2](oo);r.o=oo}catch(err){__out[j]=o}continue}'
                   'const ff=max(f,.6/(z1-z0));for(let i=2;i<V.length;i+=3)V[i]=z0+(V[i]-z0)*ff;if(o.tc)o.tc[2]=z0+(o.tc[2]-z0)*ff;o.group=g}};')
     s = s[:a] + txt + P0 + perf + P1 + B1 + eng.rstrip('\n') + cells_for + '\n/*PG:end-cellsFor*/' + s[b:]
